@@ -1,0 +1,9 @@
+{
+  "name": "カードゲーム(仮)",
+  "short_name": "カードゲーム",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070a18",
+  "theme_color": "#070a18"
+}

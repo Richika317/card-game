@@ -274,7 +274,7 @@ function gameHtml() {
 }
 
 function sheetHtml(V, ix, L) {
-  const wrap = (h, closable = true) => `<div class="veil" ${closable ? 'data-do="close"' : ''}></div><div class="sheet" role="dialog">${h}</div>`;
+  const wrap = (h, closable = true, cls = '') => `<div class="veil" ${closable ? 'data-do="close"' : ''}></div><div class="sheet ${cls}" role="dialog">${h}</div>`;
   const me = V.me, pk = st.pick;
   if (st.sheet === 'log') return wrap(`<h2>対戦の記録</h2><div class="loglist">${V.log.map(l => `<p>${esc(l)}</p>`).join('')}</div><button class="btn ghost" data-do="close">閉じる</button>`);
   if (st.sheet === 'menu') return wrap(`<h2>メニュー</h2><p class="hint">${st.sess.code ? '部屋番号 ' + st.sess.code : 'CPU戦'}</p><button class="btn" data-do="log">対戦の記録を見る</button><button class="btn ghost" data-do="sound">効果音：${soundOn() ? 'ON' : 'OFF'}</button><button class="btn" data-do="leave">対戦をやめてホームへ</button><button class="btn ghost" data-do="close">閉じる</button>`);
@@ -294,7 +294,7 @@ function sheetHtml(V, ix, L) {
   if (st.sel != null && ix[st.sel]) {
     const c = ix[st.sel], d = CARDS[c.id], acts = st.busy ? [] : L.filter(x => x.iid === c.i);
     const lab = x => x.a === 'summon' ? (x.need ? 'エクス召喚する（素材を選ぶ）' : x.over ? 'リミット召喚する（封印するカードを選ぶ）' : `召喚する（コスト${d.cost}）`) : x.a === 'play' ? `発動する（コスト${d.cost}）` : x.a === 'eff' ? '効果を使う' : x.a === 'attack' ? '攻撃する' : 'このカードでブロックする';
-    return wrap(`${bigCard(c.id, c)}<p class="hint">${c.o === me ? '自分' : '相手'}の${ZN[c.z]}</p>${acts.map((x, k) => `<button class="btn" data-go="${k}">${lab(x)}</button>`).join('')}<button class="btn ghost" data-do="close">閉じる</button>`);
+    return wrap(`${bigCard(c.id, c)}<div class="dacts"><p class="hint">${c.o === me ? '自分' : '相手'}の${ZN[c.z]}</p>${acts.map((x, k) => `<button class="btn" data-go="${k}">${lab(x)}</button>`).join('')}<button class="btn ghost" data-do="close">閉じる</button></div>`, true, 'det');
   }
   return '';
 }
@@ -358,11 +358,12 @@ const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hid
 let peekT = 0, peekHeld = false, peekEl = null, peekId = null, downXY = null;
 function showPeek(el) {
   if (!st.V || st.screen !== 'game') return;
+  if (document.querySelector('.sheet') && (st.sel != null || !el.closest('.sheet'))) return;   // シートが開いている間は、シートの中の選択肢だけ詳細を出す
   if (!el.isConnected) el = document.querySelector(`.cd[data-c="${el.dataset.c}"]`) || el;   // 押している間に画面が描き直されていたら探し直す
   peekId = el.dataset.c;
   const i = +el.dataset.c, c = st.V && index(st.V)[i]; if (!c) return;
   $peek.innerHTML = bigCard(c.id, c) + `<p class="hint">${c.o === st.V.me ? '自分' : '相手'}の${ZN[c.z]}</p>`; $peek.hidden = false;
-  const r = el.getBoundingClientRect(); $peek.classList.toggle('low', r.top + r.height / 2 < innerHeight * .42);   // カードが上のほうにあれば下に、下にあれば上に出す
+  const r = el.getBoundingClientRect(); $peek.classList.toggle('low', r.top + r.height / 2 < innerHeight * .42); $peek.classList.toggle('rt', r.left + r.width / 2 < innerWidth / 2);   // 横画面では、カードと反対側に出す   // カードが上のほうにあれば下に、下にあれば上に出す
   if (peekEl) peekEl.classList.remove('peeking'); peekEl = el; el.classList.add('peeking');
 }
 function hidePeek() { clearTimeout(peekT); $peek.hidden = true; peekId = null; if (peekEl) peekEl.classList.remove('peeking'); peekEl = null; }
