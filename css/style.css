@@ -10,8 +10,14 @@
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
+/* 画面の大きさ。js/app.js の fit() が、回転後の幅・高さの1%をここに入れる */
+:root{--vw:1vw;--vh:1dvh}
+/* いつも横画面：スマホを縦に持っていても、全体を90度回して横長に表示する（html.rot は fit() が付ける） */
+#stage{position:relative;height:calc(var(--vh) * 100);overflow:hidden}
+html.rot,html.rot body{overflow:hidden}
+html.rot #stage{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 body{font:14px/1.5 var(--txt);background:#02030a;color:var(--ink);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#app{max-width:600px;height:100dvh;margin:0 auto;position:relative;overflow:hidden;overflow:clip;background:var(--bg)}
+#app{max-width:600px;height:100%;margin:0 auto;position:relative;overflow:hidden;overflow:clip;background:var(--bg)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}
@@ -187,7 +193,7 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .opt .cd{aspect-ratio:var(--card)}
 .opt small{font-size:12px;line-height:1.45}
 .opt small b{display:block;font-size:10px;color:var(--dim);font-weight:400}
-.loglist{overflow:auto;max-height:50dvh;font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.3)}
+.loglist{overflow:auto;max-height:calc(var(--vh) * 50);font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.3)}
 
 /* 大きいカード：枠の下書きと同じ並び（上＝Lv1 赤、左＝Lv2 黄、右＝Lv3 水色） */
 .big{--f1:var(--mon);--f2:#7a4f0c;--ink2:#241a0c;width:min(100%,264px);margin-inline:auto;aspect-ratio:var(--card);display:grid;grid-template-rows:auto minmax(0,1.25fr) auto auto minmax(0,1fr) auto;gap:3px;padding:5px;border-radius:9px;color:var(--ink2);
@@ -272,11 +278,10 @@ button.pl:active{filter:brightness(1.4)}
 .zone:has(.cd:hover),.zone:has(.cd.peeking){z-index:3}
 .hand .cd.peeking{transform:translateY(calc(var(--y,0px) - 20px)) scale(1.16);z-index:3;box-shadow:0 0 0 2px #fff,0 10px 18px rgba(0,0,0,.7)}
 .sheet .cd.peeking{transform:scale(1.06);z-index:2}
-.peek{position:fixed;z-index:20;left:50%;translate:-50% 0;top:10px;width:min(92vw,430px);pointer-events:none;padding:12px;border-radius:14px;border:1px solid var(--gold);
+.peek{position:absolute;z-index:20;left:50%;translate:-50% 0;top:10px;width:min(calc(var(--vw) * 92),430px);pointer-events:none;padding:12px;border-radius:14px;border:1px solid var(--gold);
   background:linear-gradient(180deg,rgba(26,33,69,.97),rgba(12,16,36,.97));box-shadow:0 12px 40px rgba(0,0,0,.8),0 0 24px rgba(255,200,80,.25);color:var(--ink);animation:up .12s ease-out}
 .peek.low{top:auto;bottom:10px}
 .peek .hint{margin-top:6px}
-@media (min-width:1100px){.peek,.peek.low{left:auto;right:calc(50% + 316px);translate:none;top:90px;bottom:auto;width:min(360px,calc(50vw - 340px))}}
 
 /* 小さいカードのATK：帯の色がいまのレベル（Lv1 赤／Lv2 黄／Lv3 水色） */
 .cd .pw{display:flex;justify-content:space-between;align-items:baseline;margin-top:1px;border-radius:3px;background:#ff8080;color:#241a0c;text-shadow:none;padding:0 3px}
@@ -286,59 +291,53 @@ button.pl:active{filter:brightness(1.4)}
 .peek .big{width:min(100%,250px)}
 
 .dacts{display:flex;flex-direction:column;gap:9px}
-/* ---- スマホの縦持ちでは「横向きにしてください」を出す ---- */
-#rot{display:none;position:fixed;inset:0;z-index:50;place-items:center;padding:28px;text-align:center;background:radial-gradient(circle at 50% 40%,#1a2145,#070a18);color:var(--ink)}
-#rot div{display:grid;gap:12px;justify-items:center}
-#rot div::before{content:"";width:64px;height:110px;border:3px solid var(--gold);border-radius:12px;animation:turn 2.2s ease-in-out infinite;box-shadow:0 0 20px rgba(255,200,80,.5)}
-#rot b{font-size:20px;color:var(--gold)} #rot span{font-size:13px;color:var(--dim);max-width:22em}
-@keyframes turn{0%,25%{transform:none}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
-
-/* ---- 横画面（スマホの横持ち・パソコン）：左に両者の情報、まん中に盤、右に進行と操作、下に手札 ---- */
-@media (min-aspect-ratio:1/1){
-  #app{max-width:1500px}
-  .home{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;padding:14px max(18px,env(safe-area-inset-left))}
-  .home header{grid-column:1/-1;padding:6px 0 0}
-  .home h1{font-size:30px} .home h1 small{display:inline;margin-left:12px}
-  .half{justify-content:flex-start}
-  .code{font-size:60px}
-  .game{--tilt:32deg;--side:clamp(150px,21vw,270px);--handh:clamp(54px,17vh,124px);
+/* ---- 横画面（html.land）：左に両者の情報、まん中に盤、右に進行と操作、下に手札 ---- */
+html.land #app{max-width:1500px}
+html.land .home{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;padding:14px max(18px,env(safe-area-inset-left))}
+html.land .home header{grid-column:1/-1;padding:6px 0 0}
+html.land .home h1{font-size:30px}
+html.land .home h1 small{display:inline;margin-left:12px}
+html.land .half{justify-content:flex-start}
+html.land .code{font-size:60px}
+html.land .game{--tilt:32deg;--side:clamp(150px,calc(var(--vw) * 21),270px);--handh:clamp(54px,calc(var(--vh) * 17),124px);
     grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto var(--handh);
     grid-template-areas:"opp table band" ". table band" "me table bar" "me hand bar";padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
-  .side.opp{grid-area:opp;padding:8px}
-  .side.me{display:contents}
-  .side.me .plate{grid-area:me;align-self:end;margin:8px;position:relative;z-index:3}
-  .plate{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}
-  .plate .piles{grid-column:1/-1}
-  .orbs i{width:8px;height:8px}
-  .table{grid-area:table;perspective:1300px}
-  .board{left:1%;right:1%;bottom:6px;height:100%;gap:14px;padding:8px}
-  .band{grid-area:band;align-self:start;margin:8px;padding:8px 10px;border:1px solid rgba(255,214,107,.55);border-radius:12px;gap:6px}
-  .ph{grid-template-columns:repeat(3,1fr);row-gap:3px}
-  .lastlog{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .bar{grid-area:bar;flex-direction:column;align-self:end;padding:8px;position:relative;z-index:3}
-  .bar .btn{min-height:42px;white-space:normal}
-  .bar .btn:not(.mini),.bar .btn.sec,.bar .btn.mini{flex:none;width:100%}
-  .hand{grid-area:hand;position:relative;z-index:4;min-height:0;overflow:visible;padding:6px 8px 0;align-items:flex-start}
-  .hand .cd{flex:0 0 clamp(60px,calc(var(--handh) * 1.9 * 59 / 86),104px);margin-inline:-2px}
-  .hand.many .cd{margin-inline:-12px}
-  .hand .cd.can{transform:translateY(calc(var(--y,0px) - 8px)) rotate(var(--r,0deg))}
-  .hand .cd:hover,.hand .cd.peeking{transform:translateY(-46%) scale(1.08)}
-  .banner{top:32%} .result{top:26%}
-  /* シートは右から出る。カード詳細はカードと操作ボタンを横に並べる */
-  .sheet{left:auto;top:0;bottom:0;right:0;width:min(440px,56vw);max-height:none;border-radius:18px 0 0 18px;border-top:0;border-left:2px solid var(--gold);padding:14px 14px 14px 16px;animation:side .2s ease-out}
-  .sheet.det{width:min(620px,78vw);display:grid;grid-template-columns:auto minmax(150px,1fr);align-items:center;gap:16px}
-  .sheet.det .big{width:auto;height:min(calc(100dvh - 32px),440px);margin:0}
-  .peek,.peek.low{left:10px;right:auto;top:8px;bottom:auto;translate:none;width:auto;padding:8px}
-  .peek.rt{left:auto;right:10px}
-  .peek .big{width:auto;height:min(calc(100dvh - 60px),420px)}
-}
+html.land .side.opp{grid-area:opp;padding:8px}
+html.land .side.me{display:contents}
+html.land .side.me .plate{grid-area:me;align-self:end;margin:8px;position:relative;z-index:3}
+html.land .plate{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}
+html.land .plate .piles{grid-column:1/-1}
+html.land .orbs i{width:8px;height:8px}
+html.land .table{grid-area:table;perspective:1300px}
+html.land .board{left:1%;right:1%;bottom:6px;height:100%;gap:14px;padding:8px}
+html.land .band{grid-area:band;align-self:start;margin:8px;padding:8px 10px;border:1px solid rgba(255,214,107,.55);border-radius:12px;gap:6px}
+html.land .ph{grid-template-columns:repeat(3,1fr);row-gap:3px}
+html.land .lastlog{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html.land .bar{grid-area:bar;flex-direction:column;align-self:end;padding:8px;position:relative;z-index:3}
+html.land .bar .btn{min-height:42px;white-space:normal}
+html.land .bar .btn:not(.mini),html.land .bar .btn.sec,html.land .bar .btn.mini{flex:none;width:100%}
+html.land .hand{grid-area:hand;position:relative;z-index:4;min-height:0;overflow:visible;padding:6px 8px 0;align-items:flex-start}
+html.land .hand .cd{flex:0 0 clamp(60px,calc(var(--handh) * 1.9 * 59 / 86),104px);margin-inline:-2px}
+html.land .hand.many .cd{margin-inline:-12px}
+html.land .hand .cd.can{transform:translateY(calc(var(--y,0px) - 8px)) rotate(var(--r,0deg))}
+html.land .hand .cd:hover,html.land .hand .cd.peeking{transform:translateY(-46%) scale(1.08)}
+html.land .banner{top:32%}
+html.land .result{top:26%}
+html.land .sheet{left:auto;top:0;bottom:0;right:0;width:min(440px,calc(var(--vw) * 56));max-height:none;border-radius:18px 0 0 18px;border-top:0;border-left:2px solid var(--gold);padding:14px 14px 14px 16px;animation:side .2s ease-out}
+html.land .sheet.det{width:min(620px,calc(var(--vw) * 78));display:grid;grid-template-columns:auto minmax(150px,1fr);align-items:center;gap:16px}
+html.land .sheet.det .big{width:auto;height:min(calc(calc(var(--vh) * 100) - 32px),440px);margin:0}
+html.land .peek,html.land .peek.low{left:10px;right:auto;top:8px;bottom:auto;translate:none;width:auto;padding:8px}
+html.land .peek.rt{left:auto;right:10px}
+html.land .peek .big{width:auto;height:min(calc(calc(var(--vh) * 100) - 60px),420px)}
 @keyframes side{from{transform:translateX(40px);opacity:0}}
-@media (min-aspect-ratio:1/1) and (max-height:480px){
-  .hpgem{width:40px;height:40px} .hpgem b{font-size:17px}
-  .band{margin:6px;padding:6px 8px} .say{font-size:12px} .btn{font-size:13px}
-  .home{gap:10px} .half{padding:12px;gap:8px} .home header p{display:none}
-}
+html.land.short .hpgem{width:40px;height:40px}
+html.land.short .hpgem b{font-size:17px}
+html.land.short .band{margin:6px;padding:6px 8px}
+html.land.short .say{font-size:12px}
+html.land.short .btn{font-size:13px}
+html.land.short .home{gap:10px}
+html.land.short .half{padding:12px;gap:8px}
+html.land.short .home header p{display:none}
 
 /* 小さいカードでも文字が切れないよう、カードの幅に合わせて文字を縮める */
 .cd{container-type:inline-size}
@@ -349,7 +348,6 @@ button.pl:active{filter:brightness(1.4)}
 .cd .co{min-width:clamp(13px,27cqw,21px);height:clamp(13px,27cqw,21px);font-size:clamp(8px,16cqw,12.5px);padding:0 2px}
 .cd .kw{top:clamp(15px,30cqw,24px);font-size:clamp(5.5px,10.5cqw,8px)}
 .frow>.field,.frow>.prow{flex:none}
-@media (min-aspect-ratio:1/1){
-  .orbs{gap:1px} .orbs i{width:clamp(5px,.75vw,9px);height:clamp(5px,.75vw,9px)}
-  .plate.act .who::after{content:"●";background:none;color:var(--gold);padding:0;margin-left:4px}
-}
+html.land .orbs{gap:1px}
+html.land .orbs i{width:clamp(5px,calc(var(--vw) * .75),9px);height:clamp(5px,calc(var(--vw) * .75),9px)}
+html.land .plate.act .who::after{content:"●";background:none;color:var(--gold);padding:0;margin-left:4px}

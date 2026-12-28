@@ -14,6 +14,10 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 手元で動かすときは、このフォルダで `python3 -m http.server 8000` を実行して `http://localhost:8000/` を開きます
 （`index.html` を直接ダブルクリックしても動きません）。
 
+## 画面の向き
+
+いつも横画面です。スマホを縦に持っていても、画面全体を90度回して横長に表示します（`js/app.js` の `fit()` と `css/style.css` の `html.rot`）。
+
 ## ファイル
 
 | ファイル | 中身 |

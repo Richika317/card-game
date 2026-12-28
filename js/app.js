@@ -7,7 +7,17 @@ import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
 import { sfx, unlock, soundOn, setSound } from './sound.js';
 
-const $app = document.getElementById('app');
+const $app = document.getElementById('app'), $stage = document.getElementById('stage');
+/* いつも横画面にする。スマホを縦に持っている時は全体を90度回す（css の html.rot）。
+   回したあとの幅と高さを --vw / --vh に入れて、CSSはそれを基準に大きさを決める。 */
+const view0 = { rot: false, W: innerWidth, H: innerHeight };
+function fit() {
+  const rot = matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth, W = rot ? innerHeight : innerWidth, H = rot ? innerWidth : innerHeight, r = document.documentElement;
+  Object.assign(view0, { rot, W, H });
+  r.classList.toggle('rot', rot); r.classList.toggle('land', W >= H); r.classList.toggle('short', W >= H && H <= 480);
+  r.style.setProperty('--vw', W / 100 + 'px'); r.style.setProperty('--vh', H / 100 + 'px');
+}
+fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -354,7 +364,7 @@ $app.addEventListener('click', ev => {
   }
 });
 /* ---- カードの詳細：マウスを乗せる、または長押しで出る ---- */
-const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hidden = true; document.body.appendChild($peek);
+const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hidden = true; $stage.appendChild($peek);
 let peekT = 0, peekHeld = false, peekEl = null, peekId = null, downXY = null;
 function showPeek(el) {
   if (!st.V || st.screen !== 'game') return;
@@ -363,7 +373,8 @@ function showPeek(el) {
   peekId = el.dataset.c;
   const i = +el.dataset.c, c = st.V && index(st.V)[i]; if (!c) return;
   $peek.innerHTML = bigCard(c.id, c) + `<p class="hint">${c.o === st.V.me ? '自分' : '相手'}の${ZN[c.z]}</p>`; $peek.hidden = false;
-  const r = el.getBoundingClientRect(); $peek.classList.toggle('low', r.top + r.height / 2 < innerHeight * .42); $peek.classList.toggle('rt', r.left + r.width / 2 < innerWidth / 2);   // 横画面では、カードと反対側に出す   // カードが上のほうにあれば下に、下にあれば上に出す
+  const r = el.getBoundingClientRect(), sx = r.left + r.width / 2, sy = r.top + r.height / 2, x = view0.rot ? sy : sx, y = view0.rot ? innerWidth - sx : sy;   // 回転している時は、回転後の位置に直す
+  $peek.classList.toggle('low', y < view0.H * .42); $peek.classList.toggle('rt', x < view0.W / 2);   // カードと反対側に出す   // カードが上のほうにあれば下に、下にあれば上に出す
   if (peekEl) peekEl.classList.remove('peeking'); peekEl = el; el.classList.add('peeking');
 }
 function hidePeek() { clearTimeout(peekT); $peek.hidden = true; peekId = null; if (peekEl) peekEl.classList.remove('peeking'); peekEl = null; }
