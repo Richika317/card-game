@@ -5,6 +5,7 @@ import { RULES } from './rules.js';
 import { newGame, act, view, deckErrors } from './engine.js';
 import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
+import { sfx, unlock, soundOn, setSound } from './sound.js';
 
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,6 +85,21 @@ function setView(V) {
   const pv = st.V, fld = W => new Set(W.P.flatMap(P => P.field.map(c => c.i)));
   if (pv && pv.g === V.g && V.turnNo) { const old = fld(pv); st.fx = { enter: new Set([...fld(V)].filter(i => !old.has(i))), hit: V.P.map((P, q) => P.hp < pv.P[q].hp),
     banner: pv.turnNo !== V.turnNo ? (V.turn === V.me ? 'あなたのターン' : '相手のターン') : pv.phase !== V.phase && V.phase === 'attack' ? 'アタックフェイズ' : '' }; } else st.fx = null;
+  if (pv && pv.g === V.g) {
+    const me = V.me, old = fld(pv), now = fld(V), cnt = (W, z) => W.P.reduce((n, P) => n + P[z].length, 0), hand = W => Array.isArray(W.P[me].hand) ? W.P[me].hand.length : 0;
+    const left = [...old].filter(i => !now.has(i)).length;
+    if (V.winner != null && pv.winner == null) sfx(V.winner === me ? 'win' : 'lose', 250);
+    else {
+      if (V.stack.length > pv.stack.length) sfx(V.stack[V.stack.length - 1].k === 'summon' ? 'place' : 'play');
+      if (st.fx && st.fx.enter.size) sfx('summon');
+      if (V.battle && !pv.battle) sfx('attack');
+      if (pv.battle && !V.battle && !V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('hit');
+      if (V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('damage', 60);
+      if (left && cnt(V, 'seal') > cnt(pv, 'seal')) sfx('seal', 80); else if (left && cnt(V, 'end') > cnt(pv, 'end')) sfx('destroy', 120); else if (left) sfx('bounce', 60);
+      if (pv.turnNo !== V.turnNo) sfx('turn'); else if (pv.phase !== V.phase) sfx('phase');
+      if (hand(V) > hand(pv)) sfx('draw', 150);
+    }
+  }
   st.V = V;
   if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null; if (st.sheet && st.sheet !== 'log') st.sheet = null;
     const pr = V.prompt, L = pr && pr.legal;
@@ -143,6 +159,7 @@ function render() {
   $app.innerHTML = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   const k2 = document.querySelector('.scroll'); if (k2) k2.scrollTop = y;
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
+  if (typeof peekId !== 'undefined' && peekId != null) { peekEl = document.querySelector(`.cd[data-c="${peekId}"]`); if (peekEl) peekEl.classList.add('peeking'); else hidePeek(); }
 }
 
 function homeHtml() {
@@ -179,14 +196,26 @@ function gameHtml() {
   const cls = c => (tg ? (tg.has(c.i) ? 'tg' : '') : can.has(c.i) && !st.busy ? 'can' : '') + (c.done ? ' done' : '') + (V.battle && (V.battle.a === c.i || V.battle.t === c.i || V.battle.b === c.i) ? ' inb' : '');
   const fx = st.fx || {}, ent = fx.enter || new Set();
   const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
-  const slots = P => P.field.map(c => `<div class="zone">${tile(c, cls2(c))}</div>`).join('') + '<div class="zone"></div>'.repeat(Math.max(0, RULES.fieldMax - P.field.length));
+  /* 盤の上の山：デッキ・エンドゾーン・封印ゾーン・フィールドカード置き場（遊戯王の盤と同じく、モンスターゾーンの左右に置く） */
+  const pile = (P, q, z) => {
+    if (z === 'deck') return `<span class="pl deck" style="--n:${P.deck}" aria-label="デッキ ${P.deck}枚"><b class="num">${P.deck}</b><small>デッキ</small></span>`;
+    if (z === 'fz') return `<span class="pl fz"><small>フィールド</small></span>`;
+    const cs = P[z], t = cs[cs.length - 1], d = t && CARDS[t.id];
+    return `<button class="pl ${z}${t ? ' has' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? `<span class="art">${sigil(t.id)}</span>` : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
+  };
+  const zones = P => P.field.map(c => `<div class="zone">${tile(c, cls2(c))}</div>`).join('') + '<div class="zone"></div>'.repeat(Math.max(0, RULES.fieldMax - P.field.length));
+  const gap = '<span class="pl none"></span>';
+  // 自分側：モンスターの列の手前に 封印・フィールド・(空き)・エンド・デッキ。相手側は180度回した並び
+  const side = (P, q) => q === me
+    ? `<div class="field">${zones(P)}</div><div class="prow">${pile(P, q, 'seal')}${pile(P, q, 'fz')}${gap}${pile(P, q, 'end')}${pile(P, q, 'deck')}</div>`
+    : `<div class="prow">${pile(P, q, 'deck')}${pile(P, q, 'end')}${gap}${pile(P, q, 'fz')}${pile(P, q, 'seal')}</div><div class="field">${zones(P)}</div>`;
   const orbs = n => Array.from({ length: RULES.cost }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate${fx.hit && fx.hit[q] ? ' hit' : ''}${V.turn === q ? ' act' : ''}">
     <button class="hpgem${tg && tg.has('P') && q === op ? ' tg' : ''}" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="HitPoint ${P.hp}"><b class="num">${P.hp}</b><small>HP</small></button>
     <div class="pinfo"><div class="who">${esc(P.name)}</div>
       <div class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</div>
       <div class="costrow"><span class="orbs">${orbs(P.cost)}</span><b class="num">${P.cost}</b><small>コスト</small></div></div>
-    <div class="piles">${q === op ? `<span class="pile hnd"><b class="num">${O.hand}</b><small>手札</small></span>` : ''}<span class="pile"><b class="num">${P.deck}</b><small>デッキ</small></span><button class="pile end" data-zone="${q}:end"><b class="num">${P.end.length}</b><small>エンド</small></button><button class="pile seal" data-zone="${q}:seal"><b class="num">${P.seal.length}</b><small>封印</small></button></div></div>`;
+    ${q === op ? `<div class="piles"><span class="pile hnd"><b class="num">${O.hand}</b><small>手札</small></span></div>` : '<span></span>'}</div>`;
   const top = V.stack[V.stack.length - 1], who = p => p === me ? '自分' : '相手';
   const itemTxt = it => `${who(it.p)}の${it.k === 'summon' ? '召喚' : it.k === 'break' ? 'ブレイク' : '効果'}《${esc(CARDS[it.c.id].name)}》${it.tgt != null && ix[it.tgt] ? '→《' + esc(CARDS[ix[it.tgt].id].name) + '》' : ''}`;
   let say = '';
@@ -214,8 +243,8 @@ function gameHtml() {
   return `<main class="game${V.turn === me ? ' myturn' : ''}">
   <section class="side opp">${plate(O, op)}</section>
   <div class="table"><div class="board">
-    <div class="frow opp"><div class="field">${slots(O)}</div></div>
-    <div class="frow me"><div class="field">${slots(M)}</div></div>
+    <div class="frow opp">${side(O, op)}</div>
+    <div class="frow me">${side(M, me)}</div>
   </div></div>
   <section class="band"><ol class="ph">${PH.map(([k, n]) => `<li class="${V.phase === k ? 'on' : ''}">${n}</li>`).join('')}</ol>
     ${V.stack.length ? `<div class="stk">${V.stack.map(itemTxt).join('<br>')}</div>` : ''}
@@ -231,7 +260,7 @@ function sheetHtml(V, ix, L) {
   const wrap = (h, closable = true) => `<div class="veil" ${closable ? 'data-do="close"' : ''}></div><div class="sheet" role="dialog">${h}</div>`;
   const me = V.me, pk = st.pick;
   if (st.sheet === 'log') return wrap(`<h2>対戦の記録</h2><div class="loglist">${V.log.map(l => `<p>${esc(l)}</p>`).join('')}</div><button class="btn ghost" data-do="close">閉じる</button>`);
-  if (st.sheet === 'menu') return wrap(`<h2>メニュー</h2><p class="hint">${st.sess.code ? '部屋番号 ' + st.sess.code : 'CPU戦'}</p><button class="btn" data-do="log">対戦の記録を見る</button><button class="btn" data-do="leave">対戦をやめてホームへ</button><button class="btn ghost" data-do="close">閉じる</button>`);
+  if (st.sheet === 'menu') return wrap(`<h2>メニュー</h2><p class="hint">${st.sess.code ? '部屋番号 ' + st.sess.code : 'CPU戦'}</p><button class="btn" data-do="log">対戦の記録を見る</button><button class="btn ghost" data-do="sound">効果音：${soundOn() ? 'ON' : 'OFF'}</button><button class="btn" data-do="leave">対戦をやめてホームへ</button><button class="btn ghost" data-do="close">閉じる</button>`);
   if (st.sheet && st.sheet.zone) { const [q, z] = st.sheet.zone.split(':'); const cs = V.P[q][z]; return wrap(`<h2>${+q === me ? '自分' : '相手'}の${ZN[z]}（${cs.length}枚）</h2><div class="grid tiles">${cs.map(c => tile(c)).join('') || '<p class="hint">カードはありません</p>'}</div><button class="btn ghost" data-do="close">閉じる</button>`); }
   if (pk && pk.type === 'tgt') {
     const t = pk.tgts.map(i => i === 'P' ? `<button class="cd tP tg" data-c="P"><span class="nm">相手プレイヤーに直接攻撃</span></button>` : `<div class="opt">${tile(ix[i], 'tg')}<small><b>${ix[i].o === me ? '自分' : '相手'}・${ZN[ix[i].z]}</b>${esc(CARDS[ix[i].id].text)}</small></div>`).join('');
@@ -268,7 +297,9 @@ function deckHtml() {
 
 /* ================= 操作 ================= */
 $app.addEventListener('click', ev => {
-  const t = ev.target.closest('button,[data-c],[data-do]'); if (!t) return; st.fx = null;
+  if (peekHeld) { peekHeld = false; ev.preventDefault(); return; }   // 長押しで詳細を見たあとの指はなしは、タップとして扱わない
+  const t = ev.target.closest('button,[data-c],[data-do]'); if (!t) return; st.fx = null; hidePeek();
+  if (t.tagName === 'BUTTON' && !t.disabled) sfx('tap');
   const V = st.V, pr = V && V.prompt, L = (pr && pr.p === V.me && pr.legal) || [];
   if (t.dataset.inc) { st.edit.cards.push(t.dataset.inc); return render(); }
   if (t.dataset.dec) { const k = st.edit.cards.lastIndexOf(t.dataset.dec); if (k >= 0) st.edit.cards.splice(k, 1); return render(); }
@@ -291,6 +322,7 @@ $app.addEventListener('click', ev => {
     case 'close': if (st.pick && (st.pick.forced || st.pick.kind === 'mull' || st.pick.kind === 'disc') && !st.sheet && st.sel == null) return; if (st.sheet || st.sel != null) { st.sheet = null; st.sel = null; } else st.pick = null; return render();
     case 'multiok': { const pk = st.pick; if (pk.kind === 'mull') return send({ a: 'mull', iids: pk.chosen }); if (pk.kind === 'disc') return send({ a: 'disc', iids: pk.chosen }); return send({ a: 'summon', iid: pk.m.iid, mats: pk.chosen }); }
     case 'log': st.sheet = 'log'; return render();
+    case 'sound': setSound(!soundOn()); return render();
     case 'menu': st.sheet = 'menu'; return render();
     case 'leave': return leave();
     case 'rematch': return st.sess.rematch();
@@ -304,6 +336,27 @@ $app.addEventListener('click', ev => {
     case 'ddel': st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
   }
 });
+/* ---- カードの詳細：マウスを乗せる、または長押しで出る ---- */
+const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hidden = true; document.body.appendChild($peek);
+let peekT = 0, peekHeld = false, peekEl = null, peekId = null, downXY = null;
+function showPeek(el) {
+  if (!el.isConnected) el = document.querySelector(`.cd[data-c="${el.dataset.c}"]`) || el;   // 押している間に画面が描き直されていたら探し直す
+  peekId = el.dataset.c;
+  const i = +el.dataset.c, c = st.V && index(st.V)[i]; if (!c) return;
+  $peek.innerHTML = bigCard(c.id, c) + `<p class="hint">${c.o === st.V.me ? '自分' : '相手'}の${ZN[c.z]}</p>`; $peek.hidden = false;
+  const r = el.getBoundingClientRect(); $peek.classList.toggle('low', r.top + r.height / 2 < innerHeight * .42);   // カードが上のほうにあれば下に、下にあれば上に出す
+  if (peekEl) peekEl.classList.remove('peeking'); peekEl = el; el.classList.add('peeking');
+}
+function hidePeek() { clearTimeout(peekT); $peek.hidden = true; peekId = null; if (peekEl) peekEl.classList.remove('peeking'); peekEl = null; }
+const cardEl = ev => { const el = ev.target.closest && ev.target.closest('.cd[data-c]'); return el && el.dataset.c !== 'P' ? el : null; };
+addEventListener('pointerdown', unlock, { capture: true });
+$app.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const el = cardEl(ev); if (el) showPeek(el); });
+$app.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse' && cardEl(ev)) hidePeek(); });
+$app.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; const el = cardEl(ev); if (!el) return; downXY = [ev.clientX, ev.clientY]; clearTimeout(peekT); peekT = setTimeout(() => { peekHeld = true; showPeek(el); if (navigator.vibrate) navigator.vibrate(8); }, 330); });
+$app.addEventListener('pointermove', ev => { if (downXY && !peekHeld && Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 12) clearTimeout(peekT); });
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, ev => { if (ev.pointerType === 'mouse') return; downXY = null; clearTimeout(peekT); if (peekHeld) { hidePeek(); setTimeout(() => { peekHeld = false; }, 350); } });
+$app.addEventListener('contextmenu', ev => { if (cardEl(ev)) ev.preventDefault(); });
+
 $app.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'name') { st.name = t.value; store.set('cg_name', st.name); }
