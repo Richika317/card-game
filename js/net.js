@@ -20,7 +20,9 @@ export async function openRoom(code) {
   const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.FB_CONFIG);
   const old = await new Promise(r => { const un = app.auth().onAuthStateChanged(u => { un(); r(u); }, () => r(null)); });
   const user = old || (await app.auth().signInAnonymously()).user;
-  const db = app.database(), id = user.uid + '_cg', room = db.ref('live/cg_' + code), mine = room.child(id), conn = db.ref('.info/connected');
+  let tab = ''; try { tab = sessionStorage.getItem('cg_tab') || Math.random().toString(36).slice(2, 6); sessionStorage.setItem('cg_tab', tab); } catch (e) { tab = Math.random().toString(36).slice(2, 6); }
+  // 自分のID。タブごとに分ける（同じブラウザの2タブでも対戦できる。読みこみ直しても同じIDのまま）
+  const db = app.database(), id = user.uid + '_cg' + tab, room = db.ref('live/cg_' + code), mine = room.child(id), conn = db.ref('.info/connected');
   let cur = {}, cb = () => {}, peers = {};
   conn.on('value', s => { if (!s.val()) return; mine.onDisconnect().remove(); if (Object.keys(cur).length) mine.update(cur); });
   room.on('value', s => { const v = s.val() || {}; peers = {}; for (const k in v) if (k !== id) peers[k] = dec(v[k]); cb(peers); }, e => console.warn('部屋を読めませんでした', e.code || e.message));
