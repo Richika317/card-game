@@ -42,16 +42,31 @@ button{cursor:pointer;touch-action:manipulation}
 .code{font-family:var(--num);font-size:76px;line-height:1;letter-spacing:.1em;text-align:center;color:var(--gold);text-shadow:0 0 24px rgba(255,200,80,.6)}
 .half p{text-align:center}
 
-/* ---- 対戦：プレイマット ---- */
-.game{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1.75fr);
+/* ---- 対戦：見下ろしの3D盤面 ----
+   .table が視点（遠近）を作り、.board を奥へ倒している。カードは盤の上に少し浮かせて置く。
+   傾きは --tilt、視点の近さは perspective の値で変えられる。 */
+.game{--tilt:30deg;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
   background:
-    radial-gradient(90% 38% at 50% 0%,rgba(255,60,90,.34),transparent 70%),
-    radial-gradient(90% 45% at 50% 100%,rgba(60,150,255,.36),transparent 70%),
-    repeating-linear-gradient(60deg,rgba(255,255,255,.025) 0 2px,transparent 2px 26px),
-    repeating-linear-gradient(-60deg,rgba(255,255,255,.025) 0 2px,transparent 2px 26px),
-    linear-gradient(180deg,#140a1f,#070a18 45%,#07122a)}
-.side{display:flex;flex-direction:column;gap:6px;padding:8px 8px 6px;min-height:0;min-width:0}
+    radial-gradient(80% 30% at 50% 8%,rgba(255,60,90,.4),transparent 70%),
+    radial-gradient(90% 40% at 50% 100%,rgba(60,150,255,.38),transparent 70%),
+    radial-gradient(60% 30% at 50% 45%,rgba(140,90,255,.22),transparent 70%),
+    linear-gradient(180deg,#160a22,#060817 50%,#07122a)}
+.side{position:relative;z-index:3;display:flex;flex-direction:column;gap:6px;padding:8px 8px 4px;min-height:0;min-width:0}
 .side.me{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.table{position:relative;z-index:1;min-height:0;perspective:1100px;perspective-origin:50% 0%}
+.board{position:absolute;left:5%;right:5%;bottom:12px;height:100%;transform-origin:50% 100%;transform:rotateX(var(--tilt));transform-style:preserve-3d;
+  display:grid;grid-template-rows:1fr 1fr;gap:20px;padding:12px 12px;border-radius:16px;border:2px solid rgba(255,214,107,.75);
+  background:
+    linear-gradient(180deg,transparent calc(50% - 1px),rgba(255,214,107,.9) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+    radial-gradient(circle at 50% 50%,transparent 0 13%,rgba(255,214,107,.55) 13% 13.6%,transparent 13.6% 17%,rgba(255,214,107,.25) 17% 17.4%,transparent 17.4%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 34px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 34px),
+    linear-gradient(180deg,#3a1030 0%,#1b1238 46%,#101a44 54%,#0b2a5c 100%);
+  box-shadow:0 0 0 6px #0a0c1c,0 0 0 8px rgba(255,214,107,.35),0 40px 60px rgba(0,0,0,.8),0 0 70px rgba(120,90,255,.35),inset 0 0 60px rgba(0,0,0,.55)}
+.board::before{content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px dashed rgba(255,214,107,.5);animation:spin 40s linear infinite;pointer-events:none}
+.board::after{content:"";position:absolute;left:50%;top:50%;width:16%;aspect-ratio:1;translate:-50% -50%;rotate:45deg;border:2px solid rgba(255,214,107,.8);background:rgba(255,214,107,.12);box-shadow:0 0 24px rgba(255,214,107,.6);pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.frow{display:grid;min-height:0;transform-style:preserve-3d}
 
 .plate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgba(10,14,34,.9),rgba(24,30,66,.7))}
 .opp .plate{border-color:rgba(255,90,110,.35)} .me .plate{border-color:rgba(90,180,255,.4)}
@@ -81,13 +96,16 @@ button{cursor:pointer;touch-action:manipulation}
 .pile.end{background:linear-gradient(160deg,#4a4a55,#17171d)} .pile.seal{background:linear-gradient(160deg,#6a2ea8,#1d0a3a)} .pile.hnd{background:linear-gradient(160deg,#7a1f33,#2a0810)}
 button.pile{border-color:rgba(255,255,255,.55)}
 
-.field{flex:1;min-height:60px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;perspective:700px}
-.zone{position:relative;border-radius:8px;border:1px solid rgba(180,190,255,.22);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));box-shadow:inset 0 0 14px rgba(0,0,0,.6);display:grid;min-height:0}
-.zone:empty::after{content:"";position:absolute;inset:28% 30%;border:1px solid rgba(180,190,255,.16);transform:rotate(45deg)}
-.opp .zone{border-color:rgba(255,120,140,.25)} .me .zone{border-color:rgba(120,190,255,.3)}
-.zone .cd{position:absolute;inset:2px;width:auto;height:auto}
+.field{min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;transform-style:preserve-3d}
+.zone{position:relative;border-radius:8px;border:1px solid rgba(180,190,255,.35);background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15));box-shadow:inset 0 0 18px rgba(0,0,0,.7);min-height:0;transform-style:preserve-3d}
+.zone:empty::after{content:"";position:absolute;inset:32% 30%;border:1px solid rgba(180,190,255,.22);transform:rotate(45deg)}
+.opp .zone{border-color:rgba(255,120,140,.45)} .me .zone{border-color:rgba(120,190,255,.5)}
+/* 盤の上のカード：少し浮かせて、手前に起こす */
+.zone .cd{position:absolute;inset:1px;width:auto;height:auto;transform-origin:50% 100%;transform:translateZ(10px) rotateX(-14deg);transition:transform .18s;box-shadow:0 14px 10px -4px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.35)}
+.zone .cd.can{transform:translateZ(26px) rotateX(-20deg)}
+.zone .cd.tg{transform:translateZ(22px) rotateX(-18deg)}
 
-.band{min-width:0;position:relative;padding:5px 10px;display:grid;gap:3px;background:linear-gradient(180deg,rgba(6,8,22,.92),rgba(16,20,48,.92));border-block:1px solid rgba(255,214,107,.55);box-shadow:0 0 22px rgba(255,200,80,.22)}
+.band{min-width:0;position:relative;z-index:3;padding:5px 10px;display:grid;gap:3px;background:linear-gradient(180deg,rgba(6,8,22,.92),rgba(16,20,48,.92));border-block:1px solid rgba(255,214,107,.55);box-shadow:0 0 22px rgba(255,200,80,.22)}
 .ph{list-style:none;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;font-size:10px;text-align:center}
 .ph li{padding:2px 0;color:var(--dim);border-radius:9px;border:1px solid transparent}
 .ph li.on{color:#2a1800;font-weight:800;background:linear-gradient(180deg,#fff0b0,var(--gold));box-shadow:0 0 10px rgba(255,200,80,.7)}
@@ -95,9 +113,11 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .myturn .say{color:var(--go)}
 .stk{font-size:12px;border-left:3px solid var(--red);padding-left:8px;line-height:1.4;color:#ffd9dc}
 .lastlog{background:none;border:0;padding:0;text-align:left;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
-.hand{display:flex;gap:6px;overflow-x:auto;padding:8px 4px 6px;min-height:118px;scrollbar-width:none;justify-content:safe center}
-.hand .cd{flex:0 0 78px;height:106px}
-.hand .cd.can{transform:translateY(-6px)}
+.hand{display:flex;overflow-x:auto;padding:16px 8px 4px;min-height:128px;scrollbar-width:none;justify-content:safe center;perspective:600px}
+.hand .cd{flex:0 0 78px;height:106px;margin-inline:-3px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
+.hand.many .cd{margin-inline:2px}
+.hand .cd.can{transform:translateY(calc(var(--y,0px) - 9px)) rotate(var(--r,0deg))}
+.hand .cd:active{transform:translateY(-14px) scale(1.06);z-index:2}
 .bar{display:flex;gap:6px}
 .bar .btn:not(.mini){flex:2;white-space:nowrap}
 .bar .btn.sec{flex:1;font-size:13px;padding-inline:6px}
@@ -121,15 +141,20 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .cd.tg{box-shadow:0 0 0 3px #fff,0 0 18px 4px var(--red);animation:aim .8s infinite}
 .cd.chosen{box-shadow:0 0 0 3px var(--gold),0 0 18px 4px rgba(255,200,80,.8)}
 .cd.chosen::after{content:"✓";position:absolute;right:4px;bottom:22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#2a1800;font-weight:900}
-.cd.done{filter:saturate(.35) brightness(.65)}
+.cd.done{filter:saturate(.6) brightness(.78)}
 .cd.inb{box-shadow:0 0 0 2px #fff,0 0 20px 4px var(--red)}
-.me .cd.atk{animation:lungeUp .7s ease-in-out infinite} .opp .cd.atk{animation:lungeDown .7s ease-in-out infinite}
-.cd.enter{animation:enter .55s cubic-bezier(.2,1.4,.4,1)}
+.zone:has(.cd.inb){box-shadow:inset 0 0 18px rgba(0,0,0,.7),0 0 26px 6px rgba(255,77,94,.8)}
+.zone:has(.cd.enter){animation:shock .6s}
+@keyframes shock{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 40px rgba(255,255,255,0)}}
+.me .zone .cd.atk{animation:lungeUp .75s ease-in-out infinite} .opp .zone .cd.atk{animation:lungeDown .75s ease-in-out infinite}
+.zone .cd.enter{animation:drop .6s cubic-bezier(.2,1.3,.4,1)}
 .cd.tP{display:grid;grid-template-rows:auto;place-items:center;min-height:60px;width:100%;--f1:var(--red);--f2:#5a0714}
 .cd.tP .nm{font-size:14px;background:none;white-space:normal}
 @keyframes glow{50%{box-shadow:0 0 0 2px var(--go),0 0 26px 6px rgba(92,242,255,.95)}}
 @keyframes aim{50%{box-shadow:0 0 0 3px #fff,0 0 30px 9px var(--red)}}
-@keyframes lungeUp{50%{transform:translateY(-16px) scale(1.08)}} @keyframes lungeDown{50%{transform:translateY(16px) scale(1.08)}}
+@keyframes lungeUp{0%,100%{transform:translateZ(10px) rotateX(-14deg)}50%{transform:translate3d(0,-70%,60px) rotateX(-40deg) scale(1.1)}}
+@keyframes lungeDown{0%,100%{transform:translateZ(10px) rotateX(-14deg)}50%{transform:translate3d(0,70%,60px) rotateX(10deg) scale(1.1)}}
+@keyframes drop{0%{transform:translateZ(420px) rotateX(-70deg) rotateZ(25deg);opacity:0;filter:brightness(3)}70%{transform:translateZ(0) rotateX(0);filter:brightness(2)}100%{transform:translateZ(10px) rotateX(-14deg);opacity:1;filter:none}}
 @keyframes enter{0%{transform:scale(1.9) rotateX(50deg);opacity:0;filter:brightness(3)}60%{filter:brightness(1.8)}100%{transform:none;opacity:1;filter:none}}
 .plate.hit{animation:hit .5s}
 @keyframes hit{0%,100%{transform:none}15%{transform:translateX(-7px);background:#c0122c}35%{transform:translateX(7px)}55%{transform:translateX(-4px)}75%{transform:translateX(3px)}}
@@ -184,5 +209,5 @@ button.pile{border-color:rgba(255,255,255,.55)}
 
 .toast{position:absolute;left:12px;right:12px;top:12px;z-index:9;background:linear-gradient(180deg,#ff6b78,#c0122c);color:#fff;padding:10px 12px;border-radius:10px;font-weight:800;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-height:680px){.hand .cd{height:88px;flex-basis:66px}.hand{min-height:100px}.hpgem{width:44px;height:44px}.pile{height:40px}}
+@media (max-height:680px){.hand .cd{height:88px;flex-basis:66px}.hand{min-height:108px}.hpgem{width:44px;height:44px}.pile{height:40px}}
 @media (min-width:600px){#app{box-shadow:0 0 80px rgba(80,120,255,.25)}}

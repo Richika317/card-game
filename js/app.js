@@ -121,9 +121,9 @@ function sigil(id) {
   }
   return sigCache[id] = `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`;
 }
-function tile(c, cls = '', attr = '') {
+function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.lv > 1 ? '<i class="bd">Lv2</i>' : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)}" ${attr}><span class="art">${sigil(c.id)}</span><b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}><span class="art">${sigil(c.id)}</span><b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 function bigCard(id, c) {
   const d = CARDS[id], st2 = c && (c.js === 'B' ? 'いまブラック' : c.js === 'W' ? 'いまホワイト' : c.lv > 1 ? 'いまLv2' : '');
@@ -208,13 +208,18 @@ function gameHtml() {
     if (pr.kind === 'order') bar = '<button class="btn" data-act="first">先攻</button><button class="btn" data-act="second">後攻</button>';
   }
   const result = V.winner != null ? `<div class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}">${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</div>` : '';
+  const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; return tile(c, cls(c), '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
   return `<main class="game${V.turn === me ? ' myturn' : ''}">
-  <section class="side opp">${plate(O, op)}<div class="field">${slots(O)}</div></section>
+  <section class="side opp">${plate(O, op)}</section>
+  <div class="table"><div class="board">
+    <div class="frow opp"><div class="field">${slots(O)}</div></div>
+    <div class="frow me"><div class="field">${slots(M)}</div></div>
+  </div></div>
   <section class="band"><ol class="ph">${PH.map(([k, n]) => `<li class="${V.phase === k ? 'on' : ''}">${n}</li>`).join('')}</ol>
     ${V.stack.length ? `<div class="stk">${V.stack.map(itemTxt).join('<br>')}</div>` : ''}
     <div class="say" role="status">${say}</div><button class="lastlog" data-do="log">${esc(V.log[V.log.length - 1] || '')}</button></section>
-  <section class="side me"><div class="field">${slots(M)}</div>${plate(M, me)}
-    <div class="hand">${M.hand.map(c => tile(c, cls(c))).join('') || '<span class="hint">手札なし</span>'}</div>
+  <section class="side me">${plate(M, me)}
+    <div class="hand${hn > 7 ? ' many' : ''}">${M.hand.map(fan).join('') || '<span class="hint">手札なし</span>'}</div>
     <div class="bar">${bar}<button class="btn ghost mini" data-do="menu">メニュー</button></div></section>
   ${fx.banner ? `<div class="banner" aria-hidden="true"><span>${fx.banner}</span></div>` : ''}${result}
   ${sheetHtml(V, ix, L)}</main>`;

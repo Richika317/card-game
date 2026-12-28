@@ -15,13 +15,13 @@ def step(pg):
     tg=pg.query_selector_all('.sheet .tg')
     if tg: random.choice(tg).click(); return 'target'
     if q('.sheet [data-multi]'):   # エクス/リミットの素材
-        for o in pg.query_selector_all('.sheet [data-multi]'):
+        for k in range(len(pg.query_selector_all('.sheet [data-multi]'))):   # 押すたびに描き直されるので毎回取り直す
             if q('[data-do=multiok]:not([disabled])'): break
-            o.click()
+            pg.query_selector_all('.sheet [data-multi]')[k].click()
         b=q('[data-do=multiok]:not([disabled])')
         (b or q('.sheet [data-do=close]')).click(); return 'mats'
     if q('[data-act=first]'): q('[data-act=first]').click(); return 'order'
-    can=pg.query_selector_all('.side .cd.can')
+    can=pg.query_selector_all('.game .cd.can')
     if can and random.random()<.85:
         random.choice(can).click(); go=pg.query_selector_all('.sheet [data-go]')
         if go: random.choice(go).click(); return 'card'
