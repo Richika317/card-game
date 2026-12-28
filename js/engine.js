@@ -19,7 +19,7 @@ const nm = (S, i) => '《' + D(S.C[i].id).name + '》';
 const pn = (S, p) => S.P[p].name;
 
 /* ---- カードの状態を読む ---- */
-export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; return c.lv >= 2 && d.lv2 ? d.lv2 : null; }
+export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; return c.lv >= 3 && d.lv3 ? d.lv3 : c.lv >= 2 && d.lv2 ? d.lv2 : null; }
 export function kw(S, i, k) { const c = S.C[i], m = mode(S, i); return !!(c.tk[k] || (m && m[k] != null ? m[k] : D(c.id)[k])); }
 export function power(S, i) {
   const c = S.C[i], d = D(c.id), m = mode(S, i);
@@ -67,7 +67,7 @@ function H(S, p, me) {
     toHand: i => { log(S, nm(S, i) + 'を手札に加えた'); move(S, i, 'hand'); },
     pump: (i, n) => { if (on(i)) S.C[i].tp += n; },
     flag: (i, k) => { if (on(i)) S.C[i].tk[k] = 1; },
-    lvUp: i => { const c = S.C[i]; if (on(i) && c.lv < 2 && D(c.id).lv2) { c.lv = 2; log(S, nm(S, i) + 'はLv2になった'); } },
+    lvUp: i => { const c = S.C[i], d = D(c.id); if (on(i) && d['lv' + (c.lv + 1)]) { c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった'); } },
     draw: (n, q = p) => draw(S, q, n), dmg: (n, q = o) => dmg(S, q, n),
     heal: n => { S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp); },
     token: n => token(S, p, n),

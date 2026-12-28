@@ -141,13 +141,30 @@ function sigil(id) {
 const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.lv > 1 ? '<i class="bd">Lv2</i>' : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.lv || 1}"><i>ATK</i>${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
+/* 大きいカード。枠の下書き（docs/ref/card-frame-draft.png）と同じ並び：
+   上＝Lv1のATK(赤)、左＝Lv2(黄)、右＝Lv3(水色)、絵、名前、進化、効果、COSTと種族。ジャッジメントは左がブラック、右がホワイト。 */
 function bigCard(id, c) {
-  const d = CARDS[id], st2 = c && (c.js === 'B' ? 'いまブラック' : c.js === 'W' ? 'いまホワイト' : c.lv > 1 ? 'いまLv2' : '');
-  return `<div class="big t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}<b class="co">${costLabel(d)}</b>${d.power != null ? `<div class="bp">${c && c.pw != null ? c.pw : d.power}</div>` : ''}</div>
-  <div class="bx"><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.type === 'X' ? '　エクストラコスト' + d.ex : d.type === 'L' ? '　オーバーコスト' + d.over : d.type !== 'T' ? '　コスト' + d.cost : ''}</div>
-  <p>${esc(d.text)}</p>${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.black ? `<p class="sub bk">${esc(d.black.text)}</p><p class="sub wh">${esc(d.white.text)}</p>` : ''}${st2 ? `<p class="now">${st2}</p>` : ''}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div></div>`;
+  const d = CARDS[id], mon = d.power != null, J = d.type === 'J';
+  const lv = c ? (J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.lv || 1) : 0, on = n => lv === n ? ' on' : '';
+  const a1 = mon ? (lv === 1 && c.pw != null ? c.pw : d.power) : null, sub = n => { const m = J ? (n === 2 ? d.black : d.white) : d['lv' + n]; if (!m) return '―'; const base = m.power != null ? m.power : d.power; return lv === n && c.pw != null ? c.pw : base; };
+  const cost = d.type === 'X' ? 'E' + d.ex : d.type === 'L' ? 'L' + d.over : d.type === 'T' ? '―' : d.cost;
+  const fx = [d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text, d.black && d.black.text, d.white && d.white.text].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('');
+  return `<div class="big t${d.type}${J ? ' isJ' : ''}" style="--h:${hue(d)}">
+  <div class="b1${on(1)}"><span>${mon ? 'ATK:' + a1 : TYPE_NAME[d.type]}</span><span>${mon ? 'Lv:1' : ''}</span></div>
+  <div class="bmid"><div class="b2${on(2)}">${mon ? `<span>${J ? '黒' : 'Lv:2'}</span><span>ATK:${sub(2)}</span>` : ''}</div>${artOf(id)}<div class="b3${on(3)}">${mon ? `<span>ATK:${sub(3)}</span><span>${J ? '白' : 'Lv:3'}</span>` : ''}</div></div>
+  <div class="bn">${esc(d.name)}</div>
+  <div class="bevo"><b>進化</b><span>${esc(d.evo || '―')}</span></div>
+  <div class="bfx">${fx}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div>
+  <div class="bcs"><div><b>${d.type === 'X' ? 'エクストラ' : d.type === 'L' ? 'オーバー' : 'COST'}</b><span class="num">${cost}</span></div><div><b>種族</b><span>${esc(d.race || '―')}</span></div></div></div>`;
+}
+/* デッキ作りの一覧用の、横長の小さい表示 */
+function rowCard(id) {
+  const d = CARDS[id];
+  return `<div class="rc t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}<b class="co">${costLabel(d)}</b></div>
+  <div><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.race ? '・' + esc(d.race) : ''}${d.power != null ? '　ATK ' + d.power + (d.lv2 ? ' → ' + d.lv2.power : '') + (d.black && d.black.power ? ' / 黒 ' + d.black.power : '') : ''}</div>
+  <p>${esc(d.text)}</p>${d.evo ? `<p class="sub">進化：${esc(d.evo)}</p>` : ''}${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.black ? `<p class="sub">${esc(d.black.text)}</p><p class="sub">${esc(d.white.text)}</p>` : ''}</div></div>`;
 }
 function index(V) { const m = {}; for (const P of V.P) for (const z of ['hand', 'field', 'end', 'seal']) if (Array.isArray(P[z])) for (const c of P[z]) m[c.i] = { ...c, z }; for (const it of V.stack) m[it.c.i] = { ...it.c, z: 'stack' }; return m; }
 const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン', seal: '封印ゾーン', stack: '発動中' };
@@ -291,7 +308,7 @@ function deckHtml() {
   return `<main class="deck"><header class="dh"><input id="dname" maxlength="16" value="${esc(e.name)}" aria-label="デッキの名前"><div class="dn ${errs.length ? 'bad' : ''}"><b class="num">${e.cards.length}</b>枚</div>
    <button class="btn" data-do="dsave"${errs.length ? ' disabled' : ''}>保存</button><button class="btn ghost" data-do="dback">戻る</button></header>
    <p class="${errs.length ? 'err' : 'hint'}">${errs.length ? esc(errs.join('　')) : 'ルールどおりのデッキです。'}</p>
-   <div class="scroll">${grp.map(G => `<h2>${G}</h2>${ids.filter(id => g(id) === G).map(id => `<div class="row">${bigCard(id)}<div class="stp"><button data-dec="${id}" aria-label="へらす">−</button><b class="num">${cnt[id] || 0}</b><button data-inc="${id}" aria-label="ふやす">＋</button></div></div>`).join('')}`).join('')}
+   <div class="scroll">${grp.map(G => `<h2>${G}</h2>${ids.filter(id => g(id) === G).map(id => `<div class="row">${rowCard(id)}<div class="stp"><button data-dec="${id}" aria-label="へらす">−</button><b class="num">${cnt[id] || 0}</b><button data-inc="${id}" aria-label="ふやす">＋</button></div></div>`).join('')}`).join('')}
    ${e.idx != null ? '<button class="btn ghost" data-do="ddel">このデッキを消す</button>' : ''}</div></main>`;
 }
 
@@ -340,6 +357,7 @@ $app.addEventListener('click', ev => {
 const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hidden = true; document.body.appendChild($peek);
 let peekT = 0, peekHeld = false, peekEl = null, peekId = null, downXY = null;
 function showPeek(el) {
+  if (!st.V || st.screen !== 'game') return;
   if (!el.isConnected) el = document.querySelector(`.cd[data-c="${el.dataset.c}"]`) || el;   // 押している間に画面が描き直されていたら探し直す
   peekId = el.dataset.c;
   const i = +el.dataset.c, c = st.V && index(st.V)[i]; if (!c) return;

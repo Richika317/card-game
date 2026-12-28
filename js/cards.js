@@ -1,5 +1,6 @@
 /* カードの定義。ぜんぶ仮のカード（名前・数値・効果はあとで本物に差し替える）。
    type: M=モンスター B=ブレイク X=エクス L=リミット J=ジャッジメント T=トークン
+   power はLv1のATK。lv2 / lv3 を書くと、そのレベルのATKと能力になる。race は種族、evo は「進化」欄の文。
    効果の関数は h（engine.js の H）を受け取る。
      h.p 自分 / h.o 相手 / h.me このカード
      h.mine() h.theirs() h.all()  フィールドのモンスター
@@ -12,12 +13,12 @@ const isMon = d => d.type === 'M' || d.type === 'J' || d.type === 'T';
 const no10 = (h, z) => h.zone(z).filter(i => h.def(i).cost !== 10);
 
 export const CARDS = {
-  tok: { name: '子分', type: 'T', cost: 0, power: 500, text: 'トークン。フィールドを離れるとゲームから消える。' },
+  tok: { name: '子分', race: '小鬼', type: 'T', cost: 0, power: 500, text: 'トークン。フィールドを離れるとゲームから消える。' },
 
   // コスト1：大量に召喚して邪魔をする
-  c101: { name: 'コロコロ兵', type: 'M', cost: 1, power: 1000, text: '召喚成功時、子分トークン(パワー500)を1体出す。',
+  c101: { name: 'コロコロ兵', race: '小鬼', type: 'M', cost: 1, power: 1000, text: '召喚成功時、子分トークン(ATK500)を1体出す。',
     onSummon: { run: h => h.token(1) } },
-  c102: { name: 'しんがり', type: 'M', cost: 1, power: 500, text: 'エンドゾーンへ送られた時、子分トークンを1体出す。',
+  c102: { name: 'しんがり', race: '小鬼', type: 'M', cost: 1, power: 500, text: 'エンドゾーンへ送られた時、子分トークンを1体出す。',
     onDead: { run: h => h.token(1) } },
   b103: { name: 'わらわら', type: 'B', cost: 1, text: '子分トークンを2体出す。', ai: 'dev',
     play: { run: h => h.token(2) } },
@@ -25,58 +26,58 @@ export const CARDS = {
     play: { when: h => h.S.turn !== h.p, tgt: h => h.theirs(), run: (h, t) => h.flag(t, 'noAtk') } },
 
   // コスト2：ゾンビ
-  c201: { name: 'ゾンビ兵', type: 'M', cost: 2, power: 2000, revive: true, text: 'エンドゾーンからも召喚できる。' },
-  c202: { name: '骨犬', type: 'M', cost: 2, power: 1500, text: '戦闘で負けた時、手札に戻る。',
+  c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, text: 'エンドゾーンからも召喚できる。' },
+  c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 1500, text: '戦闘で負けた時、手札に戻る。',
     onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
   b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト5以下のモンスター1体を手札に加える。', ai: 'dev',
     play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 5), run: (h, t) => h.toHand(t) } },
-  c204: { name: '腐肉あさり', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきパワー+1000。',
+  c204: { name: '腐肉あさり', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきATK+1000。',
     pw: h => 1000 * Math.floor(h.zone('end').filter(i => isMon(h.def(i))).length / 2) },
 
   // コスト3：特攻・ブレイク強め
-  c301: { name: '特攻兵', type: 'M', cost: 3, power: 3000, aiAtk: 3000, text: '攻撃する時パワー+3000。その戦闘のあとエンドゾーンへ送られる。',
+  c301: { name: '特攻兵', race: '戦士', type: 'M', cost: 3, power: 3000, aiAtk: 3000, text: '攻撃する時ATK+3000。その戦闘のあとエンドゾーンへ送られる。',
     onAttack: { run: h => { h.pump(h.me, 3000); h.flag(h.me, 'dieAfter'); } } },
-  c302: { name: '爆弾岩', type: 'M', cost: 3, power: 2000, text: '戦闘で負けた時、戦った相手モンスターを破壊する。',
+  c302: { name: '爆弾岩', race: '岩石', type: 'M', cost: 3, power: 2000, text: '戦闘で負けた時、戦った相手モンスターを破壊する。',
     onDead: { run: (h, t, x) => { if (x.battle && x.foe != null) h.destroy(x.foe); } } },
-  b303: { name: '撃ち落とし', type: 'B', cost: 3, text: 'パワー5000以下の相手モンスター1体を破壊する。', ai: 'removal',
+  b303: { name: '撃ち落とし', type: 'B', cost: 3, text: 'ATK5000以下の相手モンスター1体を破壊する。', ai: 'removal',
     play: { tgt: h => h.theirs().filter(i => h.pow(i) <= 5000), run: (h, t) => h.destroy(t) } },
   b304: { name: '召喚破り', type: 'B', cost: 3, text: '相手がコスト7以下のモンスターを召喚した時に使える。その召喚を無効にしてエンドゾーンへ送る。', ai: 'counter',
     play: { when: h => { const t = h.top(); return !!t && t.k === 'summon' && t.p !== h.p && !t.neg && ['M', 'J'].includes(h.def(t.iid).type) && h.def(t.iid).cost <= 7; },
       run: h => h.negate() } },
-  b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までパワー+3000。', ai: 'buff', buff: 3000,
+  b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
     play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 3000) } },
 
   // コスト4：バウンス
-  c401: { name: '風の精', type: 'M', cost: 4, power: 3500, text: '召喚成功時、相手のコスト6以下のモンスター1体を手札に戻す。(エクス・リミットは戻せない)',
+  c401: { name: '風の精', race: '精霊', type: 'M', cost: 4, power: 3500, text: '召喚成功時、相手のコスト6以下のモンスター1体を手札に戻す。(エクス・リミットは戻せない)',
     onSummon: { tgt: h => h.theirs().filter(i => isMon(h.def(i)) && h.def(i).cost <= 6), run: (h, t) => h.bounce(t) } },
   b402: { name: '突風', type: 'B', cost: 4, text: 'モンスター1体を持ち主の手札に戻す。', ai: 'removal',
     play: { tgt: h => h.all(), run: (h, t) => h.bounce(t) } },
-  c403: { name: '渡り鳥', type: 'M', cost: 4, power: 4000, text: '起動(1ターンに1度)：このカードを手札に戻す。相手の効果に対応して逃げられる。',
+  c403: { name: '渡り鳥', race: '鳥', type: 'M', cost: 4, power: 4000, text: '起動(1ターンに1度)：このカードを手札に戻す。相手の効果に対応して逃げられる。',
     act: { run: h => h.bounce(h.me) }, ai: 'dodge' },
 
   // コスト5：バランス
-  c501: { name: '重装騎士', type: 'M', cost: 5, power: 5500, text: '効果なし。' },
-  c502: { name: '魔導士', type: 'M', cost: 5, power: 4500, text: '召喚成功時、カードを1枚引く。',
+  c501: { name: '重装騎士', race: '戦士', type: 'M', cost: 5, power: 5500, text: '効果なし。' },
+  c502: { name: '魔導士', race: '魔法使い', type: 'M', cost: 5, power: 4500, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
   b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHitPointを2回復し、カードを1枚引く。', ai: 'heal',
     play: { run: h => { h.heal(2); h.draw(1); } } },
-  j504: { name: '天秤の番人', type: 'J', cost: 5, power: 5000, bmax: 4, wmin: 7,
+  j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 5000, bmax: 4, wmin: 7,
     text: 'ジャッジメント。自分HitPointが4以下ならブラック、7以上ならホワイト、5〜6なら効果なし。',
-    black: { power: 8000, text: 'ブラック：パワー8000。' },
+    black: { power: 8000, text: 'ブラック：ATK8000。' },
     white: { text: 'ホワイト：ホワイトになった時、HitPointを1回復。', onJudge: { run: h => h.heal(1) } } },
 
   // コスト6：Lv2が強い
-  c601: { name: '竜の卵', type: 'M', cost: 6, power: 3000, text: '自分のリセットフェイズにLv2になる。',
+  c601: { name: '竜の卵', race: '竜', type: 'M', cost: 6, power: 3000, evo: '自分のリセットフェイズにLv2になる', text: '進化するまでは弱い。',
     onReset: { run: h => h.lvUp(h.me) },
-    lv2: { power: 9000, dbl: true, text: 'Lv2：パワー9000。直接攻撃のダメージが2になる。' } },
-  c602: { name: '見習い剣聖', type: 'M', cost: 6, power: 5000, text: '戦闘で勝った時、Lv2になる。',
+    lv2: { power: 9000, dbl: true, text: 'Lv2：ATK9000。直接攻撃のダメージが2になる。' } },
+  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 5000, evo: '戦闘で勝つとLv2になる', text: '勝って強くなる。',
     onWin: { run: h => h.lvUp(h.me) },
-    lv2: { power: 8000, twice: true, text: 'Lv2：パワー8000。1ターンに2回攻撃できる。' } },
+    lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
   b603: { name: 'レベルアップ', type: 'B', cost: 2, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
     play: { tgt: h => h.mine().filter(i => h.def(i).lv2 && h.card(i).lv < 2), run: (h, t) => h.lvUp(t) } },
 
   // コスト7：封印
-  c701: { name: '封印術師', type: 'M', cost: 7, power: 6000, text: '召喚成功時、相手モンスター1体を封印する。',
+  c701: { name: '封印術師', race: '魔法使い', type: 'M', cost: 7, power: 6000, text: '召喚成功時、相手モンスター1体を封印する。',
     onSummon: { tgt: h => h.theirs(), run: (h, t) => h.seal(t) } },
   b702: { name: '封印の鎖', type: 'B', cost: 7, text: '相手モンスター1体を封印し、カードを1枚引く。', ai: 'removal',
     play: { tgt: h => h.theirs(), run: (h, t) => { h.seal(t); h.draw(1); } } },
@@ -84,32 +85,32 @@ export const CARDS = {
     play: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 
   // コスト8：重いが展開できると強い
-  c801: { name: '軍団長', type: 'M', cost: 8, power: 7000, aura: 1000, text: '召喚成功時、子分トークンを2体出す。自分のほかのモンスターはパワー+1000。',
+  c801: { name: '軍団長', race: '戦士', type: 'M', cost: 8, power: 7000, aura: 1000, text: '召喚成功時、子分トークンを2体出す。自分のほかのモンスターはATK+1000。',
     onSummon: { run: h => h.token(2) } },
-  c802: { name: '巨神兵', type: 'M', cost: 8, power: 9500, text: '自分のほかのモンスターが2体以上いないと攻撃できない。',
+  c802: { name: '巨神兵', race: '巨人', type: 'M', cost: 8, power: 9500, text: '自分のほかのモンスターが2体以上いないと攻撃できない。',
     canAtk: h => h.mine().length >= 3 },
 
   // コスト9：単体でかなり強力
-  c901: { name: '覇王竜', type: 'M', cost: 9, power: 10000, immune: true, text: 'このカード以外の効果を受けない。' },
-  c902: { name: '死神', type: 'M', cost: 9, power: 7000, force: true, text: '戦闘で強制勝利する。' },
+  c901: { name: '覇王竜', race: '竜', type: 'M', cost: 9, power: 10000, immune: true, text: 'このカード以外の効果を受けない。' },
+  c902: { name: '死神', race: '死神', type: 'M', cost: 9, power: 7000, force: true, text: '戦闘で強制勝利する。' },
 
   // コスト10：出せば強い
-  c1001: { name: '終焉の王', type: 'M', cost: 10, power: 12000, text: '召喚成功時、ほかのモンスターをすべて破壊する。',
+  c1001: { name: '終焉の王', race: '王', type: 'M', cost: 10, power: 12000, text: '召喚成功時、ほかのモンスターをすべて破壊する。',
     onSummon: { run: h => { for (const i of h.all()) if (i !== h.me) h.destroy(i); } } },
   b1002: { name: '天罰', type: 'B', cost: 10, text: '相手のモンスターをすべて破壊し、相手に1ダメージ。', ai: 'removal',
     play: { run: h => { for (const i of h.theirs()) h.destroy(i); h.dmg(1); } } },
 
   // エクスカード：手札・フィールドのモンスターを合計コスト分エンドゾーンへ送って召喚
-  x01: { name: '合体騎士', type: 'X', ex: 5, power: 7000, text: '召喚成功時、カードを1枚引く。',
+  x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 5, power: 7000, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
-  x02: { name: '融合竜', type: 'X', ex: 8, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
-  x03: { name: '群れの王', type: 'X', ex: 3, power: 4000, text: '召喚成功時、子分トークンを2体出す。',
+  x02: { name: '融合竜', race: '竜', type: 'X', ex: 8, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
+  x03: { name: '群れの王', race: '小鬼', type: 'X', ex: 3, power: 4000, text: '召喚成功時、子分トークンを2体出す。',
     onSummon: { run: h => h.token(2) } },
 
   // リミットカード：エンドゾーンのエクスカードをオーバーコストの枚数だけ封印して召喚
-  l01: { name: '限界神', type: 'L', over: 2, power: 13000, immune: true, text: 'このカード以外の効果を受けない。召喚成功時、相手モンスター1体を破壊する。',
+  l01: { name: '限界神', race: '神', type: 'L', over: 2, power: 13000, immune: true, text: 'このカード以外の効果を受けない。召喚成功時、相手モンスター1体を破壊する。',
     onSummon: { tgt: h => h.theirs(), run: (h, t) => h.destroy(t) } },
-  l02: { name: '封印を破る者', type: 'L', over: 1, power: 8000, text: '召喚成功時、自分の封印ゾーンのカード1枚を手札に加える。(コスト10は不可)',
+  l02: { name: '封印を破る者', race: '魔法使い', type: 'L', over: 1, power: 8000, text: '召喚成功時、自分の封印ゾーンのカード1枚を手札に加える。(コスト10は不可)',
     onSummon: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 };
 
