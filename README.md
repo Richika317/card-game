@@ -26,6 +26,7 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `js/app.js` | 画面と、対戦の進め方（CPU戦／部屋を作る／部屋に入る） |
 | `js/net.js` | 通信 |
 | `css/style.css` | 見た目 |
+| `images/` | カードの絵と枠の画像の置き場（入れ方は `images/README.md`） |
 | `config.js` | オンライン対戦の通信先（Firebase） |
 | `docs/rules-memo.txt` | もとのルールメモ（原文） |
 | `docs/open-questions.md` | メモだけでは決まらなかったことと、いまの仮の決め |

@@ -1,6 +1,6 @@
 /* 画面と、対戦の進め方（CPU戦／ホスト／ゲスト）。
    ルールの計算はホスト側の engine.js だけがやる。ゲストは「見てよい情報(view)」を受け取り、操作を送るだけ。 */
-import { CARDS, SAMPLE_DECKS, TYPE_NAME } from './cards.js';
+import { CARDS, SAMPLE_DECKS, TYPE_NAME, FRAMES } from './cards.js';
 import { RULES } from './rules.js';
 import { newGame, act, view, deckErrors } from './engine.js';
 import { aiMove } from './ai.js';
@@ -121,13 +121,15 @@ function sigil(id) {
   }
   return sigCache[id] = `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`;
 }
+/* 絵と枠：画像があれば画像、なければ紋章とCSSの枠 */
+const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.lv > 1 ? '<i class="bd">Lv2</i>' : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}><span class="art">${sigil(c.id)}</span><b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 function bigCard(id, c) {
   const d = CARDS[id], st2 = c && (c.js === 'B' ? 'いまブラック' : c.js === 'W' ? 'いまホワイト' : c.lv > 1 ? 'いまLv2' : '');
-  return `<div class="big t${d.type}" style="--h:${hue(d)}"><div class="bart"><span class="art">${sigil(id)}</span><b class="co">${costLabel(d)}</b>${d.power != null ? `<div class="bp">${c && c.pw != null ? c.pw : d.power}</div>` : ''}</div>
+  return `<div class="big t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}<b class="co">${costLabel(d)}</b>${d.power != null ? `<div class="bp">${c && c.pw != null ? c.pw : d.power}</div>` : ''}</div>
   <div class="bx"><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.type === 'X' ? '　エクストラコスト' + d.ex : d.type === 'L' ? '　オーバーコスト' + d.over : d.type !== 'T' ? '　コスト' + d.cost : ''}</div>
   <p>${esc(d.text)}</p>${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.black ? `<p class="sub bk">${esc(d.black.text)}</p><p class="sub wh">${esc(d.white.text)}</p>` : ''}${st2 ? `<p class="now">${st2}</p>` : ''}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div></div>`;
 }

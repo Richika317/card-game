@@ -45,6 +45,7 @@ button{cursor:pointer;touch-action:manipulation}
 /* ---- 対戦：見下ろしの3D盤面 ----
    .table が視点（遠近）を作り、.board を奥へ倒している。カードは盤の上に少し浮かせて置く。
    傾きは --tilt、視点の近さは perspective の値で変えられる。 */
+:root{--card:59/86}   /* カードの縦横比（遊戯王のカードと同じ 59mm×86mm） */
 .game{--tilt:30deg;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
   background:
     radial-gradient(80% 30% at 50% 8%,rgba(255,60,90,.4),transparent 70%),
@@ -66,7 +67,7 @@ button{cursor:pointer;touch-action:manipulation}
 .board::before{content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px dashed rgba(255,214,107,.5);animation:spin 40s linear infinite;pointer-events:none}
 .board::after{content:"";position:absolute;left:50%;top:50%;width:16%;aspect-ratio:1;translate:-50% -50%;rotate:45deg;border:2px solid rgba(255,214,107,.8);background:rgba(255,214,107,.12);box-shadow:0 0 24px rgba(255,214,107,.6);pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.frow{display:grid;min-height:0;transform-style:preserve-3d}
+.frow{display:grid;min-height:0;transform-style:preserve-3d;container-type:size}
 
 .plate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgba(10,14,34,.9),rgba(24,30,66,.7))}
 .opp .plate{border-color:rgba(255,90,110,.35)} .me .plate{border-color:rgba(90,180,255,.4)}
@@ -96,8 +97,8 @@ button{cursor:pointer;touch-action:manipulation}
 .pile.end{background:linear-gradient(160deg,#4a4a55,#17171d)} .pile.seal{background:linear-gradient(160deg,#6a2ea8,#1d0a3a)} .pile.hnd{background:linear-gradient(160deg,#7a1f33,#2a0810)}
 button.pile{border-color:rgba(255,255,255,.55)}
 
-.field{min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;transform-style:preserve-3d}
-.zone{position:relative;border-radius:8px;border:1px solid rgba(180,190,255,.35);background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15));box-shadow:inset 0 0 18px rgba(0,0,0,.7);min-height:0;transform-style:preserve-3d}
+.field{--gap:9px;min-height:0;display:flex;justify-content:space-evenly;align-items:center;gap:var(--gap);transform-style:preserve-3d}
+.zone{position:relative;border-radius:8px;border:1px solid rgba(180,190,255,.35);background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15));box-shadow:inset 0 0 18px rgba(0,0,0,.7);flex:none;width:min(calc((100cqw - 4 * var(--gap)) / 5),calc(100cqh * 59 / 86));aspect-ratio:var(--card);transform-style:preserve-3d}
 .zone:empty::after{content:"";position:absolute;inset:32% 30%;border:1px solid rgba(180,190,255,.22);transform:rotate(45deg)}
 .opp .zone{border-color:rgba(255,120,140,.45)} .me .zone{border-color:rgba(120,190,255,.5)}
 /* 盤の上のカード：少し浮かせて、手前に起こす */
@@ -113,8 +114,8 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .myturn .say{color:var(--go)}
 .stk{font-size:12px;border-left:3px solid var(--red);padding-left:8px;line-height:1.4;color:#ffd9dc}
 .lastlog{background:none;border:0;padding:0;text-align:left;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
-.hand{display:flex;overflow-x:auto;padding:16px 8px 4px;min-height:128px;scrollbar-width:none;justify-content:safe center;perspective:600px}
-.hand .cd{flex:0 0 78px;height:106px;margin-inline:-3px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
+.hand{display:flex;align-items:flex-start;overflow-x:auto;padding:16px 8px 4px;min-height:134px;scrollbar-width:none;justify-content:safe center;perspective:600px}
+.hand .cd{flex:0 0 76px;aspect-ratio:var(--card);margin-inline:-3px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
 .hand.many .cd{margin-inline:2px}
 .hand .cd.can{transform:translateY(calc(var(--y,0px) - 9px)) rotate(var(--r,0deg))}
 .hand .cd:active{transform:translateY(-14px) scale(1.06);z-index:2}
@@ -129,6 +130,9 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .cd.tJ,.big.tJ{--f1:#f4f5fa;--f2:#15161c} .cd.jsB{--f1:#3b3d48;--f2:#000} .cd.jsW{--f1:#fff;--f2:#b9bdcc}
 .art{display:block;min-height:0;border-radius:4px;overflow:hidden;background:radial-gradient(circle at 50% 38%,hsl(var(--h) 88% 62%),hsl(calc(var(--h) + 35) 75% 22%) 70%,hsl(calc(var(--h) + 50) 70% 9%));box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 .art svg{display:block;width:100%;height:100%}
+.art.pic{background-size:cover;background-position:center}
+.frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cd:has(.frame),.bart:has(.frame){background:none;box-shadow:0 3px 8px rgba(0,0,0,.65)}
 .cd .co{position:absolute;top:1px;left:1px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;display:grid;place-items:center;font-family:var(--num);font-weight:400;font-size:12px;color:#fff;
   background:radial-gradient(circle at 35% 30%,#6f8dff,#1b2f9c 60%,#0a1250);border:1px solid #cfd8ff;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 .cd .nm{margin-top:2px;padding:1px 3px;font-size:9.5px;line-height:1.25;font-weight:800;background:rgba(8,10,26,.88);border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -175,15 +179,15 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .sheet h2{font-size:17px;font-weight:900;color:var(--gold)}
 .grid{display:grid;gap:8px}
 .grid.tiles{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
-.grid.tiles .cd{height:102px}
+.grid.tiles .cd{aspect-ratio:var(--card)}
 .opt{display:grid;grid-template-columns:78px 1fr;gap:10px;align-items:center}
-.opt .cd{height:104px}
+.opt .cd{aspect-ratio:var(--card)}
 .opt small{font-size:12px;line-height:1.45}
 .opt small b{display:block;font-size:10px;color:var(--dim);font-weight:400}
 .loglist{overflow:auto;max-height:50dvh;font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.3)}
 
 .big{--f1:var(--mon);--f2:#7a4f0c;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start}
-.bart{position:relative;height:150px;padding:5px;border-radius:9px;display:grid;background:linear-gradient(150deg,var(--f1),var(--f2) 60%,var(--f1));box-shadow:0 4px 14px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.4)}
+.bart{position:relative;aspect-ratio:var(--card);padding:5px;border-radius:9px;display:grid;background:linear-gradient(150deg,var(--f1),var(--f2) 60%,var(--f1));box-shadow:0 4px 14px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.4)}
 .bart .co{position:absolute;top:2px;left:2px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:grid;place-items:center;font-family:var(--num);font-weight:400;font-size:17px;color:#fff;background:radial-gradient(circle at 35% 30%,#6f8dff,#1b2f9c 60%,#0a1250);border:1px solid #cfd8ff}
 .bp{position:absolute;right:8px;bottom:7px;font-family:var(--num);font-size:19px;text-shadow:0 2px 3px #000,0 0 8px #000}
 .bn{font-weight:900;font-size:18px;line-height:1.25}
@@ -202,12 +206,12 @@ button.pile{border-color:rgba(255,255,255,.55)}
 .scroll{overflow:auto;display:grid;gap:10px;align-content:start;padding-bottom:24px}
 .scroll h2{font-size:13px;font-weight:900;color:#2a1800;background:linear-gradient(90deg,var(--gold),transparent);padding:3px 10px;border-radius:4px;position:sticky;top:0;z-index:1}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:rgba(26,33,69,.5)}
-.row .big{grid-template-columns:76px minmax(0,1fr)} .row .bart{height:100px} .row .bn{font-size:15px}
+.row .big{grid-template-columns:76px minmax(0,1fr)} .row .bart{height:auto} .row .bn{font-size:15px}
 .stp{display:grid;grid-template-rows:auto auto auto;width:46px;text-align:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .stp button{border:0;background:rgba(120,140,255,.2);font-size:20px;font-weight:800;min-height:40px}
 .stp b{font-size:20px;padding:5px 0;color:var(--gold)}
 
 .toast{position:absolute;left:12px;right:12px;top:12px;z-index:9;background:linear-gradient(180deg,#ff6b78,#c0122c);color:#fff;padding:10px 12px;border-radius:10px;font-weight:800;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-height:680px){.hand .cd{height:88px;flex-basis:66px}.hand{min-height:108px}.hpgem{width:44px;height:44px}.pile{height:40px}}
+@media (max-height:680px){.hand .cd{flex-basis:62px}.hand{min-height:112px}.hpgem{width:44px;height:44px}.pile{height:40px}}
 @media (min-width:600px){#app{box-shadow:0 0 80px rgba(80,120,255,.25)}}
