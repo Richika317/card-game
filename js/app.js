@@ -182,7 +182,7 @@ const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン'
 
 /* ================= 画面 ================= */
 function render() {
-  const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml }[st.screen];
+  const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml }[st.screen];
   const keep = document.querySelector('.scroll'); const y = keep ? keep.scrollTop : 0;
   $app.innerHTML = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   const k2 = document.querySelector('.scroll'); if (k2) k2.scrollTop = y;
@@ -196,7 +196,7 @@ function homeHtml() {
   <section class="half blk"><label>なまえ<input id="name" maxlength="12" value="${esc(st.name)}" placeholder="プレイヤー"></label>
   <label>使うデッキ<select id="deckSel">${allDecks().map(d => `<option value="${d.key}"${d.key === myDeck().key ? ' selected' : ''}>${esc(d.name)}（${d.cards.length}枚）${d.sample ? '' : '　自作'}</option>`).join('')}</select></label>
   ${errs.length ? `<p class="err">このデッキは使えません：${esc(errs[0])}</p>` : myDeck().note ? `<p class="hint">${esc(myDeck().note)}</p>` : ''}
-  <button class="btn ghost" data-do="deck">デッキを作る・カードを見る</button></section>
+  <button class="btn ghost" data-do="deck">デッキを作る</button><button class="btn ghost" data-do="gallery">カード一覧を見る</button></section>
   <section class="half wht">
   <button class="btn" data-do="cpu"${errs.length ? ' disabled' : ''}>CPUと対戦する</button>
   <button class="btn" data-do="host"${errs.length ? ' disabled' : ''}>部屋を作って友だちを待つ</button>
@@ -309,6 +309,12 @@ function sheetHtml(V, ix, L) {
   return '';
 }
 
+/* ---- カード一覧（大きい枠で全部見る） ---- */
+function galleryHtml() {
+  const ids = Object.keys(CARDS).filter(id => CARDS[id].type !== 'T');
+  return `<main class="deck"><header class="dh"><h2 class="gt">カード一覧（${ids.length}種）</h2><span></span><span></span><button class="btn ghost" data-do="dback">戻る</button></header><p class="hint">いまのカードはすべて仮のカードです。</p><div class="scroll gal">${ids.map(id => bigCard(id)).join('')}</div></main>`;
+}
+
 /* ---- デッキ作り ---- */
 function deckHtml() {
   const e = st.edit, cnt = {}; for (const id of e.cards) cnt[id] = (cnt[id] || 0) + 1;
@@ -360,6 +366,7 @@ $app.addEventListener('click', ev => {
     case 'join': return startGuest(st.joinCode.trim());
     case 'deck': { const d = myDeck(); st.edit = d.sample ? { name: d.name + 'の改造', cards: d.cards.slice(), idx: null } : { name: d.name, cards: d.cards.slice(), idx: +d.key.slice(1) }; st.screen = 'deck'; return render(); }
     case 'dback': st.screen = 'home'; return render();
+    case 'gallery': st.screen = 'gallery'; return render();
     case 'dsave': { const e = st.edit, d = { name: e.name.trim() || '自作デッキ', cards: e.cards.slice().sort() }; if (e.idx != null) st.decks[e.idx] = d; else { st.decks.push(d); e.idx = st.decks.length - 1; } store.set('cg_decks', st.decks); st.deckSel = 'u' + e.idx; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを保存しました'); }
     case 'ddel': st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
   }
@@ -395,4 +402,5 @@ $app.addEventListener('input', ev => {
   if (t.id === 'dname') st.edit.name = t.value;
   if (t.id === 'deckSel') { st.deckSel = t.value; store.set('cg_deckSel', st.deckSel); render(); }
 });
+if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();
