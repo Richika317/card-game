@@ -15,7 +15,8 @@ function randomMove(S, p) {
   if (m.a === 'order') A.first = m.first;
   if (m.a === 'mull') A.iids = S.P[p].hand.filter(() => R() < .3);
   if (m.a === 'disc') A.iids = R() < .5 ? [] : m.ex.length && R() < .5 ? [m.ex[0]] : m.breaks.filter(() => R() < .3);
-  if (m.a === 'summon' && m.mats) { A.mats = m.over ? m.mats.slice(0, m.over) : m.mats.filter(() => R() < .7); if (m.tru) A.tru = true; }
+  if (m.a === 'summon' && m.mats) A.mats = m.over ? m.mats.slice(0, m.over) : m.mats.filter(() => R() < .7);
+  if (m.tru) A.tru = true;
   return A;
 }
 function check(S) {

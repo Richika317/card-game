@@ -50,6 +50,7 @@ export function aiMove(S, p) {
           const t = best(theirs(x.tgts), pw); if (t != null && (pw(t) >= 4000 || d(x.iid).cost <= 3)) return { a: 'play', iid: x.iid, tgt: t };
         }
         const fc = L.find(x => x.a === 'field'); if (fc && S.fz == null) return { a: 'field', iid: fc.iid };
+        const ts = sums.find(x => x.tru); if (ts && P.deck.length > ts.tcost + 12) return { a: 'summon', iid: ts.iid, tru: true };
         const lim = sums.find(x => x.over); if (lim) return { a: 'summon', iid: lim.iid, mats: lim.mats.slice(0, lim.over) };
         for (const x of sums.filter(x => x.need)) {   // エクス召喚・トゥルー召喚：安い素材から選ぶ
           const c = x.mats.slice().sort((a, b) => (S.C[a].z === 'field' ? pw(a) : d(a).cost * 400) - (S.C[b].z === 'field' ? pw(b) : d(b).cost * 400));
@@ -57,7 +58,7 @@ export function aiMove(S, p) {
           const lost = m.filter(i => S.C[i].z === 'field').reduce((t, i) => t + pw(i), 0);
           if (s >= x.need && lost < (x.tru ? d(x.iid).lvT.power : d(x.iid).power) && P.field.length - m.filter(i => S.C[i].z === 'field').length < (S.fz != null && CARDS[S.C[S.fz].id].fz === 'max3' ? 3 : 5)) return { a: 'summon', iid: x.iid, mats: m, tru: x.tru };
         }
-        const sm = best(sums.filter(x => !x.mats && !(d(x.iid).type === 'R' && P.field.length >= 2)), x => d(x.iid).cost); if (sm) return { a: 'summon', iid: sm.iid };
+        const sm = best(sums.filter(x => !x.mats && !x.tru), x => d(x.iid).cost); if (sm) return { a: 'summon', iid: sm.iid };
         const bn = plays.find(x => d(x.iid).ai === 'buffnow'); if (bn) return { a: 'play', iid: bn.iid, tgt: bn.tgts[0] };
         const dv = plays.find(x => d(x.iid).ai === 'dev' && (d(x.iid).id !== 'b103' || P.field.length <= 3)); if (dv) return { a: 'play', iid: dv.iid, tgt: dv.tgts && best(dv.tgts, i => d(i).cost || 0) };
         const hl = plays.find(x => d(x.iid).ai === 'heal'); if (hl && P.hp <= 7) return { a: 'play', iid: hl.iid };

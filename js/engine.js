@@ -139,7 +139,7 @@ function summons(S, p) {
     const no9 = fz(S) === 'no9' && (d.cost || 0) >= 9;
     if ((d.type === 'M' || d.type === 'J' || d.type === 'R') && rm && !no9 && P.cost >= costOf(S, d)) r.push({ a: 'summon', iid: i });
     if (d.type === 'F' && S.phase !== 'attack' && !S.stack.length) r.push({ a: 'field', iid: i });
-    if (d.type === 'R') { const m = P.field.filter(j => S.C[j].ok); if (m.length && m.reduce((s, j) => s + (D(S.C[j].id).cost || 0), 0) >= d.tcost) r.push({ a: 'summon', iid: i, need: d.tcost, mats: m, tru: true }); }
+    if (d.type === 'R' && rm && !no9 && P.deck.length > d.tcost) r.push({ a: 'summon', iid: i, tru: true, tcost: d.tcost });   // トゥルー召喚：デッキの上から T-COST 枚
     if (d.type === 'X' && (rm || RULES.exFromField)) { const m = [...P.hand, ...(RULES.exFromField ? P.field : [])].filter(j => j !== i && isMat(D(S.C[j].id))); if (m.reduce((s, j) => s + D(S.C[j].id).cost, 0) >= d.ex) r.push({ a: 'summon', iid: i, need: d.ex, mats: m }); }
     if (d.type === 'L' && rm) { const m = P.end.filter(j => D(S.C[j].id).type === 'X'); if (m.length >= d.over) r.push({ a: 'summon', iid: i, over: d.over, mats: m }); }
   }
@@ -222,7 +222,11 @@ export function act(S, p, A) {
       push({ k: 'eff', p, iid: A.iid, key: 'act', tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     case 'summon': {
       const d = D(S.C[A.iid].id);
-      if (m.tru) { const c = S.C[A.iid]; c.pend = []; for (const i of A.mats) { const u = S.C[i].under || []; S.C[i].under = []; if (S.C[i].tok) { move(S, i, 'gone'); continue; } const a = P.field, k = a.indexOf(i); a.splice(k, 1); Object.assign(S.C[i], { z: 'under', lv: 1, js: null, tp: 0, tk: {}, ok: false, tr: false }); c.pend.push(...u, i); log(S, nm(S, i) + 'を下に重ねた'); } }
+      if (m.tru) {   // デッキの上から T-COST 枚を取り、下に重ねる（RULES.trueUnder が false ならエンドゾーンへ）
+        const c = S.C[A.iid]; c.pend = [];
+        for (let k = 0; k < d.tcost; k++) { const i = P.deck.pop(); if (RULES.trueUnder) { S.C[i].z = 'under'; c.pend.push(i); } else { S.C[i].z = 'limbo'; move(S, i, 'end'); } }
+        log(S, pn(S, p) + 'はデッキの上から' + d.tcost + '枚を' + (RULES.trueUnder ? nm(S, A.iid) + 'の下に重ねた' : 'エンドゾーンへ送った'));
+      }
       else if (m.need) { for (const i of A.mats) { log(S, nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } }
       else if (m.over) { for (const i of A.mats) { log(S, nm(S, i) + 'を封印した'); move(S, i, 'seal'); } }
       else P.cost -= costOf(S, d);

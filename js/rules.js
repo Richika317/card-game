@@ -11,5 +11,6 @@ export const RULES = {
   summonSick: false,       // true: 召喚したターンは攻撃できない
   blocksPerTurn: 1,        // 1体のモンスターが1ターンにブロックできる回数
   exFromField: true,       // エクス召喚の素材にフィールドのモンスターも使えるか（false: 手札のモンスターだけ）
+  trueUnder: true,         // トゥルー召喚でデッキの上から取った T-COST 枚を、カードの下に重ねるか（false: エンドゾーンへ捨てる）
   tokenPower: 500,
 };

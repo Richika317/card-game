@@ -303,7 +303,7 @@ function sheetHtml(V, ix, L) {
   }
   if (st.sel != null && ix[st.sel]) {
     const c = ix[st.sel], d = CARDS[c.id], acts = st.busy ? [] : L.filter(x => x.iid === c.i);
-    const lab = x => x.a === 'summon' ? (x.tru ? 'トゥルー召喚する（重ねるカードを選ぶ）' : x.need ? 'エクス召喚する（素材を選ぶ）' : x.over ? 'リミット召喚する（封印するカードを選ぶ）' : `召喚する（コスト${d.cost}）`) : x.a === 'play' ? `発動する（コスト${d.cost}）` : x.a === 'eff' ? '効果を使う' : x.a === 'attack' ? '攻撃する' : x.a === 'field' ? 'フィールドに出す（コスト0）' : 'このカードでブロックする';
+    const lab = x => x.a === 'summon' ? (x.tru ? `トゥルー召喚する（デッキの上から${x.tcost}枚を下に重ねる）` : x.need ? 'エクス召喚する（素材を選ぶ）' : x.over ? 'リミット召喚する（封印するカードを選ぶ）' : `召喚する（コスト${d.cost}）`) : x.a === 'play' ? `発動する（コスト${d.cost}）` : x.a === 'eff' ? '効果を使う' : x.a === 'attack' ? '攻撃する' : x.a === 'field' ? 'フィールドに出す（コスト0）' : 'このカードでブロックする';
     return wrap(`${bigCard(c.id, c)}<div class="dacts"><p class="hint">${c.o === me ? '自分' : '相手'}の${ZN[c.z]}</p>${acts.map((x, k) => `<button class="btn" data-go="${k}">${lab(x)}</button>`).join('')}<button class="btn ghost" data-do="close">閉じる</button></div>`, true, 'det');
   }
   return '';
@@ -337,7 +337,7 @@ $app.addEventListener('click', ev => {
     const x = L.filter(m => m.iid === st.sel)[+t.dataset.go]; if (!x) return;
     if (x.mats) { st.pick = { type: 'multi', kind: x.tru ? 'tru' : x.need ? 'ex' : 'lim', m: x, from: x.mats, chosen: [] }; st.sel = null; return render(); }
     if (x.tgts) { st.pick = { type: 'tgt', A: { a: x.a, iid: x.iid }, tgts: x.tgts }; st.sel = null; return render(); }
-    return send({ a: x.a, iid: x.iid });
+    return send({ a: x.a, iid: x.iid, ...(x.tru ? { tru: true } : {}) });
   }
   if (t.dataset.c) {
     const i = t.dataset.c === 'P' ? 'P' : +t.dataset.c, pk = st.pick;
