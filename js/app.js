@@ -166,7 +166,7 @@ function bigCard(id, c) {
   <div class="b1${on(1)}"><span>${mon ? '<i>ATK</i>' + a1 : TYPE_NAME[d.type]}</span><span>${d.type === 'X' ? 'Lv:3' : d.type === 'L' ? 'LIMIT' : mon ? 'Lv:1' : ''}</span></div>
   <div class="bmid"><div class="b2${on(2)}">${mon ? `<span>${J ? '黒 HP' + d.bmax + '↓' : 'Lv:2'}</span><span><i>ATK</i>${sub(2)}</span>` : ''}</div>${artOf(id)}<div class="b3${on(3)}">${mon ? `<span><i>ATK</i>${sub(3)}</span><span>${J ? '白 HP' + d.wmin + '↑' : d.lvT ? 'Lv:T' : 'Lv:3'}</span>` : ''}</div></div>
   <div class="bn"><span>${esc(d.name)}</span></div>
-  <div class="bevo"><b>進化</b><span>${esc(d.evo || '―')}</span></div>
+  ${d.evo ? `<div class="bevo"><b>進化</b><span>${esc(d.evo)}</span></div>` : ''}
   <div class="bfx">${fx}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div>
   <div class="bcs"><div><b>${d.type === 'X' ? 'エクストラ' : d.type === 'L' ? 'オーバー' : d.type === 'R' ? 'COST / T-COST' : 'COST'}</b><span class="num">${cost}${d.type === 'R' ? ' / ' + d.tcost : ''}</span></div><div><b>種　族</b><span>${esc(d.race || '―')}</span></div></div></div></div>`;
 }
