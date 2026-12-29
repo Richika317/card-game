@@ -219,7 +219,7 @@ function render() {
 
 function homeHtml() {
   const errs = deckErrors(myDeck().cards);
-  return `<main class="home"><header><h1>カードゲーム<small>(仮)　試作版</small></h1><p>HitPoint 10、コスト 10。モンスターで攻め、ブレイクで返す。</p></header>
+  return `<main class="home"><header><h1>カードゲーム<small>(仮)　試作版</small></h1><p>HP 10、コスト 10。モンスターで攻め、ブレイクで返す。</p></header>
   <section class="half blk"><label>なまえ<input id="name" maxlength="12" value="${esc(st.name)}" placeholder="プレイヤー"></label>
   <label>使うデッキ<select id="deckSel">${allDecks().map(d => `<option value="${d.key}"${d.key === myDeck().key ? ' selected' : ''}>${esc(d.name)}（${d.cards.length}枚）${d.sample ? '' : '　自作'}</option>`).join('')}</select></label>
   ${errs.length ? `<p class="err">このデッキは使えません：${esc(errs[0])}</p>` : myDeck().note ? `<p class="hint">${esc(myDeck().note)}</p>` : ''}
@@ -262,8 +262,8 @@ function gameHtml() {
   const orbs = n => Array.from({ length: RULES.cost }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate ${q === me ? 'me' : 'opp'}${V.turn === q ? ' act' : ''}"><div class="who">${esc(P.name)}</div>
     <div class="costrow"><small>コスト</small><b class="num">${P.cost}</b><span class="orbs">${orbs(P.cost)}</span></div>${q === op ? `<div class="hnd"><small>手札</small><b class="num">${O.hand}</b></div>` : ''}</div>`;
-  /* まん中の2マスはHitPoint。相手のHitPointのマスは直接攻撃の的にもなる */
-  const hpTile = (P, q) => `<button class="hpt ${q === me ? 'me' : 'opp'}${fx.hit && fx.hit[q] ? ' hit' : ''}${tg && tg.has('P') && q === op ? ' tg' : ''}" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="${esc(P.name)}のHitPoint ${P.hp}"><small>${q === me ? '自分' : '相手'}</small><b class="num">${P.hp}</b><span class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</span></button>`;
+  /* まん中の2マスはHP。相手のHPのマスは直接攻撃の的にもなる */
+  const hpTile = (P, q) => `<button class="hpt ${q === me ? 'me' : 'opp'}${fx.hit && fx.hit[q] ? ' hit' : ''}${tg && tg.has('P') && q === op ? ' tg' : ''}" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="${esc(P.name)}のHP ${P.hp}"><small>${q === me ? '自分' : '相手'}</small><b class="num">${P.hp}</b><span class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</span></button>`;
   const phName = Object.fromEntries(PH)[V.phase] || '準備';
   const top = V.stack[V.stack.length - 1], who = p => p === me ? '自分' : '相手';
   const itemTxt = it => `${who(it.p)}の${it.k === 'summon' ? '召喚' : it.k === 'break' ? 'ブレイク' : '効果'}《${esc(CARDS[it.c.id].name)}》${it.tgt != null && ix[it.tgt] ? '→《' + esc(CARDS[ix[it.tgt].id].name) + '》' : ''}`;
@@ -289,7 +289,7 @@ function gameHtml() {
   }
   const result = V.winner != null ? `<div class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}">${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</div>` : '';
   const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; return tile(c, cls(c), '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
-  /* 盤：7列×3段。上段＝相手（デッキ・モンスター5・フィールド）、中段＝両者のエンド/封印と HitPoint、下段＝自分 */
+  /* 盤：7列×3段。上段＝相手（デッキ・モンスター5・フィールド）、中段＝両者のエンド/封印と HP、下段＝自分 */
   return `<main class="game${V.turn === me ? ' myturn' : ''}">
   <header class="top"><button class="gear" data-do="menu" aria-label="メニュー">☰</button>
     <div class="msg">${V.stack.length ? `<div class="stk">${V.stack.map(itemTxt).join('　')}</div>` : ''}<div class="say" role="status">${say}</div><button class="lastlog" data-do="log">${esc(V.log[V.log.length - 1] || '')}</button></div>

@@ -26,7 +26,7 @@ export const CARDS = {
   b104: { name: '足払い', type: 'B', cost: 1, text: '相手ターンに使える。相手モンスター1体は、このターン攻撃できない。', ai: 'stall',
     play: { when: h => h.S.turn !== h.p, tgt: h => h.theirs(), run: (h, t) => h.flag(t, 'noAtk') } },
 
-  b105: { name: '見切り', type: 'B', cost: 1, text: 'このターン、自分へのHitPointダメージを1防ぐ。', ai: 'shield',
+  b105: { name: '見切り', type: 'B', cost: 1, text: 'このターン、自分へのHPダメージを1防ぐ。', ai: 'shield',
     play: { run: h => h.shield(1) } },
 
   // コスト2：ゾンビ
@@ -56,7 +56,7 @@ export const CARDS = {
   b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
     play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 3000) } },
 
-  b306: { name: '追い討ち', type: 'B', cost: 3, text: 'モンスターの攻撃で相手のHitPointにダメージを与えたターンにだけ使える。相手に1ダメージ。', ai: 'finish',
+  b306: { name: '追い討ち', type: 'B', cost: 3, text: 'モンスターの攻撃で相手のHPにダメージを与えたターンにだけ使える。相手に1ダメージ。', ai: 'finish',
     play: { when: h => h.hitThisTurn(), run: h => h.dmg(1) } },
   b307: { name: '手札くずし', type: 'B', cost: 3, text: '相手の手札をランダムに1枚エンドゾーンへ送る。', ai: 'dev',
     play: { when: h => h.zone('hand', h.o).length > 0, run: h => h.discardRandom() } },
@@ -73,12 +73,12 @@ export const CARDS = {
   c501: { name: '重装騎士', race: '戦士', type: 'M', cost: 5, power: 5500, text: '' },
   c502: { name: '魔導士', race: '魔法使い', type: 'M', cost: 5, power: 4500, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
-  b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHitPointを2回復し、カードを1枚引く。', ai: 'heal',
+  b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHPを2回復し、カードを1枚引く。', ai: 'heal',
     play: { run: h => { h.heal(2); h.draw(1); } } },
   j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 1000, bmax: 4, wmin: 7,
     text: '',
-    black: { power: 9000, text: 'ブラック(HitPoint4以下)：ATK9000。' },
-    white: { power: 5000, text: 'ホワイト(HitPoint7以上)：ATK5000。ホワイトになった時、HitPointを1回復。', onJudge: { run: h => h.heal(1) } } },
+    black: { power: 9000, text: 'ブラック(HP4以下)：ATK9000。' },
+    white: { power: 5000, text: 'ホワイト(HP7以上)：ATK5000。ホワイトになった時、HPを1回復。', onJudge: { run: h => h.heal(1) } } },
 
   // コスト6：Lv2が強い
   c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 4000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
@@ -105,7 +105,7 @@ export const CARDS = {
   c802: { name: '巨神兵', race: '巨人', type: 'M', cost: 8, power: 9500, text: '自分のほかのモンスターが2体以上いないと攻撃できない。',
     canAtk: h => h.mine().length >= 3 },
 
-  c803: { name: '吸血の女王', race: '吸血鬼', type: 'M', cost: 8, power: 6000, text: 'このカードが戦闘した時、相手のHitPointを1減らし、自分のHitPointを2回復する。',
+  c803: { name: '吸血の女王', race: '吸血鬼', type: 'M', cost: 8, power: 6000, text: 'このカードが戦闘した時、相手のHPを1減らし、自分のHPを2回復する。',
     onBattle: { run: h => { h.dmg(1); h.heal(2); } } },
 
   // コスト9：単体でかなり強力
@@ -127,7 +127,7 @@ export const CARDS = {
 
   // フィールドカード：コスト0。場に1枚だけ置け、効果はお互いに適用される。新しく出すと前のものはエンドゾーンへ。
   // （名前と効果は当時のカードのまま。fz が engine.js の中の効果の名前）
-  f01: { name: '天空', type: 'F', cost: 0, fz: 'healTurn', text: 'お互い、自分のターンのリセットフェイズにHitPointが1回復する。' },
+  f01: { name: '天空', type: 'F', cost: 0, fz: 'healTurn', text: 'お互い、自分のターンのリセットフェイズにHPが1回復する。' },
   f02: { name: '森の神秘', type: 'F', cost: 0, fz: 'cap15', text: 'お互い、リセットフェイズに戻るコストが15になる。' },
   f03: { name: '海の神秘', type: 'F', cost: 0, fz: 'hand7', text: 'お互い、ドローフェイズに手札が7枚になるようにドローする。' },
   f04: { name: '月夜の森', type: 'F', cost: 0, fz: 'lv2', text: '召喚に成功したモンスターは、Lv2になる。(Lv2を持つカードだけ)' },
@@ -137,7 +137,7 @@ export const CARDS = {
   f08: { name: '蒼の魔方陣', type: 'F', cost: 0, fz: 'brk5', text: 'ブレイクカードの使用コストが+5になる。' },
   f09: { name: '水玉', type: 'F', cost: 0, fz: 'brk1', text: 'お互い、1ターンに1度しかブレイクカードを発動できなくなる。' },
   f10: { name: '見捨てられた船', type: 'F', cost: 0, fz: 'sealAll', text: 'エンドゾーンへ送られるカードは、すべて封印される。' },
-  f11: { name: '千の夜と百億の朝の国', type: 'F', cost: 0, fz: 'heal2', text: 'HitPointの回復量が2倍になる。' },
+  f11: { name: '千の夜と百億の朝の国', type: 'F', cost: 0, fz: 'heal2', text: 'HPの回復量が2倍になる。' },
 
   // エクスカード：手札・フィールドのモンスターを合計コスト分エンドゾーンへ送って召喚
   x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 10, power: 7000, text: '召喚成功時、カードを1枚引く。',

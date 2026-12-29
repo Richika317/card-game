@@ -51,7 +51,7 @@ function destroy(S, i, x) { if (S.C[i].z !== 'field') return; log(S, nm(S, i) + 
 function draw(S, p, n) { const P = S.P[p]; for (let k = 0; k < n && P.deck.length; k++) move(S, P.deck[P.deck.length - 1], 'hand'); }
 function dmg(S, p, n) {
   const sh = Math.min(n, S.P[p].shield || 0); if (sh) { S.P[p].shield -= sh; n -= sh; log(S, pn(S, p) + 'はダメージを' + sh + '防いだ'); if (!n) return; }
-  S.P[p].hp -= n; log(S, pn(S, p) + 'に' + n + 'ダメージ（HitPoint ' + Math.max(0, S.P[p].hp) + '）'); }
+  S.P[p].hp -= n; log(S, pn(S, p) + 'に' + n + 'ダメージ（HP ' + Math.max(0, S.P[p].hp) + '）'); }
 function token(S, p, n) { for (let k = 0; k < n && S.P[p].field.length < RULES.fieldMax; k++) { const i = newCard(S, 'tok', p, 'field'); Object.assign(S.C[i], { tok: true, ok: true, sum: S.turnNo }); S.P[p].field.push(i); } }
 function judge(S, i) {
   const c = S.C[i], d = D(c.id); if (d.type !== 'J' || c.jl) return;
@@ -83,7 +83,7 @@ function H(S, p, me) {
     hitThisTurn: () => S.hitT && S.hitT[p] === S.turnNo,
     lvUp: i => { const c = S.C[i], d = D(c.id); if (on(i) && d['lv' + (c.lv + 1)]) { c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった'); } },
     draw: (n, q = p) => draw(S, q, n), dmg: (n, q = o) => dmg(S, q, n),
-    heal: n => { if (fz(S) === 'heal2') n *= 2; S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp); },
+    heal: n => { if (fz(S) === 'heal2') n *= 2; S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHPは' + S.P[p].hp); },
     token: n => token(S, p, n),
     negate: () => { const t = S.stack[S.stack.length - 1]; if (t && !t.neg) { t.neg = true; log(S, nm(S, t.iid) + 'は無効になった'); move(S, t.iid, 'end'); } },
   };
@@ -267,7 +267,7 @@ const STEP = {
     const p = S.turn; S.turnNo++; S.phase = 'reset';
     log(S, '── ターン' + S.turnNo + '：' + pn(S, p) + ' ──');
     for (const q of [0, 1]) if (q === p || RULES.resetBothCosts) S.P[q].cost = fz(S) === 'cap15' ? 15 : RULES.cost;
-    if (fz(S) === 'healTurn' && S.P[p].hp < RULES.hp) { S.P[p].hp++; log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp + '（フィールドカード）'); }
+    if (fz(S) === 'healTurn' && S.P[p].hp < RULES.hp) { S.P[p].hp++; log(S, pn(S, p) + 'のHPは' + S.P[p].hp + '（フィールドカード）'); }
     for (const i of S.P[p].field) { S.C[i].jl = false; judge(S, i); qTrig(S, i, 'onReset'); }
     for (const i of S.P[1 - p].field) qTrig(S, i, 'onOppReset');
     S.flow.push({ t: 'draw' }, { t: 'trig' });
@@ -348,7 +348,7 @@ function checkWin(S) {
   const lose = [0, 1].map(p => S.P[p].hp <= 0 || S.P[p].deck.length === 0);
   if (lose[0] || lose[1]) {
     S.winner = lose[0] && lose[1] ? 2 : lose[0] ? 1 : 0; S.prompt = null;
-    for (const p of [0, 1]) if (lose[p]) log(S, pn(S, p) + (S.P[p].hp <= 0 ? 'のHitPointがなくなった' : 'のデッキがなくなった'));
+    for (const p of [0, 1]) if (lose[p]) log(S, pn(S, p) + (S.P[p].hp <= 0 ? 'のHPがなくなった' : 'のデッキがなくなった'));
     log(S, S.winner === 2 ? '引き分け' : pn(S, S.winner) + 'の勝ち');
   }
 }
