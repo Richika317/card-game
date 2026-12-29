@@ -245,16 +245,17 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
 .big .on{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--gold),0 0 14px 2px rgba(255,214,107,.9)}
 .big .art{border-radius:3px;box-shadow:0 0 0 1px var(--a),0 0 0 3px rgba(0,0,0,.5)}
 /* 名前の帯：種類の色。左に印、右に種類の英字 */
-.big .bn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2cqw;min-height:0;padding:0 2.4cqw;border-radius:3px;color:#fff;
+.big .bn em{position:absolute;right:2.4cqw;top:50%;transform:translateY(-50%)}
+.big .bn{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:2cqw;min-height:0;padding:0 2.4cqw;border-radius:3px;color:#fff;
   background:linear-gradient(90deg,var(--a2),color-mix(in srgb,var(--a) 62%,var(--a2)) 50%,var(--a2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ah) 55%,transparent)}
 .big .bn span{font-family:var(--serif);font-weight:800;font-size:5.6cqw;line-height:1.1;letter-spacing:.05em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .big .bn em{font-style:normal;font-family:var(--cap);font-weight:800;font-size:2.9cqw;letter-spacing:.16em;color:var(--ah)}
 .ico{width:5.4cqw;height:5.4cqw;color:var(--ah);filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 .big.tB .bn{color:#241f30}.big.tB .bn span{text-shadow:0 1px 0 rgba(255,255,255,.5)}.big.tB .bn em,.big.tB .ico{color:#3a3350;filter:none}
 .big.tB .bn{background:linear-gradient(100deg,#b9b0cc,#f3e6ee 30%,#dfe8f3 55%,#ece6f6 75%,#b9b0cc)}
-.big.tJ .bn{background:linear-gradient(90deg,#000 0 50%,#f4f4f6 50%)}.big.tJ .bn span{mix-blend-mode:difference;text-shadow:none}.big.tJ .bn em{color:#111}
+.big.tJ .bn{background:linear-gradient(90deg,#0b0b0e 0 72%,#f4f4f6 72%)}.big.tJ .bn span{text-shadow:none}.big.tJ .bn svg{color:#111}.big.tJ .bn em{color:#111}
 /* 説明の枠：象牙色。上のふちが種類の色 */
-.bfx{flex:1 1 0;min-height:0;overflow:auto;padding:2.2cqw 3cqw;border-radius:3px;font-size:max(10px,4.1cqw);line-height:1.5;color:#1d1812;background:#f6f2ea;box-shadow:inset 0 2px 0 var(--a)}
+.bfx{flex:1 1 0;min-height:0;overflow:hidden;padding:2.2cqw 3cqw;border-radius:3px;font-size:4.1cqw;line-height:1.45;color:#1d1812;background:#f6f2ea;box-shadow:inset 0 2px 0 var(--a)}
 .bfx p+p{margin-top:1.3cqw;padding-top:1.3cqw;border-top:1px dashed #c2b9a8}
 .bfx .now{color:#a3142a;font-weight:800}
 .btag{display:flex;align-items:center;gap:2cqw;margin-bottom:1.2cqw;font-size:3.5cqw;line-height:1.3}
@@ -262,7 +263,7 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
 p+.btag{margin-top:1.6cqw}
 .btag b{flex:none;font-family:var(--serif);font-weight:800;font-size:3.3cqw;letter-spacing:.14em;color:#fff;background:var(--a2);padding:.5cqw 2.4cqw;border-radius:99px}
 .jfx{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw}
-.jfx .bfx{font-size:max(9.5px,3.7cqw);padding:2cqw 2.2cqw}
+.jfx .bfx{font-size:3.7cqw;padding:2cqw 2.2cqw}
 .jfx .jk{background:#17181d;color:#f1ece1;box-shadow:inset 0 2px 0 #55575f}.jfx .jk .btag b{background:#f4f4f6;color:#111}
 .jfx .btag{flex-direction:column;align-items:flex-start;gap:.6cqw;font-size:3.1cqw}
 /* 下の2マス */
@@ -271,6 +272,7 @@ p+.btag{margin-top:1.6cqw}
 .cell small{font-family:var(--cap);font-weight:800;font-size:3cqw;letter-spacing:.18em;color:var(--ah)}
 .cell b{font-family:var(--cap);font-weight:800;font-size:8.4cqw;line-height:1;color:#fff}
 .cell.jp b{font-family:var(--serif);font-size:5.4cqw}
+.zbot .cell:only-child{grid-column:1/-1;grid-template-rows:none;grid-template-columns:auto auto;justify-content:center;column-gap:4cqw}.zbot .cell:only-child small{font-size:3.4cqw}
 .peek .big{width:min(100%,250px)}
 /* 一覧用の横長表示 */
 .rc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start}
@@ -341,6 +343,3 @@ html.short .home header p{display:none}
 .scroll.gal{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 14px;padding:12px 6px 30px}
 .scroll.gal .big{width:100%;max-width:264px}
 
-.cd .tyi{position:absolute!important;top:5cqw;right:5cqw;width:clamp(11px,22cqw,20px);height:clamp(11px,22cqw,20px);display:grid;place-items:center;border-radius:50%;background:rgba(8,9,14,.8);box-shadow:0 0 0 1px var(--a)}
-.cd .tyi .ico{width:64%;height:64%;color:var(--ah)}
-.cd .bd{top:auto!important;bottom:calc(100% - 5cqw - clamp(11px,22cqw,20px) - clamp(12px,20cqw,18px));right:5cqw}

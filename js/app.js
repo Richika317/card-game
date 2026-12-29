@@ -152,31 +152,21 @@ function sigil(id) {
 const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.tr ? `<i class="bd">Lv:T${c.un ? '・下' + c.un : ''}</i>` : c.lv > 1 ? `<i class="bd">Lv${c.lv}</i>` : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b><i class="tyi">${typeIcon(d.type)}</i>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 /* 大きいカード。全種類で同じ作り：
      見出し（ATK と Lv、レベルの無い種類は種類の名前）／絵（レベルのある種類は左右に Lv2・Lv3 の帯）／
-     名前の帯（左に種類の印、右に種類の英字）／説明の枠／下の2マス（COST と、種族・T-COST・種類）
+     名前の帯（右に種類の英字）／説明の枠／下のマス（COST。トゥルーだけ T-COST と2マス）
    種類は「色」と「印」で見分ける：モンスター金・ブレイク真珠・エクス藍・リミット薔薇・トゥルー菫・ジャッジメント白黒・フィールド空 */
 const TYPE_EN = { M: 'MONSTER', B: 'BREAK', X: 'EX', L: 'LIMIT', J: 'JUDGMENT', R: 'TRUE', F: 'FIELD', T: 'TOKEN' };
-const TYPE_ICON = {
-  M: '<polygon points="12,2 14.6,9 22,9 16,13.6 18.2,21 12,16.6 5.8,21 8,13.6 2,9 9.4,9"/>',
-  B: '<path d="M13.5 1.5 4 14h6.2L8.8 22.500 20 10h-6.300z"/>',
-  X: '<path d="M8.500 3.500 14 12l-5.500 8.500L3 12z" opacity=".65"/><path d="M15.500 3.500 21 12l-5.500 8.500L10 12z"/>',
-  L: '<path d="M2.500 18h19L23 7.500l-5.700 4.300L12 3.500 6.700 11.800 1 7.500zM2.500 19.800h19V22h-19z"/>',
-  J: '<circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.500a9.500 9.500 0 0 0 0 19z"/>',
-  R: '<path d="M10.800 1.500h2.400v5.300h4.300v2.400h-4.300V22.500h-2.400V9.200H6.500V6.800h4.300z"/>',
-  F: '<path d="M1.500 20.500 9 9l4 6 3-4 6.500 9.500z"/><circle cx="17.500" cy="5.500" r="2.600"/>',
-  T: '<circle cx="12" cy="12" r="7"/>',
-};
-const typeIcon = T => `<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${TYPE_ICON[T] || ''}</svg>`;
 function bigCard(id, c) {
   const d = CARDS[id], T = d.type, J = T === 'J', mon = d.power != null;
   const lv = c ? (J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1) : 0, on = n => lv === n ? ' on' : '';
   const cur = n => lv === n && c.pw != null;
   const a1 = mon ? (cur(1) ? c.pw : d.power) : null;
   const sub = n => { const m = J ? (n === 2 ? d.black : d.white) : n === 3 && d.lvT ? d.lvT : d['lv' + n]; if (!m) return '―'; return cur(n) ? c.pw : (m.power != null ? m.power : d.power); };
-  const ps = a => a.filter(Boolean).map(t => `<p>${esc(t)}</p>`).join(''), now = c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : '';
+  const trim = t => (t || '').replace(/^(Lv[:：]?[0-9T]+|ブラック|ホワイト)?(（[^）]*）|\([^)]*\))?[:：]?\s*ATK\d+。?/, (m, l) => l && !/^(ブラック|ホワイト)/.test(l) ? l + '：' : '').replace(/^(Lv[:：]?[0-9T]+)：$/, '');   // 帯に出ているATKは説明に書かない
+  const ps = a => a.map(trim).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join(''), now = c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : '';
   const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
   const head = (lab, k = 1, o = on(1)) => `<div class="hd l${k}${o}"><span><i>ATK</i>${c && c.pw != null && (T === 'X' || T === 'L') ? c.pw : a1}</span><span>${lab}</span></div>`;
   const tag = (t, txt) => `<div class="btag"><b>${t}</b>${txt ? `<span>${esc(txt)}</span>` : ''}</div>`;
@@ -185,33 +175,33 @@ function bigCard(id, c) {
   if (T === 'B' || T === 'F') {
     top = `<div class="hd ty"><span>${TYPE_EN[T]}</span><span>${TYPE_NAME[T]}カード</span></div>${artOf(id)}`;
     fx = `<div class="bfx">${ps([d.text])}</div>`;
-    bot = cell('COST', T === 'F' ? 'ZERO' : d.cost) + cell('種類', TYPE_NAME[T], 'jp');
+    bot = cell('COST', T === 'F' ? 'ZERO' : d.cost);
   } else if (T === 'X' || T === 'L') {
     top = head(T === 'X' ? 'Lv:3' : 'LIMIT', 3, ' on') + artOf(id);
     fx = `<div class="bfx">${ps([d.text])}${now}</div>`;
-    bot = cell(T === 'X' ? 'EXTRA COST' : 'OVER COST', T === 'X' ? d.ex : d.over) + cell('種族', esc(d.race || '―'), 'jp');
+    bot = cell(T === 'X' ? 'EXTRA COST' : 'OVER COST', T === 'X' ? d.ex : d.over);
   } else if (T === 'R') {
     top = head('Lv:1') + bars('Lv:2', 'Lv:T');
-    fx = `<div class="bfx">${tag('トゥルー召喚時')}${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, '')])}${tag('通常')}${ps([d.text])}${now}</div>`;
+    fx = `<div class="bfx">${tag('トゥルー召喚時')}${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, '')])}${d.text ? tag('通常') + ps([d.text]) : ''}${now}</div>`;
     bot = cell('COST', d.cost) + cell('T-COST', d.tcost);
   } else if (J) {
     top = head('Lv:1') + bars('黒', '白');
     fx = `<div class="jfx"><div class="bfx jk${lv === 2 ? ' on' : ''}">${tag('BLACK', 'HitPoint ' + d.bmax + ' 以下')}${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="bfx${lv === 3 ? ' on' : ''}">${tag('WHITE', 'HitPoint ' + d.wmin + ' 以上')}${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>`;
-    bot = cell('COST', d.cost) + cell('種族', esc(d.race || '―'), 'jp');
+    bot = cell('COST', d.cost);
   } else {
     top = head('Lv:1') + bars('Lv:2', 'Lv:3');
-    fx = `<div class="bfx">${d.evo ? tag('進化', d.evo) : ''}${ps([d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text])}${now}</div>`;
-    bot = cell('COST', T === 'T' ? '―' : d.cost) + cell('種族', esc(d.race || '―'), 'jp');
+    fx = `<div class="bfx">${ps([d.evo && d.evo + '。', d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text])}${now}</div>`;
+    bot = cell('COST', T === 'T' ? '―' : d.cost);
   }
   return `<div class="big t${T}" style="--h:${hue(d)}"><div class="bin"><div class="ztop">${top}</div>
-    <div class="bn">${typeIcon(T)}<span>${esc(d.name)}</span><em>${TYPE_EN[T]}</em></div><div class="zfx">${fx}</div><div class="zbot">${bot}</div></div></div>`;
+    <div class="bn"><span>${esc(d.name)}</span><em>${TYPE_EN[T]}</em></div><div class="zfx">${fx}</div><div class="zbot">${bot}</div></div></div>`;
 }
 /* デッキ作りの一覧用の、横長の小さい表示 */
 function rowCard(id) {
   const d = CARDS[id];
   return `<div class="rc t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}<b class="co">${costLabel(d)}</b></div>
-  <div><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.race ? '・' + esc(d.race) : ''}${d.power != null ? '　ATK ' + d.power + (d.lv2 ? ' → ' + d.lv2.power : '') + (d.black && d.black.power ? ' / 黒 ' + d.black.power : '') : ''}</div>
-  <p>${esc(d.text)}</p>${d.evo ? `<p class="sub">進化：${esc(d.evo)}</p>` : ''}${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.lvT ? `<p class="sub">${esc(d.lvT.text)}</p>` : ''}${d.black ? `<p class="sub">${esc(d.black.text)}</p><p class="sub">${esc(d.white.text)}</p>` : ''}</div></div>`;
+  <div><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.power != null ? '　ATK ' + d.power + (d.lv2 ? ' → ' + d.lv2.power : '') + (d.black && d.black.power ? ' / 黒 ' + d.black.power : '') : ''}</div>
+  <p>${esc(d.text)}</p>${d.evo ? `<p class="sub">${esc(d.evo)}</p>` : ''}${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.lvT ? `<p class="sub">${esc(d.lvT.text)}</p>` : ''}${d.black ? `<p class="sub">${esc(d.black.text)}</p><p class="sub">${esc(d.white.text)}</p>` : ''}</div></div>`;
 }
 function index(V) { const m = {}; if (V.fz) m[V.fz.i] = { ...V.fz, z: 'fz' }; for (const P of V.P) for (const z of ['hand', 'field', 'end', 'seal']) if (Array.isArray(P[z])) for (const c of P[z]) m[c.i] = { ...c, z }; for (const it of V.stack) m[it.c.i] = { ...it.c, z: 'stack' }; return m; }
 const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン', seal: '封印ゾーン', stack: '発動中', fz: 'フィールドカード置き場' };
@@ -223,6 +213,7 @@ function render() {
   $app.innerHTML = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   const k2 = document.querySelector('.scroll'); if (k2) k2.scrollTop = y;
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
+  fitText($app);
   if (typeof peekId !== 'undefined' && peekId != null) { peekEl = document.querySelector(`.cd[data-c="${peekId}"]`); if (peekEl) peekEl.classList.add('peeking'); else hidePeek(); }
 }
 
@@ -407,6 +398,15 @@ $app.addEventListener('click', ev => {
     case 'ddel': st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
   }
 });
+/* 説明の枠はスクロールさせない。入りきらない時は、入るまで字を小さくする */
+function fitText(root) {
+  for (const el of root.querySelectorAll('.big .bfx')) {
+    el.style.fontSize = ''; let px = parseFloat(getComputedStyle(el).fontSize), n = 0;
+    while (el.scrollHeight > el.clientHeight + 1 && px > 6 && n++ < 30) { px -= .5; el.style.fontSize = px + 'px'; }
+  }
+}
+addEventListener('resize', () => fitText(document));
+
 /* ---- カードの詳細：マウスを乗せる、または長押しで出る ---- */
 const $peek = document.createElement('div'); $peek.className = 'peek'; $peek.hidden = true; $stage.appendChild($peek);
 let peekT = 0, peekHeld = false, peekEl = null, peekId = null, downXY = null;
@@ -416,7 +416,7 @@ function showPeek(el) {
   if (!el.isConnected) el = document.querySelector(`.cd[data-c="${el.dataset.c}"]`) || el;   // 押している間に画面が描き直されていたら探し直す
   peekId = el.dataset.c;
   const i = +el.dataset.c, c = st.V && index(st.V)[i]; if (!c) return;
-  $peek.innerHTML = bigCard(c.id, c) + `<p class="hint">${c.o === st.V.me ? '自分' : '相手'}の${ZN[c.z]}</p>`; $peek.hidden = false;
+  $peek.innerHTML = bigCard(c.id, c) + `<p class="hint">${c.o === st.V.me ? '自分' : '相手'}の${ZN[c.z]}</p>`; $peek.hidden = false; fitText($peek);
   const r = el.getBoundingClientRect(), sx = r.left + r.width / 2, sy = r.top + r.height / 2, x = view0.rot ? sy : sx, y = view0.rot ? innerWidth - sx : sy;   // 回転している時は、回転後の位置に直す
   $peek.classList.toggle('low', y < view0.H * .42); $peek.classList.toggle('rt', x < view0.W / 2);   // カードと反対側に出す   // カードが上のほうにあれば下に、下にあれば上に出す
   if (peekEl) peekEl.classList.remove('peeking'); peekEl = el; el.classList.add('peeking');

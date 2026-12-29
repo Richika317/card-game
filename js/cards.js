@@ -70,13 +70,13 @@ export const CARDS = {
     act: { run: h => h.bounce(h.me) }, ai: 'dodge' },
 
   // コスト5：バランス
-  c501: { name: '重装騎士', race: '戦士', type: 'M', cost: 5, power: 5500, text: '効果なし。' },
+  c501: { name: '重装騎士', race: '戦士', type: 'M', cost: 5, power: 5500, text: '' },
   c502: { name: '魔導士', race: '魔法使い', type: 'M', cost: 5, power: 4500, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
   b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHitPointを2回復し、カードを1枚引く。', ai: 'heal',
     play: { run: h => { h.heal(2); h.draw(1); } } },
   j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 1000, bmax: 4, wmin: 7,
-    text: 'ジャッジメント。Lv1の間は効果なし。',
+    text: '',
     black: { power: 9000, text: 'ブラック(HitPoint4以下)：ATK9000。' },
     white: { power: 5000, text: 'ホワイト(HitPoint7以上)：ATK5000。ホワイトになった時、HitPointを1回復。', onJudge: { run: h => h.heal(1) } } },
 
@@ -85,7 +85,7 @@ export const CARDS = {
     onOppReset: { run: h => h.lvUp(h.me) },
     act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } },
     lv2: { power: 9000, text: 'Lv2：ATK9000。' }, lv3: { power: 1000, text: 'Lv3：ATK1000。' } },
-  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 5000, evo: '戦闘で勝つとLv2になる', text: '勝って強くなる。',
+  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 5000, evo: '戦闘で勝つとLv2になる', text: '',
     onWin: { run: h => h.lvUp(h.me) },
     lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
   b603: { name: 'レベルアップ', type: 'B', cost: 2, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
@@ -120,7 +120,7 @@ export const CARDS = {
 
   // トゥルーカード：ふつうに COST を払って召喚できる。または、デッキの上から T-COST の枚数を取って「トゥルー召喚」できる（コストは払わない）。
   // 取ったカードはこのカードの下に重なる。トゥルー召喚した時だけ lvT（Lv:T）のATKと効果になる。下のカードは、上のカードがフィールドを離れるとエンドゾーンへ。
-  r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 6, power: 4000, text: 'トゥルー召喚していない間は効果なし。', ai: 'actRemoval',
+  r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 6, power: 4000, text: '', ai: 'actRemoval',
     lv2: { power: 7000, text: 'Lv2：ATK7000。' },
     lvT: { power: 13000, text: 'Lv:T（トゥルー召喚時）：ATK13000。起動(1ターンに1度)：下のカードを1枚エンドゾーンへ送り、相手モンスター1体を封印する。' },
     act: { when: h => h.card(h.me).tr && h.under().length > 0, tgt: h => h.theirs(), run: (h, t) => { if (h.detach()) h.seal(t); } } },
