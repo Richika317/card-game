@@ -163,8 +163,8 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
   background:radial-gradient(circle at 35% 30%,#3a3d52,#0c0d14 70%);box-shadow:0 0 0 1px var(--f1),0 1px 4px rgba(0,0,0,.7)}
 .cd .nm{padding:0 4cqw;font-family:var(--serif);font-weight:800;font-size:clamp(6.5px,13cqw,11px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
 .cd .pw,.cd .ty{display:block;margin:0 0 max(3px,5cqw);font-family:var(--cap);font-weight:800;font-size:clamp(8px,18cqw,15px);line-height:1.15;color:var(--f3);text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.8)}
-.cd .pw::before{content:"";display:inline-block;width:.42em;height:.42em;margin-right:.3em;rotate:45deg;vertical-align:.12em;background:#ff8080;box-shadow:0 0 5px #ff8080}
-.cd .pw.l2::before{background:#ffec6e;box-shadow:0 0 5px #ffec6e} .cd .pw.l3::before{background:#8ff3ff;box-shadow:0 0 5px #8ff3ff}
+.cd .pw::before{content:"";display:inline-block;width:.42em;height:.42em;margin-right:.3em;rotate:45deg;vertical-align:.12em;background:#e4506a;box-shadow:0 0 5px #ff8a9c}
+.cd .pw.l2::before{background:#f3c64e;box-shadow:0 0 5px #ffe08a} .cd .pw.l3::before{background:#3aaee6;box-shadow:0 0 5px #8fdcff}
 .cd .ty{font-family:var(--serif);font-size:clamp(6px,11cqw,9.5px);color:var(--f1);letter-spacing:.1em}
 .cd .bd{position:absolute!important;top:5cqw;right:5cqw;font-style:normal;font-family:var(--cap);font-weight:800;font-size:clamp(6px,11cqw,9.5px);padding:0 4px;border-radius:8px;background:rgba(8,9,14,.85);color:var(--f3);box-shadow:0 0 0 1px var(--f1)}
 .cd.jsW .bd{background:#fff;color:#000} .cd.jsB .bd{background:#000;color:#fff}
@@ -222,15 +222,18 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
 .big{--ink2:#241a0c;--pk:#e8707a;position:relative;width:min(100%,264px);margin-inline:auto;aspect-ratio:var(--card);padding:2px;border-radius:10px;color:var(--ink2);container-type:inline-size;
   background:linear-gradient(140deg,#6a5636,#3a2b14 30%,#8a7448 55%,#3a2b14 80%,#6a5636);box-shadow:0 8px 22px rgba(0,0,0,.75)}
 .bin{height:100%;display:flex;flex-direction:column;gap:1.6cqw;padding:2.6cqw;border-radius:8px;overflow:hidden;background:var(--ink2)}
-.big .b1,.big .b2,.big .b3{display:flex;justify-content:space-between;align-items:center;font-family:var(--cap);font-weight:800;font-size:5cqw;line-height:1;white-space:nowrap;color:var(--ink2);border-radius:3px;background:var(--lc)}
-.big .b1{--lc:#ff8080;padding:1.5cqw 3cqw}
+.big .b1,.big .b2,.big .b3{display:flex;justify-content:space-between;align-items:center;font-family:var(--cap);font-weight:800;font-size:5cqw;line-height:1;white-space:nowrap;color:var(--tc,#fff);border-radius:4px;background:linear-gradient(var(--dir,180deg),var(--l1),var(--lc) 52%,var(--l2));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.38),inset 0 1.5cqw 2cqw -1cqw rgba(255,255,255,.55),inset 0 -1.5cqw 2cqw -1cqw rgba(0,0,0,.28);text-shadow:0 1px 1px rgba(0,0,0,.35)}
+/* 帯の色：Lv1 紅（ルビー）／Lv2 金（トパーズ）／Lv3 青（サファイア）。上から明るい色→基本の色→深い色のグラデーション */
+.big .b1{--l1:#ff9aa6;--lc:#e4506a;--l2:#b02a4c;padding:1.6cqw 3cqw}
 .big .b1 i,.big .b2 i,.big .b3 i{font-style:normal;font-size:3.4cqw;letter-spacing:.08em;margin-right:1.4cqw}
 .bmid{flex:1.25 1 0;display:grid;grid-template-columns:8.6cqw minmax(0,1fr) 8.6cqw;grid-template-rows:minmax(0,1fr);gap:1.6cqw;min-height:0}
 .big .b2,.big .b3{writing-mode:vertical-rl;padding:3cqw 0;font-size:4.4cqw}
 .big .b2 i,.big .b3 i{margin:0 0 1.4cqw}
-.big .b2{--lc:#ffff80;transform:rotate(180deg)} .big .b3{--lc:#99ffff}
+.big .b2,.big .b3{--dir:90deg}
+.big .b2{--l1:#fff0a8;--lc:#f3c64e;--l2:#c08a1e;--tc:#3a2606;text-shadow:0 1px 0 rgba(255,255,255,.45);transform:rotate(180deg)} .big .b3{--l1:#a5ecff;--lc:#3aaee6;--l2:#1c6fbe}
 .big .on{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--gold),0 0 14px 2px rgba(255,214,107,.9)}
-.big.isJ .b2{--lc:#000;color:#fff} .big.isJ .b3{--lc:#fff;color:#000}
+.big.isJ .b2{--l1:#3a3c46;--lc:#101116;--l2:#000;--tc:#fff;text-shadow:none} .big.isJ .b3{--l1:#fff;--lc:#eef0f5;--l2:#c4c8d4;--tc:#111;text-shadow:none}
 .big .art{border-radius:2px;box-shadow:0 0 0 2px #fdfdfd}
 .big .bn{text-align:center;font-family:var(--serif);font-weight:800;font-size:6.4cqw;line-height:1.35;letter-spacing:.06em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 5px var(--pk),0 0 2px var(--pk)}
 .bevo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2.4cqw;align-items:center;min-height:7.6cqw;font-size:3.6cqw;line-height:1.3;border-radius:3px;background:#fdfdfd;padding-right:2cqw}
