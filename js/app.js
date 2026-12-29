@@ -152,23 +152,29 @@ function sigil(id) {
 const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.tr ? `<i class="bd">Lv:T${c.un ? '・下' + c.un : ''}</i>` : c.lv > 1 ? `<i class="bd">Lv${c.lv}</i>` : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.lv || 1}"><i>ATK</i>${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
-/* 大きいカード。枠の下書き（docs/ref/card-frame-draft.png）と同じ並び：
-   上＝Lv1のATK(赤)、左＝Lv2(黄)、右＝Lv3(水色)、絵、名前、進化、効果、COSTと種族。ジャッジメントは左がブラック、右がホワイト。 */
+/* 大きいカード（詳細・カード一覧）。上から：アーチ形の絵、名前、種族と種類、レベルごとのATK、進化、効果。
+   コストは左上の宝石。いまのレベルのATKが光る。ジャッジメントは Lv1／ブラック／ホワイト、トゥルーは Lv1／Lv2／Lv:T。 */
 function bigCard(id, c) {
   const d = CARDS[id], mon = d.power != null, J = d.type === 'J';
-  const lv = c ? (J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1) : 0, on = n => lv === n ? ' on' : '';
-  const a1 = mon ? (lv === 1 && c.pw != null ? c.pw : d.power) : null, sub = n => { const m = J ? (n === 2 ? d.black : d.white) : n === 3 && d.lvT ? d.lvT : d['lv' + n]; if (!m) return '―'; const base = m.power != null ? m.power : d.power; return lv === n && c.pw != null ? c.pw : base; };
-  const cost = d.type === 'X' ? 'E' + d.ex : d.type === 'L' ? 'L' + d.over : d.type === 'T' ? '―' : d.cost;
+  const lv = c ? (J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1) : 0;
+  const chip = (n, lab, val, k) => `<span class="l${k}${lv === n ? ' on' : ''}"><i>${lab}</i><b>${lv === n && c.pw != null ? c.pw : val}</b></span>`;
+  let atk = '';
+  if (d.type === 'X' || d.type === 'L') atk = `<span class="l3 on wide"><i>${d.type === 'X' ? 'Lv3' : 'LIMIT'}</i><b>${c && c.pw != null ? c.pw : d.power}</b></span>`;
+  else if (J) atk = chip(1, 'Lv1', d.power, 1) + chip(2, `黒 HP${d.bmax}↓`, d.black.power ?? d.power, 2) + chip(3, `白 HP${d.wmin}↑`, d.white.power ?? d.power, 3);
+  else if (mon) atk = chip(1, 'Lv1', d.power, 1) + (d.lv2 ? chip(2, 'Lv2', d.lv2.power ?? d.power, 2) : '') + (d.lvT ? chip(3, 'Lv:T', d.lvT.power ?? d.power, 3) : d.lv3 ? chip(3, 'Lv3', d.lv3.power ?? d.power, 3) : '');
+  const gem = d.type === 'X' ? ['EX', d.ex] : d.type === 'L' ? ['OVER', d.over] : d.type === 'T' ? ['', '―'] : ['COST', d.cost];
   const fx = [d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text, d.lvT && d.lvT.text, d.black && d.black.text, d.white && d.white.text].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('');
-  return `<div class="big t${d.type}${J ? ' isJ' : ''}" style="--h:${hue(d)}">
-  <div class="b1${on(1)}"><span>${mon ? 'ATK:' + a1 : TYPE_NAME[d.type]}</span><span>${d.type === 'X' ? 'Lv:3' : d.type === 'L' ? 'リミット' : mon ? 'Lv:1' : ''}</span></div>
-  <div class="bmid"><div class="b2${on(2)}">${mon ? `<span>${J ? '黒 HP' + d.bmax + '↓' : 'Lv:2'}</span><span>ATK:${sub(2)}</span>` : ''}</div>${artOf(id)}<div class="b3${on(3)}">${mon ? `<span>ATK:${sub(3)}</span><span>${J ? '白 HP' + d.wmin + '↑' : d.lvT ? 'Lv:T' : 'Lv:3'}</span>` : ''}</div></div>
-  <div class="bn">${esc(d.name)}</div>
-  <div class="bevo"><b>進化</b><span>${esc(d.evo || '―')}</span></div>
+  return `<div class="big t${d.type}" style="--h:${hue(d)}"><div class="bin">
+  ${artOf(id)}
+  <div class="gem"><b>${gem[1]}</b><small>${gem[0]}</small></div>${d.type === 'R' ? `<div class="gem g2"><b>${d.tcost}</b><small>T-COST</small></div>` : ''}
+  <div class="bn"><span>${esc(d.name)}</span></div>
+  <div class="bsub">${d.race ? esc(d.race) + '　◆　' : ''}${TYPE_NAME[d.type]}</div>
+  ${atk ? `<div class="batk">${atk}</div>` : ''}
+  ${d.evo ? `<div class="bevo"><i>進化</i>${esc(d.evo)}</div>` : ''}
   <div class="bfx">${fx}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div>
-  <div class="bcs"><div><b>${d.type === 'X' ? 'エクストラ' : d.type === 'L' ? 'オーバー' : d.type === 'R' ? 'COST / T-COST' : 'COST'}</b><span class="num">${cost}${d.type === 'R' ? ' / ' + d.tcost : ''}</span></div><div><b>種族</b><span>${esc(d.race || '―')}</span></div></div></div>`;
+  </div></div>`;
 }
 /* デッキ作りの一覧用の、横長の小さい表示 */
 function rowCard(id) {

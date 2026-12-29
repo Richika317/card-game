@@ -64,3 +64,4 @@ c503: { name: '新しいカード', type: 'M', cost: 5, power: 5000, text: '召�
 
 - Firebase JavaScript SDK（`vendor/`、Apache License 2.0）
 - Dela Gothic One（数字の書体、`fonts/`、SIL Open Font License）
+- Cinzel、Shippori Mincho B1（カードの書体、Google Fonts から読みこみ、SIL Open Font License）
