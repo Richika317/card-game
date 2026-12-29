@@ -152,7 +152,7 @@ function sigil(id) {
 const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 function tile(c, cls = '', attr = '', sty = '') {
   const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.tr ? `<i class="bd">Lv:T${c.un ? '・下' + c.un : ''}</i>` : c.lv > 1 ? `<i class="bd">Lv${c.lv}</i>` : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}<b class="co">${costLabel(d)}</b>${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" style="--h:${hue(d)};${sty}" ${attr}>${artOf(c.id)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 /* 大きいカード。全種類で同じ作り：
      見出し（ATK と Lv、レベルの無い種類は種類の名前）／絵（レベルのある種類は左右に Lv2・Lv3 の帯）／
@@ -175,7 +175,7 @@ function bigCard(id, c) {
   if (T === 'B' || T === 'F') {
     top = `<div class="hd ty"><span>${TYPE_EN[T]}</span><span>${TYPE_NAME[T]}カード</span></div>${artOf(id)}`;
     fx = `<div class="bfx">${ps([d.text])}</div>`;
-    bot = T === 'F' ? `<div class="cell zero"><b>COST:Zero</b></div>` : cell('COST', d.cost);
+    bot = T === 'F' ? '' : cell('COST', d.cost);   // フィールドはコストが無いので書かない（扱いは0）
   } else if (T === 'X' || T === 'L') {
     top = head(T === 'X' ? 'Lv:3' : 'LIMIT', 3, ' on') + artOf(id);
     fx = `<div class="bfx">${ps([d.text])}${now}</div>`;
@@ -194,12 +194,12 @@ function bigCard(id, c) {
     bot = cell('COST', T === 'T' ? '―' : d.cost);
   }
   return `<div class="big t${T}" style="--h:${hue(d)}"><div class="bin"><div class="ztop">${top}</div>
-    <div class="bn"><span>${esc(d.name)}</span><em>${TYPE_EN[T]}</em></div><div class="zfx">${fx}</div><div class="zbot">${bot}</div></div></div>`;
+    <div class="bn"><span>${esc(d.name)}</span><em>${TYPE_EN[T]}</em></div><div class="zfx${bot ? '' : ' tall'}">${fx}</div>${bot ? `<div class="zbot">${bot}</div>` : ''}</div></div>`;
 }
 /* デッキ作りの一覧用の、横長の小さい表示 */
 function rowCard(id) {
   const d = CARDS[id];
-  return `<div class="rc t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}<b class="co">${costLabel(d)}</b></div>
+  return `<div class="rc t${d.type}" style="--h:${hue(d)}"><div class="bart">${artOf(id)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}</div>
   <div><div class="bn">${esc(d.name)}</div><div class="bt">${TYPE_NAME[d.type]}${d.power != null ? '　ATK ' + d.power + (d.lv2 ? ' → ' + d.lv2.power : '') + (d.black && d.black.power ? ' / 黒 ' + d.black.power : '') : ''}</div>
   <p>${esc(d.text)}</p>${d.evo ? `<p class="sub">${esc(d.evo)}</p>` : ''}${d.lv2 ? `<p class="sub">${esc(d.lv2.text)}</p>` : ''}${d.lvT ? `<p class="sub">${esc(d.lvT.text)}</p>` : ''}${d.black ? `<p class="sub">${esc(d.black.text)}</p><p class="sub">${esc(d.white.text)}</p>` : ''}</div></div>`;
 }

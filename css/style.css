@@ -355,7 +355,7 @@ html.short .home header p{display:none}
 .big.tF .bn{background:#fff;color:#12435c;box-shadow:inset 0 0 0 1px #acdbfa}.big.tF .bn span{text-shadow:none}.big.tF .bn em{color:#3b89ad}
 .big.tF .bfx{background:linear-gradient(180deg,#2f97bd,#12648c);color:#fff;box-shadow:none}
 .big.tF .cell{background:linear-gradient(180deg,#12648c,#0c4f73);box-shadow:none}
-.cell.zero b{font-family:var(--cap);font-style:italic;font-size:12cqw;color:#fff;-webkit-text-stroke:.5cqw #6fc3e6;paint-order:stroke fill;letter-spacing:.02em}
+.zfx.tall{grid-row:span 2}
 /* ---- ジャッジメント：黒い枠に白い字 ---- */
 .tJ{--a:#8d9097;--a2:#000;--ah:#fff}
 .big.tJ{background:linear-gradient(135deg,#6f737c,#17181c 30%,#000 60%,#6f737c)}
