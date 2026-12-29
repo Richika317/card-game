@@ -185,8 +185,8 @@ function bigCard(id, c) {
     fx = `<div class="bfx">${tag('トゥルー召喚時')}${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, '')])}${d.text ? tag('通常') + ps([d.text]) : ''}${now}</div>`;
     bot = cell('COST', d.cost) + cell('T-COST', d.tcost);
   } else if (J) {
-    top = head('Lv:1') + bars('黒', '白');
-    fx = `<div class="jfx"><div class="bfx jk${lv === 2 ? ' on' : ''}">${tag('BLACK', 'HitPoint ' + d.bmax + ' 以下')}${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="bfx${lv === 3 ? ' on' : ''}">${tag('WHITE', 'HitPoint ' + d.wmin + ' 以上')}${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>`;
+    top = head('Lv:1') + bars('<u>黒</u>', '<u>白</u>');
+    fx = `<div class="jfx"><div class="bfx jk${lv === 2 ? ' on' : ''}">${tag('BLACK', 'HP' + d.bmax + '以下')}${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="bfx${lv === 3 ? ' on' : ''}">${tag('WHITE', 'HP' + d.wmin + '以上')}${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>`;
     bot = cell('COST', d.cost);
   } else {
     top = head('Lv:1') + bars('Lv:2', 'Lv:3');
