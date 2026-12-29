@@ -17,6 +17,10 @@ function shuffle(S, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const log = (S, s) => { S.log.push(s); if (S.log.length > 200) S.log.shift(); };
 const nm = (S, i) => '《' + D(S.C[i].id).name + '》';
 const pn = (S, p) => S.P[p].name;
+/* フィールドカード：場に1枚だけ。効果はお互いに適用される。fz(S) はいま出ているフィールドカードの効果の名前 */
+const fz = S => (S.fz != null ? D(S.C[S.fz].id).fz : null);
+const costOf = (S, d) => (d.cost || 0) + (fz(S) === 'plus1' ? 1 : 0) + (fz(S) === 'brk5' && d.type === 'B' ? 5 : 0);
+const fieldMax = S => (fz(S) === 'max3' ? 3 : RULES.fieldMax);
 
 /* ---- カードの状態を読む ---- */
 export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; if (c.tr && d.lvT) return d.lvT; return c.lv >= 3 && d.lv3 ? d.lv3 : c.lv >= 2 && d.lv2 ? d.lv2 : null; }
@@ -38,6 +42,7 @@ function move(S, i, z) {
   if (ZONES.includes(c.z)) { const a = P[c.z], k = a.indexOf(i); if (k >= 0) a.splice(k, 1); }
   if (c.under && c.under.length && z !== 'field') { const u = c.under; c.under = []; for (const j of u) { S.C[j].z = 'limbo'; move(S, j, 'end'); } }
   if (c.tok && z !== 'field') { c.z = 'gone'; return; }   // トークンはフィールドを離れると消える
+  if (z === 'end' && fz(S) === 'sealAll' && D(c.id).type !== 'F') z = 'seal';   // 《見捨てられた船》
   c.z = z; if (ZONES.includes(z)) P[z].push(i);
   if (z !== 'field') Object.assign(c, { lv: 1, js: null, tp: 0, tk: {}, ok: false, jl: false, tr: false });
 }
@@ -78,7 +83,7 @@ function H(S, p, me) {
     hitThisTurn: () => S.hitT && S.hitT[p] === S.turnNo,
     lvUp: i => { const c = S.C[i], d = D(c.id); if (on(i) && d['lv' + (c.lv + 1)]) { c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった'); } },
     draw: (n, q = p) => draw(S, q, n), dmg: (n, q = o) => dmg(S, q, n),
-    heal: n => { S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp); },
+    heal: n => { if (fz(S) === 'heal2') n *= 2; S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp); },
     token: n => token(S, p, n),
     negate: () => { const t = S.stack[S.stack.length - 1]; if (t && !t.neg) { t.neg = true; log(S, nm(S, t.iid) + 'は無効になった'); move(S, t.iid, 'end'); } },
   };
@@ -112,11 +117,11 @@ export function newGame(decks, names, seed) {
 /* ---- いまできる操作 ---- */
 const tgOk = (S, src, list) => list.filter(t => S.C[t].z !== 'field' || canAffect(S, src, t));
 const pendingSummons = (S, p) => S.stack.filter(it => it.k === 'summon' && it.p === p && !it.neg).length;
-const room = (S, p) => S.P[p].field.length + pendingSummons(S, p) < RULES.fieldMax;
+const room = (S, p) => S.P[p].field.length + pendingSummons(S, p) < fieldMax(S);
 function plays(S, p) {
   const r = [];
   for (const i of S.P[p].hand) {
-    const d = D(S.C[i].id); if (d.type !== 'B' || S.P[p].cost < d.cost) continue;
+    const d = D(S.C[i].id); if (d.type !== 'B' || S.P[p].cost < costOf(S, d) || (fz(S) === 'brk1' && S.brkT && S.brkT[p] === S.turnNo)) continue;
     const h = H(S, p, i); if (d.play.when && !d.play.when(h)) continue;
     if (d.play.tgt) { const t = tgOk(S, i, d.play.tgt(h)); if (t.length) r.push({ a: 'play', iid: i, tgts: t }); } else r.push({ a: 'play', iid: i });
   }
@@ -131,12 +136,14 @@ function summons(S, p) {
   const r = [], P = S.P[p], rm = room(S, p);
   for (const i of P.hand) {
     const d = D(S.C[i].id);
-    if ((d.type === 'M' || d.type === 'J' || d.type === 'R') && rm && P.cost >= d.cost) r.push({ a: 'summon', iid: i });
+    const no9 = fz(S) === 'no9' && (d.cost || 0) >= 9;
+    if ((d.type === 'M' || d.type === 'J' || d.type === 'R') && rm && !no9 && P.cost >= costOf(S, d)) r.push({ a: 'summon', iid: i });
+    if (d.type === 'F' && S.phase !== 'attack' && !S.stack.length) r.push({ a: 'field', iid: i });
     if (d.type === 'R') { const m = P.field.filter(j => S.C[j].ok); if (m.length && m.reduce((s, j) => s + (D(S.C[j].id).cost || 0), 0) >= d.tcost) r.push({ a: 'summon', iid: i, need: d.tcost, mats: m, tru: true }); }
-    if (d.type === 'X') { const m = [...P.hand, ...(RULES.exFromField ? P.field : [])].filter(j => j !== i && isMat(D(S.C[j].id))); if (m.reduce((s, j) => s + D(S.C[j].id).cost, 0) >= d.ex) r.push({ a: 'summon', iid: i, need: d.ex, mats: m }); }
+    if (d.type === 'X' && (rm || RULES.exFromField)) { const m = [...P.hand, ...(RULES.exFromField ? P.field : [])].filter(j => j !== i && isMat(D(S.C[j].id))); if (m.reduce((s, j) => s + D(S.C[j].id).cost, 0) >= d.ex) r.push({ a: 'summon', iid: i, need: d.ex, mats: m }); }
     if (d.type === 'L' && rm) { const m = P.end.filter(j => D(S.C[j].id).type === 'X'); if (m.length >= d.over) r.push({ a: 'summon', iid: i, over: d.over, mats: m }); }
   }
-  if (rm) for (const i of P.end) { const d = D(S.C[i].id); if (d.revive && P.cost >= d.cost) r.push({ a: 'summon', iid: i }); }
+  if (rm) for (const i of P.end) { const d = D(S.C[i].id); if (d.revive && P.cost >= costOf(S, d)) r.push({ a: 'summon', iid: i }); }
   return r;
 }
 export function canAttack(S, i) {
@@ -184,7 +191,7 @@ export function act(S, p, A) {
     if (!(uniq(A.mats) && A.mats.every(i => m.mats.includes(i)))) return '素材が正しくありません';
     if (m.need) {
       if (A.mats.reduce((s, i) => s + D(S.C[i].id).cost, 0) < m.need) return '素材のコストが足りません';
-      if (P.field.length - A.mats.filter(i => S.C[i].z === 'field').length + pendingSummons(S, p) >= RULES.fieldMax) return 'モンスターゾーンがいっぱいです';
+      if (P.field.length - A.mats.filter(i => S.C[i].z === 'field').length + pendingSummons(S, p) >= fieldMax(S)) return 'モンスターゾーンがいっぱいです';
     } else if (A.mats.length !== m.over) return `エクスカードを${m.over}枚選んでください`;
   }
   if (A.a === 'disc') {
@@ -202,9 +209,13 @@ export function act(S, p, A) {
     case 'order': S.turn = A.first ? p : o; log(S, pn(S, S.turn) + 'が先攻'); break;
     case 'pass': if (pr.kind === 'chain') S.flow.push({ t: 'resolve' }); break;
     case 'play': {
-      const d = D(S.C[A.iid].id); P.cost -= d.cost; move(S, A.iid, 'limbo');
+      const d = D(S.C[A.iid].id); P.cost -= costOf(S, d); (S.brkT = S.brkT || {})[p] = S.turnNo; move(S, A.iid, 'limbo');
       log(S, pn(S, p) + 'はブレイクカード' + nm(S, A.iid) + 'を発動' + (A.tgt != null ? '（対象' + nm(S, A.tgt) + '）' : ''));
       push({ k: 'break', p, iid: A.iid, tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
+    }
+    case 'field': {   // フィールドカードを出す。前のフィールドカードは持ち主のエンドゾーンへ
+      if (S.fz != null) { const old = S.fz; S.fz = null; S.C[old].z = 'limbo'; log(S, nm(S, old) + 'はエンドゾーンへ'); move(S, old, 'end'); }
+      move(S, A.iid, 'fz'); S.fz = A.iid; log(S, pn(S, p) + 'はフィールドカード' + nm(S, A.iid) + 'を出した'); again(); break;
     }
     case 'eff':
       S.C[A.iid].useT = S.turnNo; log(S, nm(S, A.iid) + 'の効果を発動');
@@ -214,7 +225,7 @@ export function act(S, p, A) {
       if (m.tru) { const c = S.C[A.iid]; c.pend = []; for (const i of A.mats) { const u = S.C[i].under || []; S.C[i].under = []; if (S.C[i].tok) { move(S, i, 'gone'); continue; } const a = P.field, k = a.indexOf(i); a.splice(k, 1); Object.assign(S.C[i], { z: 'under', lv: 1, js: null, tp: 0, tk: {}, ok: false, tr: false }); c.pend.push(...u, i); log(S, nm(S, i) + 'を下に重ねた'); } }
       else if (m.need) { for (const i of A.mats) { log(S, nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } }
       else if (m.over) { for (const i of A.mats) { log(S, nm(S, i) + 'を封印した'); move(S, i, 'seal'); } }
-      else P.cost -= d.cost;
+      else P.cost -= costOf(S, d);
       const from = S.C[A.iid].z; move(S, A.iid, 'limbo'); log(S, pn(S, p) + 'は' + nm(S, A.iid) + 'を召喚した');
       push({ k: 'summon', p, iid: A.iid, from, tru: !!m.tru }); again(); S.flow.push({ t: 'chain', p: o }); break;
     }
@@ -251,14 +262,16 @@ const STEP = {
   reset(S) {
     const p = S.turn; S.turnNo++; S.phase = 'reset';
     log(S, '── ターン' + S.turnNo + '：' + pn(S, p) + ' ──');
-    for (const q of [0, 1]) if (q === p || RULES.resetBothCosts) S.P[q].cost = RULES.cost;
+    for (const q of [0, 1]) if (q === p || RULES.resetBothCosts) S.P[q].cost = fz(S) === 'cap15' ? 15 : RULES.cost;
+    if (fz(S) === 'healTurn' && S.P[p].hp < RULES.hp) { S.P[p].hp++; log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp + '（フィールドカード）'); }
     for (const i of S.P[p].field) { S.C[i].jl = false; judge(S, i); qTrig(S, i, 'onReset'); }
     for (const i of S.P[1 - p].field) qTrig(S, i, 'onOppReset');
     S.flow.push({ t: 'draw' }, { t: 'trig' });
   },
   draw(S) {
     const p = S.turn, P = S.P[p]; S.phase = 'draw';
-    if (P.hand.length < RULES.hand) draw(S, p, RULES.hand - P.hand.length);
+    const hmax = fz(S) === 'hand7' ? 7 : RULES.hand;
+    if (P.hand.length < hmax) draw(S, p, hmax - P.hand.length);
     S.phase = 'main1'; S.flow.push({ t: 'main' }, { t: 'prio', p: 1 - p });
   },
   main(S) { S.prompt = { p: S.turn, kind: 'main' }; },
@@ -270,9 +283,10 @@ const STEP = {
     const c = S.C[it.iid], d = D(c.id);
     if (it.k === 'summon') {
       if (it.neg || c.z !== 'limbo') { if (c.pend) { for (const j of c.pend) { S.C[j].z = 'limbo'; move(S, j, 'end'); } c.pend = null; } return; }
-      if (S.P[it.p].field.length >= RULES.fieldMax) { log(S, 'モンスターゾーンがいっぱいで' + nm(S, it.iid) + 'はエンドゾーンへ'); move(S, it.iid, 'end'); return; }
+      if (S.P[it.p].field.length >= fieldMax(S)) { log(S, 'モンスターゾーンがいっぱいで' + nm(S, it.iid) + 'はエンドゾーンへ'); move(S, it.iid, 'end'); return; }
       move(S, it.iid, 'field'); c.ok = true; c.sum = S.turnNo; if (it.tru) { c.tr = true; c.under = c.pend || []; c.pend = null; }
       log(S, nm(S, it.iid) + (it.tru ? 'のトゥルー召喚に成功' : 'の召喚に成功'));
+      if (fz(S) === 'lv2' && d.lv2 && c.lv < 2) { c.lv = 2; log(S, nm(S, it.iid) + 'はLv2になった（フィールドカード）'); }
       judge(S, it.iid); qTrig(S, it.iid, 'onSummon', { from: it.from, tru: it.tru }); return;
     }
     const fizz = it.tgt != null && S.C[it.tgt].z !== it.tz;
@@ -347,6 +361,7 @@ export function view(S, p) {
   return {
     me: p, turn: S.turn, turnNo: S.turnNo, phase: S.phase, winner: S.winner,
     P: S.P.map((P, q) => ({ name: P.name, hp: Math.max(0, P.hp), cost: P.cost, deck: P.deck.length, hand: q === p ? P.hand.map(cv) : P.hand.length, field: P.field.map(cv), end: P.end.map(cv), seal: P.seal.map(cv) })),
+    fz: S.fz != null ? cv(S.fz) : null, fieldMax: fieldMax(S),
     stack: S.stack.map(it => ({ k: it.k, p: it.p, c: cv(it.iid), tgt: it.tgt })),
     battle: S.battle && { ...S.battle },
     prompt: pr && { p: pr.p, kind: pr.kind, ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },

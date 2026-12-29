@@ -34,6 +34,8 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `images/` | カードの絵と枠の画像の置き場（入れ方は `images/README.md`） |
 | `config.js` | オンライン対戦の通信先（Firebase） |
 | `docs/rules-memo.txt` | もとのルールメモ（原文） |
+| `docs/card-spec.md` | 当時のカードから読み取った、カードの種類と仕様 |
+| `docs/original-cards.md` | 当時のカードの効果一覧（新しいカードを考えるための参考） |
 | `docs/open-questions.md` | メモだけでは決まらなかったことと、いまの仮の決め |
 | `test/` | 動作確認（`node test/sim.mjs` で数百試合を自動で回す） |
 

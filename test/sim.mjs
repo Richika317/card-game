@@ -5,6 +5,8 @@ import { aiMove } from '../js/ai.js';
 import { CARDS, SAMPLE_DECKS } from '../js/cards.js';
 
 for (const d of SAMPLE_DECKS) { const e = deckErrors(d.cards); if (e.length) throw new Error(d.name + ': ' + e.join(' / ')); }
+// フィールドカードをぜんぶ入れたテスト用デッキ（でたらめ操作の試合で使う）
+const FDECK = [...SAMPLE_DECKS[0].cards.filter(id => id[0] !== 'f'), ...Object.keys(CARDS).filter(id => CARDS[id].type === 'F'), ...Object.keys(CARDS).filter(id => CARDS[id].type === 'F')];
 let seed = 1; const R = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const pick = a => a[Math.floor(R() * a.length)];
 function randomMove(S, p) {
@@ -19,13 +21,14 @@ function randomMove(S, p) {
 function check(S) {
   const seen = new Set();
   for (const p of [0, 1]) { const P = S.P[p]; if (P.field.length > 5) throw new Error('フィールド超過'); if (P.hp > 10) throw new Error('HP超過'); if (P.cost < 0) throw new Error('コストが負');
+    if (P.field.length > (S.fz != null ? 5 : 5)) throw new Error('フィールド超過');
     for (const z of ['deck', 'hand', 'field', 'end', 'seal']) for (const i of P[z]) { if (seen.has(i)) throw new Error('カード重複 ' + i); seen.add(i); if (S.C[i].z !== z || S.C[i].o !== p) throw new Error('ゾーン不一致'); } }
   for (const i in S.C) { const c = S.C[i]; if (c.under) for (const j of c.under) { if (seen.has(j) || S.C[j].z !== 'under') throw new Error('重ねたカードの不整合'); seen.add(j); } if (c.z === 'under' && !Object.values(S.C).some(x => (x.under || []).includes(+i) || (x.pend || []).includes(+i))) throw new Error('持ち主のいない重ねカード'); }
   JSON.parse(JSON.stringify(view(S, 0))); 
 }
 const stat = { games: 0, w: [0, 0, 0], turns: 0, moves: 0, rejected: 0, stalled: 0, used: {} };
 function play(kind, g) {
-  const S0 = newGame([SAMPLE_DECKS[g % 2].cards, SAMPLE_DECKS[(g + (g >> 1)) % 2].cards], ['A', 'B'], g * 7919 + 1);
+  const S0 = newGame([kind[0] === 'rnd' && g % 3 === 0 ? FDECK : SAMPLE_DECKS[g % 2].cards, SAMPLE_DECKS[(g + (g >> 1)) % 2].cards], ['A', 'B'], g * 7919 + 1);
   let S = S0, n = 0;
   while (S.winner == null && n < 4000 && S.turnNo < 200) {
     const p = S.prompt.p, A = kind[p] === 'ai' ? aiMove(S, p) : randomMove(S, p);
