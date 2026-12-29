@@ -10,6 +10,6 @@ export const RULES = {
   firstTurnAttack: false,  // 先攻1ターン目に攻撃できるか
   summonSick: false,       // true: 召喚したターンは攻撃できない
   blocksPerTurn: 1,        // 1体のモンスターが1ターンにブロックできる回数
-  exFromField: false,      // エクス召喚の素材にフィールドのモンスターも使えるか（false: 手札のモンスターだけ）
+  exFromField: true,       // エクス召喚の素材にフィールドのモンスターも使えるか（false: 手札のモンスターだけ）
   tokenPower: 500,
 };

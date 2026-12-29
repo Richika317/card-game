@@ -295,7 +295,7 @@ function sheetHtml(V, ix, L) {
   if (pk && pk.type === 'multi') {
     const ch = new Set(pk.chosen), sum = pk.chosen.reduce((s, i) => s + (CARDS[ix[i].id].cost || 0), 0);
     const head = { mull: ['最初の手札', 'デッキに戻して引き直すカードを選ぶ。1度だけできます。'], disc: ['ターンエンド', 'ブレイクカードを何枚か（コストを支払う）、またはエクスカードを1枚、エンドゾーンへ捨てられます。捨てたカードの効果は発動しません。'],
-      ex: ['エクス召喚の素材', `合計コスト ${sum} / ${pk.m && pk.m.need}。手札のモンスターをエンドゾーンへ送ります。`],
+      ex: ['エクス召喚の素材', `合計コスト ${sum} / ${pk.m && pk.m.need}。手札・フィールドのモンスターをエンドゾーンへ送ります。`],
       tru: ['トゥルー召喚', `合計コスト ${sum} / ${pk.m && pk.m.need}。自分フィールドのカードを重ねて、その上に出します。`], lim: ['リミット召喚', `エンドゾーンのエクスカードを ${pk.m && pk.m.over} 枚封印します（いま ${pk.chosen.length} 枚）。`] }[pk.kind];
     const okB = pk.kind === 'mull' ? `<button class="btn" data-do="multiok">${ch.size ? ch.size + '枚引き直す' : 'このまま始める'}</button>` : pk.kind === 'disc' ? `<button class="btn" data-do="multiok">${ch.size ? ch.size + '枚捨てる（コスト' + pk.chosen.filter(i => CARDS[ix[i].id].type === 'B').reduce((s, i) => s + CARDS[ix[i].id].cost, 0) + '）' : '捨てずに進む'}</button>`
       : `<button class="btn" data-do="multiok"${(pk.kind === 'ex' || pk.kind === 'tru' ? sum >= pk.m.need : ch.size === pk.m.over) ? '' : ' disabled'}>召喚する</button><button class="btn ghost" data-do="close">やめる</button>`;

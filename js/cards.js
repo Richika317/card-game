@@ -139,7 +139,7 @@ export const CARDS = {
   f10: { name: '見捨てられた船', type: 'F', cost: 0, fz: 'sealAll', text: 'エンドゾーンへ送られるカードは、すべて封印される。' },
   f11: { name: '千の夜と百億の朝の国', type: 'F', cost: 0, fz: 'heal2', text: 'HitPointの回復量が2倍になる。' },
 
-  // エクスカード：手札のモンスターを合計コスト分エンドゾーンへ送って召喚
+  // エクスカード：手札・フィールドのモンスターを合計コスト分エンドゾーンへ送って召喚
   x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 10, power: 7000, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
   x02: { name: '融合竜', race: '竜', type: 'X', ex: 14, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
