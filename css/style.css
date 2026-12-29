@@ -143,12 +143,10 @@ button.pl:active{filter:brightness(1.4)}
 html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{font-size:12px}
 
 /* ---- カード ----
-   黒い漆のような地に、種類ごとの箔の色のふち（--f1〜--f3）。絵はカードいっぱい。
+   黒い漆のような地に、種類の色のふち（--a / --a2 / --ah は下の「大きいカード」で決めている）。絵はカードいっぱい。
    左上の丸がコスト、下に名前とATK。ATKの左の点がいまのレベル（Lv1 赤／Lv2 黄／Lv3・Lv:T 水色）。 */
 :root{--serif:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;--cap:"Cinzel","Shippori Mincho B1","Hiragino Mincho ProN",serif}
-.cd,.big,.rc{--f1:#f6d98a;--f2:#8a6420;--f3:#fff6d2}
-.tB{--f1:#ff8f86;--f2:#8a1c22;--f3:#ffe0dc} .tX{--f1:#8fbcff;--f2:#1b3f9c;--f3:#e2efff} .tL{--f1:#c9a0ff;--f2:#4d1f96;--f3:#f1e4ff}
-.tJ{--f1:#f2f3f7;--f2:#3a3c46;--f3:#fff} .tR{--f1:#ffb1dc;--f2:#8a1f66;--f3:#ffe6f4} .tF{--f1:#8fe8d6;--f2:#136b63;--f3:#e0fff8} .tT{--f1:#b8d9a6;--f2:#3f6a33;--f3:#eefbe6}
+.cd,.rc{--f1:var(--a);--f2:var(--a2);--f3:var(--ah)}
 .cd{position:relative;container-type:inline-size;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:0;border:0;border-radius:7px;color:#f6f1e6;overflow:hidden;text-align:center;
   background:linear-gradient(140deg,var(--f3),var(--f1) 22%,var(--f2) 55%,var(--f1) 80%,var(--f3));box-shadow:0 3px 8px rgba(0,0,0,.65)}
 .art{display:block;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 36%,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 30) 62% 20%) 62%,#0b0c12 100%)}
@@ -216,101 +214,63 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
 .opt small b{display:block;font-size:10px;color:var(--dim);font-weight:400}
 .loglist{overflow:auto;max-height:calc(var(--vh) * 50);font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.3)}
 
-/* 大きいカード。配置も色も枠の下書き（docs/ref/card-frame-draft.png）のまま：
-   こげ茶の地、上＝Lv1 赤、左＝Lv2 黄、右＝Lv3 水色、白い欄、ラベルは白にピンクのふち。
-   縁はまっすぐ。いまのレベルの帯は金色のふちで光る。 */
-.big{--ink2:#241a0c;--pk:#c77880;position:relative;width:min(100%,264px);margin-inline:auto;aspect-ratio:var(--card);padding:2px;border-radius:10px;color:var(--ink2);container-type:inline-size;
-  background:linear-gradient(140deg,#6a5636,#3a2b14 30%,#8a7448 55%,#3a2b14 80%,#6a5636);box-shadow:0 8px 22px rgba(0,0,0,.75)}
-.bin{height:100%;display:grid;grid-template-rows:minmax(0,47fr) minmax(0,6.5fr) minmax(0,26fr) minmax(0,19fr);gap:1.6cqw;padding:2.6cqw;border-radius:8px;overflow:hidden;background:var(--ink2)}
-.big .b1,.big .b2,.big .b3{display:flex;justify-content:space-between;align-items:center;font-family:var(--cap);font-weight:800;font-size:5cqw;line-height:1;white-space:nowrap;color:var(--tc,#fff);border-radius:4px;background:linear-gradient(var(--dir,180deg),var(--l1),var(--lc) 52%,var(--l2));
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.38),inset 0 1.5cqw 2cqw -1cqw rgba(255,255,255,.55),inset 0 -1.5cqw 2cqw -1cqw rgba(0,0,0,.28);text-shadow:0 1px 1px rgba(0,0,0,.35)}
-/* 帯の色（落ち着いた色）：Lv1 くすんだ紅／Lv2 古びた金／Lv3 灰みの青。上から明るい色→基本の色→深い色のグラデーション */
-.big .b1{--l1:#e0a9ae;--lc:#b5606c;--l2:#8a3f4e;padding:1.6cqw 3cqw}
-.big .b1 i,.big .b2 i,.big .b3 i{font-style:normal;font-size:3.4cqw;letter-spacing:.08em;margin-right:1.4cqw}
-.ztop,.zfx,.zbot{display:flex;flex-direction:column;gap:1.4cqw;min-height:0;min-width:0}
-.ztop>.art,.ztop>.bartw{flex:1 1 0;min-height:0}
-.zbot>*{flex:1 1 0;min-height:0}
-.bmid{flex:1 1 0;display:grid;grid-template-columns:8.6cqw minmax(0,1fr) 8.6cqw;grid-template-rows:minmax(0,1fr);gap:1.6cqw;min-height:0}
-.big .b2,.big .b3{writing-mode:vertical-rl;padding:3cqw 0;font-size:4.4cqw}
+/* 大きいカード：全種類で同じ作り・同じ素材（黒い漆の地、象牙色の説明、明朝とローマン体）。
+   種類のちがいは --a（種類の色）と --a2（その濃い色）、名前の帯の印で出す。
+   レベルの色は全種類共通：Lv1 くすんだ紅／Lv2 古びた金／Lv3 灰みの青。 */
+.big,.cd,.rc{--a:#c9a45c;--a2:#5e4519;--ah:#f0dca8}
+.tB{--a:#cfc6dd;--a2:#5d5672;--ah:#f6f0fa} .tX{--a:#8494d8;--a2:#2b3572;--ah:#cdd5f5} .tL{--a:#cf7099;--a2:#64203f;--ah:#f2c6d8}
+.tR{--a:#a892d6;--a2:#463875;--ah:#ddd2f2} .tJ{--a:#e6e6ea;--a2:#1b1b1f;--ah:#fff} .tF{--a:#7fbacb;--a2:#215265;--ah:#cfe9f0} .tT{--a:#a3bd92;--a2:#3b5a30;--ah:#dcebd2}
+.big{position:relative;width:min(100%,264px);margin-inline:auto;aspect-ratio:var(--card);padding:2px;border-radius:11px;color:#f1ece1;container-type:inline-size;
+  background:linear-gradient(145deg,var(--ah),var(--a) 16%,var(--a2) 48%,var(--a) 84%,var(--ah));box-shadow:0 8px 22px rgba(0,0,0,.75)}
+.bin{height:100%;display:grid;grid-template-rows:minmax(0,47fr) minmax(0,7fr) minmax(0,27fr) minmax(0,15fr);gap:1.6cqw;padding:2.6cqw;border-radius:9px;overflow:hidden;
+  background:radial-gradient(130% 50% at 50% 0,color-mix(in srgb,var(--a2) 75%,transparent),transparent 72%),linear-gradient(180deg,#16171e,#0b0c11)}
+.ztop,.zfx{display:flex;flex-direction:column;gap:1.4cqw;min-height:0;min-width:0}
+.ztop>.art{flex:1 1 0;min-height:0}
+/* 見出しと帯 */
+.hd,.big .b2,.big .b3{display:flex;justify-content:space-between;align-items:center;font-family:var(--cap);font-weight:800;line-height:1;white-space:nowrap;color:var(--tc,#fff);border-radius:3px;
+  background:linear-gradient(var(--dir,180deg),var(--l1),var(--lc) 52%,var(--l2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 1.2cqw 1.6cqw -1cqw rgba(255,255,255,.5),inset 0 -1.2cqw 1.6cqw -1cqw rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.hd{flex:none;font-size:5cqw;padding:1.5cqw 3cqw}
+.hd i,.big .b2 i,.big .b3 i{font-style:normal;font-size:3.3cqw;letter-spacing:.08em;margin-right:1.4cqw}
+.l1{--l1:#e0a9ae;--lc:#b5606c;--l2:#8a3f4e} .l2,.big .b2{--l1:#eadcab;--lc:#c4a55c;--l2:#967631;--tc:#2e2208} .l3,.big .b3{--l1:#b4d0db;--lc:#6394ac;--l2:#3f6b85}
+.big .b2{text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.hd.ty{--l1:var(--ah);--lc:var(--a);--l2:var(--a2);font-family:var(--serif);font-size:4cqw;letter-spacing:.14em}
+.hd.ty span:first-child{font-family:var(--cap);font-size:5cqw;letter-spacing:.2em}
+.big.tB .hd.ty{--tc:#2a2436;text-shadow:0 1px 0 rgba(255,255,255,.5)} .big.tL .hd.l3{--l1:var(--ah);--lc:var(--a);--l2:var(--a2)}
+.bmid{flex:1 1 0;display:grid;grid-template-columns:8.6cqw minmax(0,1fr) 8.6cqw;grid-template-rows:minmax(0,1fr);gap:1.4cqw;min-height:0}
+.big .b2,.big .b3{--dir:90deg;writing-mode:vertical-rl;padding:3cqw 0;font-size:4.3cqw}
 .big .b2 i,.big .b3 i{margin:0 0 1.4cqw}
-.big .b2,.big .b3{--dir:90deg}
-.big .b2{--l1:#eadcab;--lc:#c4a55c;--l2:#967631;--tc:#2e2208;text-shadow:0 1px 0 rgba(255,255,255,.45);transform:rotate(180deg)} .big .b3{--l1:#b4d0db;--lc:#6394ac;--l2:#3f6b85}
+.big .b2{transform:rotate(180deg)}
+.big.tJ .b2{--l1:#3a3c46;--lc:#101116;--l2:#000;--tc:#fff;text-shadow:none;font-family:var(--serif)} .big.tJ .b3{--l1:#fff;--lc:#eef0f5;--l2:#c4c8d4;--tc:#111;text-shadow:none;font-family:var(--serif)}
+.big.tR .b3{--l1:var(--ah);--lc:var(--a);--l2:var(--a2)}
 .big .on{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--gold),0 0 14px 2px rgba(255,214,107,.9)}
-.big.tJ .b2{--l1:#3a3c46;--lc:#101116;--l2:#000;--tc:#fff;text-shadow:none} .big.tJ .b3{--l1:#fff;--lc:#eef0f5;--l2:#c4c8d4;--tc:#111;text-shadow:none}
-.big .art{border-radius:2px;box-shadow:0 0 0 2px #fdfdfd}
-.big .bn{display:grid;place-items:center;min-height:0;font-family:var(--serif);font-weight:800;font-size:5.8cqw;line-height:1.1;letter-spacing:.06em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 5px var(--pk),0 0 2px var(--pk)}
-.bevo{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2.4cqw;align-items:center;min-height:6.6cqw;font-size:3.6cqw;line-height:1.3;border-radius:3px;background:#fdfdfd;padding-right:2cqw}
-.bevo b{margin-left:0;font-family:var(--serif);font-weight:800;font-size:4cqw;letter-spacing:.18em;color:#fff;background:var(--ink2);padding:1.3cqw 3.4cqw;text-shadow:0 0 3px var(--pk),0 0 2px var(--pk),0 0 1px var(--pk)}
-.bfx{flex:1 1 0;min-height:0;overflow:auto;padding:2.4cqw 3cqw;border-radius:3px;font-size:max(10px,4.1cqw);line-height:1.5;background:#fdfdfd}
-.bfx p+p{margin-top:1.4cqw;padding-top:1.4cqw;border-top:1px dashed #b9b2a4}
-.bfx .now{color:#c0122c;font-weight:800}
-.bcs{display:grid;grid-template-columns:1fr 1fr;gap:1.8cqw}
-.bcs div{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1cqw;text-align:center}
-.bcs span{display:grid;place-items:center}
-.bcs b{font-family:var(--cap);font-weight:800;font-size:4.2cqw;letter-spacing:.16em;color:#fff;text-shadow:0 0 3px var(--pk),0 0 2px var(--pk),0 0 1px var(--pk)}
-.bcs span{font-family:var(--serif);font-weight:800;font-size:5.2cqw;line-height:1.55;border-radius:3px;background:#fdfdfd}
-.bcs .num{font-family:var(--cap)}
-/* ---- 種類ごとの枠（当時のカードの配置と色） ---- */
-.bartw{position:relative;display:grid}
-.olv{position:absolute;left:0;right:0;top:2cqw;text-align:center;font-family:var(--cap);font-weight:800;font-size:6cqw;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 8px #000}
-.bcost{display:flex;align-items:center;gap:3cqw;padding:1.6cqw 4cqw;border-radius:3px;font-family:var(--cap);font-weight:800;line-height:1}
-.bcost span{font-size:9cqw;letter-spacing:.02em}.bcost b{flex:1;text-align:center;font-size:12cqw}.bcost i{font-style:normal;font-size:9cqw}
-.bcost em{font-family:var(--cap);font-weight:800;font-style:italic;font-size:8cqw}
-/* ブレイク：こげ茶の枠、白い名前、うすい虹色の光沢の地に黒い明朝の字 */
-.big.tB .bin{--holo:linear-gradient(118deg,#fdfcfa 0 22%,#f1e3ea 32%,#fdfcfa 42%,#e2e9f1 55%,#fdfcfa 64%,#e9e4f0 78%,#fdfcfa 90%)}
-.big.tB .bn{font-size:5.6cqw;text-shadow:none;font-weight:700}
-.big.tB .bfx,.big.tB .bcost{background:var(--holo);color:#1b1410}
-.big.tB .bfx{font-family:var(--serif);font-weight:700;font-size:max(11px,4.8cqw)}
-/* エクス：青むらさきの枠、赤い字。効果と EXTRA COST は灰色の地 */
-.big.tX{background:linear-gradient(140deg,#b9c3e6,#4a5699 30%,#6a4f9c 60%,#4a5699 85%,#b9c3e6)}
-.big.tX .bin{background:linear-gradient(160deg,#262c5e,#3d2f6b)}
-.big.tX .olv{color:#f06a72}
-.big.tX .bn{color:#b3182c;text-shadow:0 0 4px #fff,0 0 2px #fff;background:linear-gradient(110deg,#7584c4,#d3d9ee 45%,#8f7fc0 70%,#7584c4);border-radius:3px}
-.big.tX .bfx{background:linear-gradient(180deg,#c9ccd2,#aeb2b9);color:#9c1024;font-weight:700}
-.big.tX .bcost{background:linear-gradient(180deg,#c9ccd2,#aeb2b9)}
-.big.tX .bcost span{font-style:italic;font-size:7.4cqw;color:#3b1a6e}.big.tX .bcost i{color:#3b1a6e}.big.tX .bcost b{color:#b3182c}
-/* リミット：あざやかなピンクの枠、水色の字。OVER COST は黒地に光る水色 */
-.big.tL{background:linear-gradient(140deg,#e6c3d2,#b04a78 30%,#7d2850 60%,#b04a78 85%,#e6c3d2)}
-.big.tL .bin{background:linear-gradient(160deg,#8a2a58,#b3527f 50%,#742248)}
-.big.tL .olv{color:#bfe8f0}
-.big.tL .bn{color:#fff;text-shadow:0 0 5px #5fb6cc,0 0 2px #5fb6cc}
-.big.tL .bfx{background:linear-gradient(180deg,#5a5e66,#44474e);color:#cfeef4;font-weight:700}
-.big.tL .bcost{background:radial-gradient(120% 140% at 70% 50%,#3a1c00,#000 60%);color:#e9fcff;text-shadow:0 0 5px #5fb6cc,0 0 2px #5fb6cc}
-.big.tL .bcost span{font-size:7.4cqw}.big.tL .bcost i{display:none}.big.tL .bcost b{color:#a8dfea}
-/* トゥルー：星空のむらさき。右の帯（Lv:T）だけピンクで赤い字 */
-.big.tR{background:linear-gradient(140deg,#e4dcf0,#7d6aa8 30%,#b79ac4 60%,#7d6aa8 85%,#e4dcf0)}
-.big.tR .bin{--sky:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 45% 70%,#fff,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 80%,#fff,transparent),linear-gradient(160deg,#4d3f80,#8670ad 55%,#58478c);background:var(--sky)}
-.big.tR .b1,.big.tR .b2{--l1:#ddd3ee;--lc:#b3a2d2;--l2:#8e7db4;--tc:#fff;text-shadow:0 1px 2px rgba(40,10,90,.8)}
-.big.tR .b3{--l1:#f2dbe6;--lc:#dfb0c6;--l2:#c68aa6;--tc:#9c1024;text-shadow:0 1px 0 rgba(255,255,255,.5)}
-.big.tR .bn{background:#fdfdfd;color:#111;text-shadow:none;border-radius:2px;font-size:5.4cqw;font-weight:700}
-.btrue{text-align:center;font-family:var(--serif);font-weight:800;font-size:4.6cqw;letter-spacing:.08em;color:#a3142a;background:linear-gradient(90deg,#c9bde0,#e6dff2,#c9bde0);border-radius:2px;line-height:1.5}
-.big.tR .bfx{background:linear-gradient(180deg,#d2d4da,#b7bac2);color:#111}
-.big.tR .bcost{background:var(--sky);background-size:auto,auto,auto,auto,auto,100% 100%;color:#fff;-webkit-text-stroke:.5px #a3142a;text-shadow:0 0 3px #a3142a;padding-block:.8cqw}
-.big.tR .bcost span{font-size:6.4cqw}.big.tR .bcost b{font-size:7.4cqw}
-/* ジャッジメント：黒と白。左がブラック、右がホワイト */
-.big.tJ{background:linear-gradient(90deg,#000 50%,#fff 50%)}
-.big.tJ .bin{background:linear-gradient(90deg,#0a0a0c 0 50%,#f4f4f6 50%)}
-.jtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-family:var(--cap);font-weight:800;font-size:4.2cqw;line-height:1.1}
-.jtop .jb{color:#fff}.jtop .jw{color:#000;text-align:right}
-.jtop .jm{display:grid;justify-items:center;padding:.6cqw 2.4cqw;border-radius:3px;background:linear-gradient(90deg,#000 50%,#fff 50%);color:#fff;mix-blend-mode:normal;font-size:5cqw}
-.jtop .jm{background:#8d8f97;color:#fff}.jtop .jm small{font-size:3.3cqw;letter-spacing:.04em}
-.jtop .jm.on{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--gold),0 0 12px rgba(255,214,107,.9)}
-.big.tJ .bn{background:#fdfdfd;color:#111;text-shadow:none;border-radius:2px;font-size:5.4cqw;font-weight:700}
-.big.tJ .bin{background:linear-gradient(90deg,#0a0a0c 0 50%,#f4f4f6 50%) top/100% 55% no-repeat,#1d1e22}
+.big .art{border-radius:3px;box-shadow:0 0 0 1px var(--a),0 0 0 3px rgba(0,0,0,.5)}
+/* 名前の帯：種類の色。左に印、右に種類の英字 */
+.big .bn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2cqw;min-height:0;padding:0 2.4cqw;border-radius:3px;color:#fff;
+  background:linear-gradient(90deg,var(--a2),color-mix(in srgb,var(--a) 62%,var(--a2)) 50%,var(--a2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ah) 55%,transparent)}
+.big .bn span{font-family:var(--serif);font-weight:800;font-size:5.6cqw;line-height:1.1;letter-spacing:.05em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.big .bn em{font-style:normal;font-family:var(--cap);font-weight:800;font-size:2.9cqw;letter-spacing:.16em;color:var(--ah)}
+.ico{width:5.4cqw;height:5.4cqw;color:var(--ah);filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.big.tB .bn{color:#241f30}.big.tB .bn span{text-shadow:0 1px 0 rgba(255,255,255,.5)}.big.tB .bn em,.big.tB .ico{color:#3a3350;filter:none}
+.big.tB .bn{background:linear-gradient(100deg,#b9b0cc,#f3e6ee 30%,#dfe8f3 55%,#ece6f6 75%,#b9b0cc)}
+.big.tJ .bn{background:linear-gradient(90deg,#000 0 50%,#f4f4f6 50%)}.big.tJ .bn span{mix-blend-mode:difference;text-shadow:none}.big.tJ .bn em{color:#111}
+/* 説明の枠：象牙色。上のふちが種類の色 */
+.bfx{flex:1 1 0;min-height:0;overflow:auto;padding:2.2cqw 3cqw;border-radius:3px;font-size:max(10px,4.1cqw);line-height:1.5;color:#1d1812;background:#f6f2ea;box-shadow:inset 0 2px 0 var(--a)}
+.bfx p+p{margin-top:1.3cqw;padding-top:1.3cqw;border-top:1px dashed #c2b9a8}
+.bfx .now{color:#a3142a;font-weight:800}
+.btag{display:flex;align-items:center;gap:2cqw;margin-bottom:1.2cqw;font-size:3.5cqw;line-height:1.3}
+.btag+p{border-top:0!important;margin-top:0!important;padding-top:0!important}
+p+.btag{margin-top:1.6cqw}
+.btag b{flex:none;font-family:var(--serif);font-weight:800;font-size:3.3cqw;letter-spacing:.14em;color:#fff;background:var(--a2);padding:.5cqw 2.4cqw;border-radius:99px}
 .jfx{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw}
-.jfx div{min-height:0;overflow:auto;padding:2cqw 2.4cqw;border-radius:3px;background:linear-gradient(180deg,#4a4c54,#33353b);color:#fff;font-size:max(9.5px,3.7cqw);line-height:1.45}
-.jfx div.on{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--gold),0 0 12px rgba(255,214,107,.9)}
-.jhp{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;font-family:var(--cap);font-weight:800;font-size:4cqw}
-.jhp span{display:flex;justify-content:space-between;padding:.6cqw 2.4cqw;border-radius:3px;background:#3a3c42;color:#fff}
-.jhp i{font-style:normal}.jhp .dn{color:#5ab8ff}.jhp .up{color:#ff5a5a}
-.big.tJ .bcost{background:linear-gradient(180deg,#4a4c54,#2c2e33);color:#fff}
-/* フィールド：空色。白い名前の帯、空の地に白い字 */
-.big.tF{background:linear-gradient(140deg,#fff,#c9dfea 30%,#8fb6c9 60%,#c9dfea 85%,#fff)}
-.big.tF .bin{background:#dfecf2}
-.big.tF .bn{color:#111;text-shadow:none;font-size:5.6cqw;font-weight:700}
-.big.tF .bfx{font-family:var(--serif);font-weight:700;font-size:max(11px,4.8cqw);color:#fff;text-shadow:0 1px 2px rgba(0,40,80,.6);background:linear-gradient(180deg,#2d6a8c,#3f82a3)}
-.big.tF .bcost{background:radial-gradient(90% 90% at 50% 130%,rgba(255,255,255,.9),transparent 60%),linear-gradient(180deg,#3f82a3,#93c3d6)}
-.big.tF .bcost em{color:#fff;text-shadow:0 0 6px #2d6a8c,0 1px 2px #0b4a78}
+.jfx .bfx{font-size:max(9.5px,3.7cqw);padding:2cqw 2.2cqw}
+.jfx .jk{background:#17181d;color:#f1ece1;box-shadow:inset 0 2px 0 #55575f}.jfx .jk .btag b{background:#f4f4f6;color:#111}
+.jfx .btag{flex-direction:column;align-items:flex-start;gap:.6cqw;font-size:3.1cqw}
+/* 下の2マス */
+.zbot{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw;min-height:0}
+.cell{display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;min-height:0;padding:1.2cqw 1cqw 1cqw;border-radius:3px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a) 50%,transparent)}
+.cell small{font-family:var(--cap);font-weight:800;font-size:3cqw;letter-spacing:.18em;color:var(--ah)}
+.cell b{font-family:var(--cap);font-weight:800;font-size:8.4cqw;line-height:1;color:#fff}
+.cell.jp b{font-family:var(--serif);font-size:5.4cqw}
 .peek .big{width:min(100%,250px)}
 /* 一覧用の横長表示 */
 .rc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start}
@@ -380,3 +340,7 @@ html.short .home header p{display:none}
 .gt{font-size:17px;font-weight:900;color:var(--gold)}
 .scroll.gal{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 14px;padding:12px 6px 30px}
 .scroll.gal .big{width:100%;max-width:264px}
+
+.cd .tyi{position:absolute!important;top:5cqw;right:5cqw;width:clamp(11px,22cqw,20px);height:clamp(11px,22cqw,20px);display:grid;place-items:center;border-radius:50%;background:rgba(8,9,14,.8);box-shadow:0 0 0 1px var(--a)}
+.cd .tyi .ico{width:64%;height:64%;color:var(--ah)}
+.cd .bd{top:auto!important;bottom:calc(100% - 5cqw - clamp(11px,22cqw,20px) - clamp(12px,20cqw,18px));right:5cqw}
