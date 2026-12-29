@@ -170,22 +170,24 @@ function bigCard(id, c) {
   const wrap = h => `<div class="big t${T}" style="--h:${hue(d)}"><div class="bin">${h}</div></div>`;
   const name = `<div class="bn"><span>${esc(d.name)}</span></div>`;
   const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
-  if (T === 'B') return wrap(`${artOf(id)}${name}<div class="bfx">${ps([d.text])}</div><div class="bcost"><span>COST:</span><b>${d.cost}</b></div>`);
-  if (T === 'F') return wrap(`${artOf(id)}${name}<div class="bfx">${ps([d.text])}<em>COST: Zero</em></div>`);
-  if (T === 'X' || T === 'L') return wrap(`<div class="bartw">${artOf(id)}<div class="olv">${T === 'X' ? 'Lv3' : 'Lv'}　${c && c.pw != null ? c.pw : d.power}</div></div>${name}<div class="bfx">${ps([d.text])}${now}</div>
-    <div class="bcost"><span>${T === 'X' ? 'EXTRA<br>COST' : 'OVER<br>COST†'}</span><i>:</i><b>${T === 'X' ? d.ex : d.over}</b></div>`);
-  if (T === 'R') return wrap(`<div class="b1${on(1)}"><span><i>ATK</i>${a1}</span><span>Lv:1</span></div>${bars('Lv:2', 'Lv:T')}${name}
-    <div class="btrue">† トゥルー召喚時発動効果 †</div><div class="bfx">${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, ''), d.text])}${now}</div>
-    <div class="bcost"><span>COST :</span><b>${d.cost}</b></div><div class="bcost"><span>T-COST :</span><b>${d.tcost}</b></div>`);
-  if (J) return wrap(`<div class="jtop"><span class="jb">【Black】</span><span class="jm${on(1)}">Judgment<small>ATK ${a1}　Lv1</small></span><span class="jw">【White】</span></div>
-    ${bars('Lv2', 'Lv3')}${name}
-    <div class="jfx"><div class="${lv === 2 ? 'on' : ''}">${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="${lv === 3 ? 'on' : ''}">${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>
-    <div class="jhp"><span>HitPoint:　${d.bmax}<i class="dn">↓</i></span><span>HitPoint:　${d.wmin}<i class="up">↑</i></span></div>
-    <div class="bcost"><span>COST :</span><b>${d.cost}</b></div>`);
-  return wrap(`<div class="b1${on(1)}"><span><i>ATK</i>${a1}</span><span>Lv:1</span></div>${bars('Lv:2', 'Lv:3')}${name}
-    ${d.evo ? `<div class="bevo"><b>進化</b><span>${esc(d.evo)}</span></div>` : ''}
-    <div class="bfx">${ps([d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text])}${now}</div>
-    <div class="bcs"><div><b>COST</b><span class="num">${T === 'T' ? '―' : d.cost}</span></div><div><b>種　族</b><span>${esc(d.race || '―')}</span></div></div>`);
+  /* どの種類も同じ4段：上（絵と帯）／名前／説明の枠／下（コストなど）。名前の位置と説明の枠の大きさは全種類で同じ */
+  const card = (top, fx, bot) => wrap(`<div class="ztop">${top}</div>${name}<div class="zfx">${fx}</div><div class="zbot">${bot}</div>`);
+  const cost = (lab, v) => `<div class="bcost"><span>${lab}</span><b>${v}</b></div>`;
+  if (T === 'B') return card(artOf(id), `<div class="bfx">${ps([d.text])}</div>`, cost('COST :', d.cost));
+  if (T === 'F') return card(artOf(id), `<div class="bfx">${ps([d.text])}</div>`, `<div class="bcost"><em>COST: Zero</em></div>`);
+  if (T === 'X' || T === 'L') return card(`<div class="bartw">${artOf(id)}<div class="olv">${T === 'X' ? 'Lv3' : 'Lv'}　${c && c.pw != null ? c.pw : d.power}</div></div>`,
+    `<div class="bfx">${ps([d.text])}${now}</div>`, `<div class="bcost"><span>${T === 'X' ? 'EXTRA<br>COST' : 'OVER<br>COST†'}</span><i>:</i><b>${T === 'X' ? d.ex : d.over}</b></div>`);
+  const top = (lab, l2, l3) => `<div class="b1${on(1)}"><span><i>ATK</i>${a1}</span><span>${lab}</span></div>${bars(l2, l3)}`;
+  if (T === 'R') return card(top('Lv:1', 'Lv:2', 'Lv:T'),
+    `<div class="btrue">† トゥルー召喚時発動効果 †</div><div class="bfx">${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, ''), d.text])}${now}</div>`,
+    cost('COST :', d.cost) + cost('T-COST :', d.tcost));
+  if (J) return card(`<div class="jtop"><span class="jb">【Black】</span><span class="jm${on(1)}">Judgment<small>ATK ${a1}　Lv1</small></span><span class="jw">【White】</span></div>${bars('Lv2', 'Lv3')}`,
+    `<div class="jfx"><div class="${lv === 2 ? 'on' : ''}">${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="${lv === 3 ? 'on' : ''}">${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>
+     <div class="jhp"><span>HitPoint:　${d.bmax}<i class="dn">↓</i></span><span>HitPoint:　${d.wmin}<i class="up">↑</i></span></div>`,
+    cost('COST :', d.cost));
+  return card(top('Lv:1', 'Lv:2', 'Lv:3'),
+    `${d.evo ? `<div class="bevo"><b>進化</b><span>${esc(d.evo)}</span></div>` : ''}<div class="bfx">${ps([d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text])}${now}</div>`,
+    `<div class="bcs"><div><b>COST</b><span class="num">${T === 'T' ? '―' : d.cost}</span></div><div><b>種　族</b><span>${esc(d.race || '―')}</span></div></div>`);
 }
 /* デッキ作りの一覧用の、横長の小さい表示 */
 function rowCard(id) {
