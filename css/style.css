@@ -216,38 +216,40 @@ html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{f
 .opt small b{display:block;font-size:10px;color:var(--dim);font-weight:400}
 .loglist{overflow:auto;max-height:calc(var(--vh) * 50);font-size:12px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.3)}
 
-/* 大きいカード */
+/* 大きいカード。配置は枠の下書きのまま：上＝Lv1のATK、左＝Lv2、右＝Lv3、絵、名前、進化、効果、COSTと種族。
+   色帯は Lv1 赤／Lv2 黄／Lv3 水色（--lc）。いまのレベルの帯だけ明るく塗る。 */
 .big{position:relative;width:min(100%,264px);margin-inline:auto;aspect-ratio:var(--card);padding:3px;border-radius:13px;color:#f3eee2;container-type:inline-size;
   background:linear-gradient(140deg,var(--f3),var(--f1) 18%,var(--f2) 50%,var(--f1) 82%,var(--f3));box-shadow:0 8px 22px rgba(0,0,0,.75)}
-.bin{position:relative;height:100%;display:flex;flex-direction:column;gap:2.2cqw;padding:4.5cqw 4.5cqw 4cqw;border-radius:10px;overflow:hidden;
-  background:radial-gradient(120% 60% at 50% 0,hsl(var(--h) 45% 16%),transparent 70%),linear-gradient(180deg,#13141c,#0a0b10)}
-.bin::before{content:"";position:absolute;inset:2cqw;border:1px solid color-mix(in srgb,var(--f1) 45%,transparent);border-radius:7px;pointer-events:none}
-.bin::after{content:"";position:absolute;left:50%;bottom:calc(2cqw - 3px);width:6px;height:6px;translate:-50% 0;rotate:45deg;background:var(--f1);pointer-events:none}
-.big .art{flex:none;height:43%;margin:0 3cqw;border-radius:50% 50% 6px 6px / 36% 36% 6px 6px;box-shadow:0 0 0 1.5px var(--f1),0 0 0 5px rgba(0,0,0,.55),0 0 24px hsl(var(--h) 80% 50% / .35)}
-.gem{position:absolute;top:3.5cqw;left:3.5cqw;z-index:1;width:17cqw;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;line-height:1;color:#fff8e2;
-  background:radial-gradient(circle at 35% 28%,#42465e,#0c0d14 72%);box-shadow:0 0 0 1.5px var(--f1),0 0 0 4px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.7)}
-.gem b{font-family:var(--cap);font-weight:800;font-size:8.5cqw}.gem small{font-family:var(--cap);font-size:2.6cqw;letter-spacing:.08em;color:var(--f1);margin-top:.4cqw}
-.gem.g2{left:auto;right:3.5cqw}
-.big .bn{display:flex;align-items:center;gap:3cqw;font-family:var(--serif);font-weight:800;font-size:7cqw;line-height:1.2;letter-spacing:.06em;white-space:nowrap}
+.bin{height:100%;display:grid;grid-template-rows:auto minmax(0,1.25fr) auto auto minmax(0,1fr) auto;gap:1.8cqw;padding:3cqw;border-radius:10px;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 0,hsl(var(--h) 45% 15%),transparent 70%),linear-gradient(180deg,#13141c,#0a0b10)}
+.big .b1,.big .b2,.big .b3{--lc:#ff8080;display:flex;justify-content:space-between;align-items:center;font-family:var(--cap);font-weight:800;font-size:5cqw;line-height:1;white-space:nowrap;color:var(--lc);
+  border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);background:color-mix(in srgb,var(--lc) 9%,#0c0d14);border-radius:4px}
+.big .b1{padding:1.4cqw 3cqw}
+.big .b1 i,.big .b2 i,.big .b3 i{font-style:normal;font-size:3.2cqw;letter-spacing:.1em;margin-right:1.4cqw;opacity:.85}
+.bmid{display:grid;grid-template-columns:8.6cqw minmax(0,1fr) 8.6cqw;grid-template-rows:minmax(0,1fr);gap:1.8cqw;min-height:0}
+.big .b2,.big .b3{writing-mode:vertical-rl;padding:3cqw 0;font-size:4.4cqw}
+.big .b2 i,.big .b3 i{margin:0 0 1.4cqw}
+.big .b2{--lc:#ffec6e;transform:rotate(180deg)} .big .b3{--lc:#8ff3ff}
+.big .on{color:#0c0d14;background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 70%,#fff),var(--lc));border-color:#fff;box-shadow:0 0 14px color-mix(in srgb,var(--lc) 70%,transparent)}
+.big.isJ .b2{--lc:#b9bbc6;background:#000;color:#fff} .big.isJ .b3{--lc:#fff;background:#f2f3f7;color:#0c0d14}
+.big.isJ .b2.on,.big.isJ .b3.on{box-shadow:0 0 14px #fff;border-color:var(--gold)}
+.big .art{border-radius:5px;box-shadow:0 0 0 1.5px var(--f1),0 0 0 4px rgba(0,0,0,.5)}
+.big .bn{display:flex;align-items:center;gap:3cqw;font-family:var(--serif);font-weight:800;font-size:6.6cqw;line-height:1.25;letter-spacing:.06em;white-space:nowrap}
 .big .bn::before,.big .bn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--f1))}
 .big .bn::after{background:linear-gradient(270deg,transparent,var(--f1))}
-.big .bn span{overflow:hidden;text-overflow:ellipsis;max-width:82%}
-.bsub{text-align:center;font-family:var(--serif);font-size:3.6cqw;letter-spacing:.22em;color:var(--f1);margin-top:-1cqw}
-.batk{display:flex;gap:1.6cqw;justify-content:center}
-.batk span{flex:1;max-width:34%;display:grid;justify-items:center;gap:.4cqw;padding:1.2cqw 0 1.4cqw;border-radius:5px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);opacity:.62}
-.batk span.wide{max-width:60%}
-.batk i{font-style:normal;font-family:var(--cap);font-size:3cqw;letter-spacing:.08em;display:flex;align-items:center;gap:1cqw;white-space:nowrap}
-.batk i::before{content:"";width:1.8cqw;height:1.8cqw;rotate:45deg;background:var(--lc)}
-.batk b{font-family:var(--cap);font-weight:800;font-size:5.6cqw;line-height:1}
-.batk .l1{--lc:#ff8080}.batk .l2{--lc:#ffec6e}.batk .l3{--lc:#8ff3ff}
-.batk .on{opacity:1;border-color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--lc) 55%,transparent)}
-.big:not(:has(.batk .on)) .batk span{opacity:1}
-.bevo{font-size:3.7cqw;line-height:1.4;text-align:center;color:#e9e2d0}
-.bevo i{font-style:normal;font-family:var(--serif);font-weight:800;color:#0c0d14;background:var(--f1);border-radius:99px;padding:.2cqw 2.4cqw;margin-right:1.8cqw;font-size:3.3cqw;letter-spacing:.15em}
-.bfx{flex:1;min-height:0;overflow:auto;padding:2.6cqw 3cqw;border-radius:6px;font-size:max(10px,4.1cqw);line-height:1.5;background:rgba(255,255,255,.055);border-top:1px solid color-mix(in srgb,var(--f1) 60%,transparent)}
+.big .bn span{overflow:hidden;text-overflow:ellipsis;max-width:84%}
+.bevo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2.4cqw;align-items:center;min-height:7cqw;font-size:3.6cqw;line-height:1.35;color:#e9e2d0;border-radius:4px;background:rgba(255,255,255,.055);padding-right:2cqw}
+.bevo b{margin-left:9cqw;font-family:var(--serif);font-weight:800;font-size:3.6cqw;letter-spacing:.2em;color:#0c0d14;background:linear-gradient(180deg,var(--f3),var(--f1));padding:1.1cqw 3cqw;border-radius:3px}
+.bfx{min-height:0;overflow:auto;padding:2.4cqw 3cqw;border-radius:5px;font-size:max(10px,4.1cqw);line-height:1.5;background:rgba(255,255,255,.055);border-top:1px solid color-mix(in srgb,var(--f1) 60%,transparent)}
 .bfx p+p{margin-top:1.4cqw;padding-top:1.4cqw;border-top:1px solid rgba(255,255,255,.1)}
 .bfx .now{color:var(--go);font-weight:800}
-.big.tJ .bin{background:linear-gradient(90deg,#040405,#101117 46%,#30323f 54%,#4a4d5e)}
+.bcs{display:grid;grid-template-columns:1fr 1fr;gap:1.8cqw}
+.bcs div{display:grid;gap:1cqw;text-align:center}
+.bcs b{font-family:var(--cap);font-weight:800;font-size:3.4cqw;letter-spacing:.2em;color:var(--f1)}
+.bcs span{font-family:var(--serif);font-weight:800;font-size:5.2cqw;line-height:1.5;border-radius:4px;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--f1) 40%,transparent)}
+.bcs .num{font-family:var(--cap)}
+.big.tB .bmid,.big.tF .bmid{grid-template-columns:0 minmax(0,1fr) 0;gap:0}
+.big.tB .b1,.big.tF .b1{--lc:var(--f1);font-family:var(--serif);font-size:4cqw;letter-spacing:.2em}
 .peek .big{width:min(100%,250px)}
 /* 一覧用の横長表示 */
 .rc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start}
