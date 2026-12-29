@@ -6,7 +6,8 @@
      h.mine() h.theirs() h.all()  フィールドのモンスター
      h.destroy(i) h.bounce(i) h.seal(i) h.toHand(i) h.pump(i,n) h.flag(i,k) h.lvUp(i)
      h.draw(n) h.dmg(n) h.heal(n) h.token(n) h.negate()
-   onSummon 召喚成功時 / onDead エンドゾーンへ送られた時 / onAttack 攻撃時 / onWin 戦闘で勝った時
+     h.lvDown(i) h.shield(n) h.discardRandom() h.hitThisTurn()
+   onSummon 召喚成功時(x.from=どこから) / onOppReset 相手のリセットフェイズ / onBattle 戦闘した時 / onDead エンドゾーンへ送られた時 / onAttack 攻撃時 / onWin 戦闘で勝った時
    onReset 自分のリセットフェイズ / act 起動効果(1ターンに1度) / play ブレイクカードの効果
    tgt を書くと対象を1つ選ぶ効果になる。ai はCPUが使い方を決めるためのヒント。 */
 const isMon = d => d.type === 'M' || d.type === 'J' || d.type === 'T';
@@ -25,14 +26,22 @@ export const CARDS = {
   b104: { name: '足払い', type: 'B', cost: 1, text: '相手ターンに使える。相手モンスター1体は、このターン攻撃できない。', ai: 'stall',
     play: { when: h => h.S.turn !== h.p, tgt: h => h.theirs(), run: (h, t) => h.flag(t, 'noAtk') } },
 
+  b105: { name: '見切り', type: 'B', cost: 1, text: 'このターン、自分へのHitPointダメージを1防ぐ。', ai: 'shield',
+    play: { run: h => h.shield(1) } },
+
   // コスト2：ゾンビ
-  c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, text: 'エンドゾーンからも召喚できる。' },
+  c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, evo: 'エンドゾーンから召喚するとLv2になる', text: 'エンドゾーンからも召喚できる。',
+    onSummon: { run: (h, t, x) => { if (x.from === 'end') h.lvUp(h.me); } },
+    lv2: { power: 2000, force: true, text: 'Lv2：戦闘で強制勝利する。' } },
   c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 1500, text: '戦闘で負けた時、手札に戻る。',
     onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
   b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト5以下のモンスター1体を手札に加える。', ai: 'dev',
     play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 5), run: (h, t) => h.toHand(t) } },
   c204: { name: '腐肉あさり', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきATK+1000。',
     pw: h => 1000 * Math.floor(h.zone('end').filter(i => isMon(h.def(i))).length / 2) },
+
+  c205: { name: 'いけにえの使い', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '起動(1ターンに1度)：このカードをエンドゾーンへ送り、カードを2枚引く。',
+    act: { run: h => { h.destroy(h.me); h.draw(2); } } },
 
   // コスト3：特攻・ブレイク強め
   c301: { name: '特攻兵', race: '戦士', type: 'M', cost: 3, power: 3000, aiAtk: 3000, text: '攻撃する時ATK+3000。その戦闘のあとエンドゾーンへ送られる。',
@@ -46,6 +55,11 @@ export const CARDS = {
       run: h => h.negate() } },
   b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
     play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 3000) } },
+
+  b306: { name: '追い討ち', type: 'B', cost: 3, text: 'モンスターの攻撃で相手のHitPointにダメージを与えたターンにだけ使える。相手に1ダメージ。', ai: 'finish',
+    play: { when: h => h.hitThisTurn(), run: h => h.dmg(1) } },
+  b307: { name: '手札くずし', type: 'B', cost: 3, text: '相手の手札をランダムに1枚エンドゾーンへ送る。', ai: 'dev',
+    play: { when: h => h.zone('hand', h.o).length > 0, run: h => h.discardRandom() } },
 
   // コスト4：バウンス
   c401: { name: '風の精', race: '精霊', type: 'M', cost: 4, power: 3500, text: '召喚成功時、相手のコスト6以下のモンスター1体を手札に戻す。(エクス・リミットは戻せない)',
@@ -61,15 +75,16 @@ export const CARDS = {
     onSummon: { run: h => h.draw(1) } },
   b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHitPointを2回復し、カードを1枚引く。', ai: 'heal',
     play: { run: h => { h.heal(2); h.draw(1); } } },
-  j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 5000, bmax: 4, wmin: 7,
-    text: 'ジャッジメント。自分HitPointが4以下ならブラック、7以上ならホワイト、5〜6なら効果なし。',
-    black: { power: 8000, text: 'ブラック：ATK8000。' },
-    white: { text: 'ホワイト：ホワイトになった時、HitPointを1回復。', onJudge: { run: h => h.heal(1) } } },
+  j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 1000, bmax: 4, wmin: 7,
+    text: 'ジャッジメント。Lv1の間は効果なし。',
+    black: { power: 9000, text: 'ブラック(HitPoint4以下)：ATK9000。' },
+    white: { power: 5000, text: 'ホワイト(HitPoint7以上)：ATK5000。ホワイトになった時、HitPointを1回復。', onJudge: { run: h => h.heal(1) } } },
 
   // コスト6：Lv2が強い
-  c601: { name: '竜の卵', race: '竜', type: 'M', cost: 6, power: 3000, evo: '自分のリセットフェイズにLv2になる', text: '進化するまでは弱い。',
-    onReset: { run: h => h.lvUp(h.me) },
-    lv2: { power: 9000, dbl: true, text: 'Lv2：ATK9000。直接攻撃のダメージが2になる。' } },
+  c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 4000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
+    onOppReset: { run: h => h.lvUp(h.me) },
+    act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } },
+    lv2: { power: 9000, text: 'Lv2：ATK9000。' }, lv3: { power: 1000, text: 'Lv3：ATK1000。' } },
   c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 5000, evo: '戦闘で勝つとLv2になる', text: '勝って強くなる。',
     onWin: { run: h => h.lvUp(h.me) },
     lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
@@ -89,6 +104,9 @@ export const CARDS = {
     onSummon: { run: h => h.token(2) } },
   c802: { name: '巨神兵', race: '巨人', type: 'M', cost: 8, power: 9500, text: '自分のほかのモンスターが2体以上いないと攻撃できない。',
     canAtk: h => h.mine().length >= 3 },
+
+  c803: { name: '吸血の女王', race: '吸血鬼', type: 'M', cost: 8, power: 6000, text: 'このカードが戦闘した時、相手のHitPointを1減らし、自分のHitPointを2回復する。',
+    onBattle: { run: h => { h.dmg(1); h.heal(2); } } },
 
   // コスト9：単体でかなり強力
   c901: { name: '覇王竜', race: '竜', type: 'M', cost: 9, power: 10000, immune: true, text: 'このカード以外の効果を受けない。' },
@@ -116,8 +134,8 @@ export const CARDS = {
 
 const rep = o => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id));
 export const SAMPLE_DECKS = [
-  { name: '群れとゾンビ', note: '軽いモンスターを並べて押す', cards: rep({ c101: 3, c102: 3, b103: 3, b104: 2, c201: 3, c202: 3, c204: 3, b203: 2, c301: 3, c302: 3, b303: 3, b305: 3, c401: 2, c501: 3, x03: 1 }) },
-  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 2, j504: 2, c601: 3, c602: 2, b603: 2, c701: 3, b702: 2, b703: 1, c801: 2, c802: 1, c901: 1, c902: 1, c1001: 1, b1002: 1, b304: 2, x01: 1, x02: 1, l01: 1, l02: 1 }) },
+  { name: '群れとゾンビ', note: '軽いモンスターを並べて押す', cards: rep({ c101: 3, c102: 3, b103: 3, b104: 2, b105: 2, c201: 3, c202: 3, c204: 3, c205: 2, b203: 2, c301: 3, c302: 3, b303: 3, b305: 3, b306: 2, c401: 2, c501: 3, x03: 1 }) },
+  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 2, j504: 2, c601: 3, c602: 2, b603: 2, c701: 3, b702: 2, b703: 1, c801: 2, c802: 1, c803: 1, b307: 2, c901: 1, c902: 1, c1001: 1, b1002: 1, b304: 2, x01: 1, x02: 1, l01: 1, l02: 1 }) },
 ];
 /* カードの枠の画像（種類ごと）。例： M: 'images/frames/monster.png'　書いていない種類はCSSの枠のまま */
 export const FRAMES = {};

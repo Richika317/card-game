@@ -19,6 +19,7 @@ export function aiMove(S, p) {
     }
     case 'block': {
       const B = S.battle, pa = pw(B.a), fa = kw(S, B.a, 'force'), opts = pr.opts;
+      const sh = L.find(x => x.a === 'play' && d(x.iid).ai === 'shield'); if (sh && B.t === 'P' && P.hp <= 4 && !opts.some(i => !fa && pw(i) > pa)) return { a: 'play', iid: sh.iid };
       const rm = L.find(x => x.a === 'play' && d(x.iid).ai === 'removal' && x.tgts && x.tgts.includes(B.a));
       if (rm && pa >= 5000) return { a: 'play', iid: rm.iid, tgt: B.a };
       const kill = opts.filter(i => !fa && (pw(i) > pa || kw(S, i, 'force')));
@@ -41,6 +42,8 @@ export function aiMove(S, p) {
     }
     case 'main': {
       const plays = L.filter(x => x.a === 'play'), sums = L.filter(x => x.a === 'summon');
+      const fin = plays.find(x => d(x.iid).ai === 'finish'); if (fin) return { a: 'play', iid: fin.iid };
+      const ar = L.find(x => x.a === 'eff' && d(x.iid).ai === 'actRemoval'); if (ar) { const t = best(ar.tgts, pw); if (pw(t) >= 3000) return { a: 'eff', iid: ar.iid, tgt: t }; }
       if (S.phase !== 'attack') {
         for (const x of plays.filter(x => d(x.iid).ai === 'removal')) {
           if (!x.tgts) { if (O.field.length >= 2) return { a: 'play', iid: x.iid }; continue; }

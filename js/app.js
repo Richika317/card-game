@@ -162,8 +162,8 @@ function bigCard(id, c) {
   const cost = d.type === 'X' ? 'E' + d.ex : d.type === 'L' ? 'L' + d.over : d.type === 'T' ? '―' : d.cost;
   const fx = [d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text, d.black && d.black.text, d.white && d.white.text].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('');
   return `<div class="big t${d.type}${J ? ' isJ' : ''}" style="--h:${hue(d)}">
-  <div class="b1${on(1)}"><span>${mon ? 'ATK:' + a1 : TYPE_NAME[d.type]}</span><span>${mon ? 'Lv:1' : ''}</span></div>
-  <div class="bmid"><div class="b2${on(2)}">${mon ? `<span>${J ? '黒' : 'Lv:2'}</span><span>ATK:${sub(2)}</span>` : ''}</div>${artOf(id)}<div class="b3${on(3)}">${mon ? `<span>ATK:${sub(3)}</span><span>${J ? '白' : 'Lv:3'}</span>` : ''}</div></div>
+  <div class="b1${on(1)}"><span>${mon ? 'ATK:' + a1 : TYPE_NAME[d.type]}</span><span>${d.type === 'X' ? 'Lv:3' : d.type === 'L' ? 'リミット' : mon ? 'Lv:1' : ''}</span></div>
+  <div class="bmid"><div class="b2${on(2)}">${mon ? `<span>${J ? '黒 HP' + d.bmax + '↓' : 'Lv:2'}</span><span>ATK:${sub(2)}</span>` : ''}</div>${artOf(id)}<div class="b3${on(3)}">${mon ? `<span>ATK:${sub(3)}</span><span>${J ? '白 HP' + d.wmin + '↑' : 'Lv:3'}</span>` : ''}</div></div>
   <div class="bn">${esc(d.name)}</div>
   <div class="bevo"><b>進化</b><span>${esc(d.evo || '―')}</span></div>
   <div class="bfx">${fx}${c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : ''}</div>

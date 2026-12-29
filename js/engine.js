@@ -43,7 +43,9 @@ function move(S, i, z) {
 function qTrig(S, i, key, x) { const c = S.C[i]; if (c.z === 'gone') return; const e = key === 'onJudge' ? (mode(S, i) || {}).onJudge : D(c.id)[key]; if (e) S.trig.push({ p: c.o, iid: i, key, x: x || {}, z: c.z }); }
 function destroy(S, i, x) { if (S.C[i].z !== 'field') return; log(S, nm(S, i) + 'はエンドゾーンへ'); move(S, i, 'end'); qTrig(S, i, 'onDead', x); }
 function draw(S, p, n) { const P = S.P[p]; for (let k = 0; k < n && P.deck.length; k++) move(S, P.deck[P.deck.length - 1], 'hand'); }
-function dmg(S, p, n) { S.P[p].hp -= n; log(S, pn(S, p) + 'に' + n + 'ダメージ（HitPoint ' + Math.max(0, S.P[p].hp) + '）'); }
+function dmg(S, p, n) {
+  const sh = Math.min(n, S.P[p].shield || 0); if (sh) { S.P[p].shield -= sh; n -= sh; log(S, pn(S, p) + 'はダメージを' + sh + '防いだ'); if (!n) return; }
+  S.P[p].hp -= n; log(S, pn(S, p) + 'に' + n + 'ダメージ（HitPoint ' + Math.max(0, S.P[p].hp) + '）'); }
 function token(S, p, n) { for (let k = 0; k < n && S.P[p].field.length < RULES.fieldMax; k++) { const i = newCard(S, 'tok', p, 'field'); Object.assign(S.C[i], { tok: true, ok: true, sum: S.turnNo }); S.P[p].field.push(i); } }
 function judge(S, i) {
   const c = S.C[i], d = D(c.id); if (d.type !== 'J' || c.jl) return;
@@ -67,6 +69,10 @@ function H(S, p, me) {
     toHand: i => { log(S, nm(S, i) + 'を手札に加えた'); move(S, i, 'hand'); },
     pump: (i, n) => { if (on(i)) S.C[i].tp += n; },
     flag: (i, k) => { if (on(i)) S.C[i].tk[k] = 1; },
+    lvDown: i => { const c = S.C[i]; if (on(i) && c.lv > 1) { c.lv--; log(S, nm(S, i) + 'はLv' + c.lv + 'に下がった'); } },
+    shield: n => { S.P[p].shield = (S.P[p].shield || 0) + n; },
+    discardRandom: (q = o) => { const hd = S.P[q].hand; if (hd.length) { const i = hd[Math.floor(rnd(S) * hd.length)]; log(S, pn(S, q) + 'の手札' + nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } },
+    hitThisTurn: () => S.hitT && S.hitT[p] === S.turnNo,
     lvUp: i => { const c = S.C[i], d = D(c.id); if (on(i) && d['lv' + (c.lv + 1)]) { c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった'); } },
     draw: (n, q = p) => draw(S, q, n), dmg: (n, q = o) => dmg(S, q, n),
     heal: n => { S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHitPointは' + S.P[p].hp); },
@@ -204,8 +210,8 @@ export function act(S, p, A) {
       if (m.need) { for (const i of A.mats) { log(S, nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } }
       else if (m.over) { for (const i of A.mats) { log(S, nm(S, i) + 'を封印した'); move(S, i, 'seal'); } }
       else P.cost -= d.cost;
-      move(S, A.iid, 'limbo'); log(S, pn(S, p) + 'は' + nm(S, A.iid) + 'を召喚した');
-      push({ k: 'summon', p, iid: A.iid }); again(); S.flow.push({ t: 'chain', p: o }); break;
+      const from = S.C[A.iid].z; move(S, A.iid, 'limbo'); log(S, pn(S, p) + 'は' + nm(S, A.iid) + 'を召喚した');
+      push({ k: 'summon', p, iid: A.iid, from }); again(); S.flow.push({ t: 'chain', p: o }); break;
     }
     case 'attack': {
       const c = S.C[A.iid]; if (c.atkT !== S.turnNo) { c.atkT = S.turnNo; c.atkN = 0; } c.atkN++;
@@ -242,6 +248,7 @@ const STEP = {
     log(S, '── ターン' + S.turnNo + '：' + pn(S, p) + ' ──');
     for (const q of [0, 1]) if (q === p || RULES.resetBothCosts) S.P[q].cost = RULES.cost;
     for (const i of S.P[p].field) { S.C[i].jl = false; judge(S, i); qTrig(S, i, 'onReset'); }
+    for (const i of S.P[1 - p].field) qTrig(S, i, 'onOppReset');
     S.flow.push({ t: 'draw' }, { t: 'trig' });
   },
   draw(S) {
@@ -260,7 +267,7 @@ const STEP = {
       if (it.neg || c.z !== 'limbo') return;
       if (S.P[it.p].field.length >= RULES.fieldMax) { log(S, 'モンスターゾーンがいっぱいで' + nm(S, it.iid) + 'はエンドゾーンへ'); move(S, it.iid, 'end'); return; }
       move(S, it.iid, 'field'); c.ok = true; c.sum = S.turnNo; log(S, nm(S, it.iid) + 'の召喚に成功');
-      judge(S, it.iid); qTrig(S, it.iid, 'onSummon'); return;
+      judge(S, it.iid); qTrig(S, it.iid, 'onSummon', { from: it.from }); return;
     }
     const fizz = it.tgt != null && S.C[it.tgt].z !== it.tz;
     if (it.k === 'break') {
@@ -296,7 +303,7 @@ const STEP = {
     const on = i => i != null && i !== 'P' && S.C[i].z === 'field';
     const d = on(B.b) ? B.b : B.t === 'P' ? null : on(B.t) ? B.t : -1;
     if (d === -1) { log(S, '攻撃先がいなくなった'); }
-    else if (d === null) { dmg(S, 1 - B.p, kw(S, a, 'dbl') ? 2 : 1); }
+    else if (d === null) { const h0 = S.P[1 - B.p].hp; dmg(S, 1 - B.p, kw(S, a, 'dbl') ? 2 : 1); if (S.P[1 - B.p].hp < h0) (S.hitT = S.hitT || {})[B.p] = S.turnNo; }
     else {
       const pa = power(S, a), pd = power(S, d), fa = kw(S, a, 'force'), fd = kw(S, d, 'force');
       const aDies = fd || (!fa && pd >= pa), dDies = fa || (!fd && pa >= pd);
@@ -304,12 +311,13 @@ const STEP = {
       if (dDies) destroy(S, d, { battle: true, foe: a });
       if (aDies) destroy(S, a, { battle: true, foe: d });
       if (dDies && !aDies) qTrig(S, a, 'onWin'); if (aDies && !dDies) qTrig(S, d, 'onWin');
+      qTrig(S, a, 'onBattle'); qTrig(S, d, 'onBattle');
     }
     if (S.C[a].z === 'field' && S.C[a].tk.dieAfter) destroy(S, a, {});
   },
   endphase(S) { const p = S.turn; S.phase = 'end'; S.flow.push({ t: 'cleanup' }, { t: 'enddisc', p: 1 - p }, { t: 'enddisc', p }, { t: 'prio', p: 1 - p }); },
   enddisc(S, st) { const o = discOpts(S, st.p); if (o.breaks.length || o.ex.length) S.prompt = { p: st.p, kind: 'enddisc' }; },
-  cleanup(S) { for (const q of [0, 1]) for (const i of S.P[q].field) { S.C[i].tp = 0; S.C[i].tk = {}; } S.turn = 1 - S.turn; S.flow.push({ t: 'reset' }); },
+  cleanup(S) { S.P[0].shield = S.P[1].shield = 0; for (const q of [0, 1]) for (const i of S.P[q].field) { S.C[i].tp = 0; S.C[i].tk = {}; } S.turn = 1 - S.turn; S.flow.push({ t: 'reset' }); },
 };
 function checkWin(S) {
   if (S.winner != null) return;
