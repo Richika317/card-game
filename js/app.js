@@ -170,7 +170,7 @@ function bigCard(id, c) {
   const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
   const head = (lab, k = 1, o = on(1)) => `<div class="hd l${k}${o}"><span><i>ATK</i>${c && c.pw != null && (T === 'X' || T === 'L') ? c.pw : a1}</span><span>${lab}</span></div>`;
   const tag = (t, txt) => `<div class="btag"><b>${t}</b>${txt ? `<span>${esc(txt)}</span>` : ''}</div>`;
-  const cell = (lab, v, cls = '') => `<div class="cell ${cls}"><small>${lab}</small><b>${v}</b></div>`;
+  const cell = (lab, v, cls = '') => `<div class="cell ${cls}${lab.length > 6 ? ' lg' : ''}"><small>${lab}</small><b>${v}</b></div>`;
   let top, fx, bot;
   if (T === 'B' || T === 'F') {
     top = `<div class="hd ty"><span>${TYPE_EN[T]}</span><span>${TYPE_NAME[T]}カード</span></div>${artOf(id)}`;
@@ -400,9 +400,31 @@ $app.addEventListener('click', ev => {
 });
 /* 説明の枠はスクロールさせない。入りきらない時は、入るまで字を小さくする */
 function fitText(root) {
-  for (const el of root.querySelectorAll('.big .bfx')) {
-    el.style.fontSize = ''; let px = parseFloat(getComputedStyle(el).fontSize), n = 0;
-    while (el.scrollHeight > el.clientHeight + 1 && px > 6 && n++ < 30) { px -= .5; el.style.fontSize = px + 'px'; }
+  for (const big of root.querySelectorAll('.big')) {
+    const w = big.clientWidth; if (!w) continue;
+    /* 説明：枠に入るいちばん大きい字にする */
+    for (const el of big.querySelectorAll('.bfx')) {
+      let px = w * (el.parentNode.classList.contains('jfx') ? .062 : .082), n = 0; el.style.fontSize = px + 'px';
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && px > 6 && n++ < 60) { px -= .5; el.style.fontSize = px + 'px'; }
+    }
+    const jf = [...big.querySelectorAll('.jfx .bfx')];   // ブラックとホワイトは同じ字の大きさにそろえる
+    if (jf.length) { const m = Math.min(...jf.map(e => parseFloat(e.style.fontSize))); jf.forEach(e => e.style.fontSize = m + 'px'); }
+    /* 名前：長い時は左に寄せ、それでも入らなければ字を小さくする */
+    const bn = big.querySelector('.bn'), sp = bn && bn.querySelector('span'), em = bn && bn.querySelector('em');
+    if (sp) {
+      bn.classList.remove('lft'); sp.style.fontSize = ''; sp.style.paddingRight = '';
+      const r = document.createRange(); r.selectNodeContents(sp);
+      const side = em ? em.offsetWidth + w * .035 : 0;
+      if (r.getBoundingClientRect().width > sp.clientWidth - 2 * side) {
+        bn.classList.add('lft'); sp.style.paddingRight = side + 'px';
+        let px = parseFloat(getComputedStyle(sp).fontSize), n = 0;
+        while (sp.scrollWidth > sp.clientWidth + 1 && px > 7 && n++ < 40) { px -= .5; sp.style.fontSize = px + 'px'; }
+      }
+    }
+    /* コストのマス：はみ出す時だけ縮める */
+    for (const c of big.querySelectorAll('.cell')) {
+      c.style.zoom = ''; if (c.scrollWidth > c.clientWidth + 1) c.style.zoom = c.clientWidth / (c.scrollWidth + w * .05);
+    }
   }
 }
 addEventListener('resize', () => fitText(document));
