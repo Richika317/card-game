@@ -165,7 +165,7 @@ function bigCard(id, c) {
   const cur = n => lv === n && c.pw != null;
   const a1 = mon ? (cur(1) ? c.pw : d.power) : null;
   const sub = n => { const m = J ? (n === 2 ? d.black : d.white) : n === 3 && d.lvT ? d.lvT : d['lv' + n]; if (!m) return '―'; return cur(n) ? c.pw : (m.power != null ? m.power : d.power); };
-  const trim = t => (t || '').replace(/^(Lv[:：]?[0-9T]+|ブラック|ホワイト)?(（[^）]*）|\([^)]*\))?[:：]?\s*ATK\d+。?/, (m, l) => l && !/^(ブラック|ホワイト)/.test(l) ? l + '：' : '').replace(/^(Lv[:：]?[0-9T]+)：$/, '');   // 帯に出ているATKは説明に書かない
+  const trim = t => (t || '').replace(/^(Lv[:：]?[0-9T]+|ブラック|ホワイト)?(（[^）]*）|\([^)]*\))?[:：]?\s*ATK\d+(。|$)/, (m, l) => l && !/^(ブラック|ホワイト)/.test(l) ? l + '：' : '').replace(/^(Lv[:：]?[0-9T]+)：$/, '');   // 帯に出ているATKは説明に書かない
   const ps = a => a.map(trim).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join(''), now = c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : '';
   const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
   const head = (lab, k = 1, o = on(1)) => `<div class="hd l${k}${o}"><span><i>ATK</i>${c && c.pw != null && (T === 'X' || T === 'L') ? c.pw : a1}</span><span>${lab}</span></div>`;
@@ -175,7 +175,7 @@ function bigCard(id, c) {
   if (T === 'B' || T === 'F') {
     top = `<div class="hd ty"><span>${TYPE_EN[T]}</span><span>${TYPE_NAME[T]}カード</span></div>${artOf(id)}`;
     fx = `<div class="bfx">${ps([d.text])}</div>`;
-    bot = cell('COST', T === 'F' ? 'ZERO' : d.cost);
+    bot = T === 'F' ? `<div class="cell zero"><b>COST:Zero</b></div>` : cell('COST', d.cost);
   } else if (T === 'X' || T === 'L') {
     top = head(T === 'X' ? 'Lv:3' : 'LIMIT', 3, ' on') + artOf(id);
     fx = `<div class="bfx">${ps([d.text])}${now}</div>`;

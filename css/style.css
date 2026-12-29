@@ -345,3 +345,21 @@ html.short .home header p{display:none}
 .scroll.gal{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 14px;padding:12px 6px 30px}
 .scroll.gal .big{width:100%;max-width:264px}
 
+
+/* ---- フィールド：当時のカードの青。うすい水色の地、説明は深い青に白い字、COST:Zero ---- */
+.tF{--a:#acdbfa;--a2:#1b6f97;--ah:#eefaff}
+.big.tF{background:#acdbfa}
+.big.tF .bin{background:#d9f5fe}
+.big.tF .hd.ty{--l1:#d9f5fe;--lc:#d9f5fe;--l2:#d9f5fe;--tc:#15587a;box-shadow:none;text-shadow:none}
+.big.tF .art{box-shadow:0 0 0 1px #acdbfa}
+.big.tF .bn{background:#fff;color:#12435c;box-shadow:inset 0 0 0 1px #acdbfa}.big.tF .bn span{text-shadow:none}.big.tF .bn em{color:#3b89ad}
+.big.tF .bfx{background:linear-gradient(180deg,#2f97bd,#12648c);color:#fff;box-shadow:none}
+.big.tF .cell{background:linear-gradient(180deg,#12648c,#0c4f73);box-shadow:none}
+.cell.zero b{font-family:var(--cap);font-style:italic;font-size:12cqw;color:#fff;-webkit-text-stroke:.5cqw #6fc3e6;paint-order:stroke fill;letter-spacing:.02em}
+/* ---- ジャッジメント：黒い枠に白い字 ---- */
+.tJ{--a:#8d9097;--a2:#000;--ah:#fff}
+.big.tJ{background:linear-gradient(135deg,#6f737c,#17181c 30%,#000 60%,#6f737c)}
+.big.tJ .bin{background:#050506}
+.big.tJ .bn{background:#000;box-shadow:inset 0 0 0 1px #8d9097}.big.tJ .bn em{color:#c9ccd3}
+.big.tJ .art{box-shadow:0 0 0 1px #8d9097}
+.big.tJ .cell{background:#000;box-shadow:inset 0 0 0 1px #8d9097}.big.tJ .cell small{color:#fff}
