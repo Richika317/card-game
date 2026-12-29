@@ -1,12 +1,12 @@
 /* カードの定義。ぜんぶ仮のカード（名前・数値・効果はあとで本物に差し替える）。
-   type: M=モンスター B=ブレイク X=エクス L=リミット J=ジャッジメント T=トークン
+   type: M=モンスター B=ブレイク X=エクス L=リミット J=ジャッジメント R=トゥルー T=トークン
    power はLv1のATK。lv2 / lv3 を書くと、そのレベルのATKと能力になる。race は種族、evo は「進化」欄の文。
    効果の関数は h（engine.js の H）を受け取る。
      h.p 自分 / h.o 相手 / h.me このカード
      h.mine() h.theirs() h.all()  フィールドのモンスター
      h.destroy(i) h.bounce(i) h.seal(i) h.toHand(i) h.pump(i,n) h.flag(i,k) h.lvUp(i)
      h.draw(n) h.dmg(n) h.heal(n) h.token(n) h.negate()
-     h.lvDown(i) h.shield(n) h.discardRandom() h.hitThisTurn()
+     h.lvDown(i) h.shield(n) h.discardRandom() h.hitThisTurn() h.under() 下に重ねたカード h.detach() 下の1枚をエンドゾーンへ
    onSummon 召喚成功時(x.from=どこから) / onOppReset 相手のリセットフェイズ / onBattle 戦闘した時 / onDead エンドゾーンへ送られた時 / onAttack 攻撃時 / onWin 戦闘で勝った時
    onReset 自分のリセットフェイズ / act 起動効果(1ターンに1度) / play ブレイクカードの効果
    tgt を書くと対象を1つ選ぶ効果になる。ai はCPUが使い方を決めるためのヒント。 */
@@ -118,11 +118,18 @@ export const CARDS = {
   b1002: { name: '天罰', type: 'B', cost: 10, text: '相手のモンスターをすべて破壊し、相手に1ダメージ。', ai: 'removal',
     play: { run: h => { for (const i of h.theirs()) h.destroy(i); h.dmg(1); } } },
 
-  // エクスカード：手札・フィールドのモンスターを合計コスト分エンドゾーンへ送って召喚
-  x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 5, power: 7000, text: '召喚成功時、カードを1枚引く。',
+  // トゥルーカード：ふつうにコストを払って召喚もできる。自分フィールドのカードを合計コストが T-COST 以上になるよう重ね、その上に出すと「トゥルー召喚」。
+  // トゥルー召喚した時だけ lvT（Lv:T）のATKと効果になる。下に重ねたカードは、上のカードがフィールドを離れるとエンドゾーンへ。
+  r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 6, power: 4000, text: 'トゥルー召喚していない間は効果なし。', ai: 'actRemoval',
+    lv2: { power: 7000, text: 'Lv2：ATK7000。' },
+    lvT: { power: 13000, text: 'Lv:T（トゥルー召喚時）：ATK13000。起動(1ターンに1度)：下のカードを1枚エンドゾーンへ送り、相手モンスター1体を封印する。' },
+    act: { when: h => h.card(h.me).tr && h.under().length > 0, tgt: h => h.theirs(), run: (h, t) => { if (h.detach()) h.seal(t); } } },
+
+  // エクスカード：手札のモンスターを合計コスト分エンドゾーンへ送って召喚
+  x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 10, power: 7000, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
-  x02: { name: '融合竜', race: '竜', type: 'X', ex: 8, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
-  x03: { name: '群れの王', race: '小鬼', type: 'X', ex: 3, power: 4000, text: '召喚成功時、子分トークンを2体出す。',
+  x02: { name: '融合竜', race: '竜', type: 'X', ex: 14, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
+  x03: { name: '群れの王', race: '小鬼', type: 'X', ex: 5, power: 4000, text: '召喚成功時、子分トークンを2体出す。',
     onSummon: { run: h => h.token(2) } },
 
   // リミットカード：エンドゾーンのエクスカードをオーバーコストの枚数だけ封印して召喚
@@ -135,8 +142,8 @@ export const CARDS = {
 const rep = o => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id));
 export const SAMPLE_DECKS = [
   { name: '群れとゾンビ', note: '軽いモンスターを並べて押す', cards: rep({ c101: 3, c102: 3, b103: 3, b104: 2, b105: 2, c201: 3, c202: 3, c204: 3, c205: 2, b203: 2, c301: 3, c302: 3, b303: 3, b305: 3, b306: 2, c401: 2, c501: 3, x03: 1 }) },
-  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 2, j504: 2, c601: 3, c602: 2, b603: 2, c701: 3, b702: 2, b703: 1, c801: 2, c802: 1, c803: 1, b307: 2, c901: 1, c902: 1, c1001: 1, b1002: 1, b304: 2, x01: 1, x02: 1, l01: 1, l02: 1 }) },
+  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 2, j504: 2, c601: 3, c602: 2, b603: 2, c701: 3, b702: 2, b703: 1, c801: 2, c802: 1, c803: 1, b307: 2, c901: 1, c902: 1, c1001: 1, b1002: 1, b304: 2, r01: 2, x01: 1, x02: 1, l01: 1, l02: 1 }) },
 ];
 /* カードの枠の画像（種類ごと）。例： M: 'images/frames/monster.png'　書いていない種類はCSSの枠のまま */
 export const FRAMES = {};
-export const TYPE_NAME = { M: 'モンスター', B: 'ブレイク', X: 'エクス', L: 'リミット', J: 'ジャッジメント', T: 'トークン' };
+export const TYPE_NAME = { M: 'モンスター', B: 'ブレイク', X: 'エクス', L: 'リミット', J: 'ジャッジメント', R: 'トゥルー', T: 'トークン' };

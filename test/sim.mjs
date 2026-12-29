@@ -13,13 +13,14 @@ function randomMove(S, p) {
   if (m.a === 'order') A.first = m.first;
   if (m.a === 'mull') A.iids = S.P[p].hand.filter(() => R() < .3);
   if (m.a === 'disc') A.iids = R() < .5 ? [] : m.ex.length && R() < .5 ? [m.ex[0]] : m.breaks.filter(() => R() < .3);
-  if (m.a === 'summon' && m.mats) A.mats = m.over ? m.mats.slice(0, m.over) : m.mats.filter(() => R() < .7);
+  if (m.a === 'summon' && m.mats) { A.mats = m.over ? m.mats.slice(0, m.over) : m.mats.filter(() => R() < .7); if (m.tru) A.tru = true; }
   return A;
 }
 function check(S) {
   const seen = new Set();
   for (const p of [0, 1]) { const P = S.P[p]; if (P.field.length > 5) throw new Error('フィールド超過'); if (P.hp > 10) throw new Error('HP超過'); if (P.cost < 0) throw new Error('コストが負');
     for (const z of ['deck', 'hand', 'field', 'end', 'seal']) for (const i of P[z]) { if (seen.has(i)) throw new Error('カード重複 ' + i); seen.add(i); if (S.C[i].z !== z || S.C[i].o !== p) throw new Error('ゾーン不一致'); } }
+  for (const i in S.C) { const c = S.C[i]; if (c.under) for (const j of c.under) { if (seen.has(j) || S.C[j].z !== 'under') throw new Error('重ねたカードの不整合'); seen.add(j); } if (c.z === 'under' && !Object.values(S.C).some(x => (x.under || []).includes(+i) || (x.pend || []).includes(+i))) throw new Error('持ち主のいない重ねカード'); }
   JSON.parse(JSON.stringify(view(S, 0))); 
 }
 const stat = { games: 0, w: [0, 0, 0], turns: 0, moves: 0, rejected: 0, stalled: 0, used: {} };
@@ -36,6 +37,7 @@ function play(kind, g) {
   if (S.winner == null) stat.stalled++; else stat.w[S.winner]++;
   stat.games++; stat.turns += S.turnNo; stat.moves += n;
   for (const l of S.log) for (const m of l.matchAll(/《(.+?)》/g)) stat.used[m[1]] = 1;
+  stat.tru = (stat.tru || 0) + S.log.filter(l => l.includes('トゥルー召喚に成功')).length;
   return S;
 }
 let last;

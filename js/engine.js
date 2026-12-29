@@ -7,8 +7,8 @@ import { CARDS } from './cards.js';
 
 const D = id => CARDS[id];
 const ZONES = ['deck', 'hand', 'field', 'end', 'seal'];
-const isMonType = t => t === 'M' || t === 'J' || t === 'T' || t === 'X' || t === 'L';
-const isMat = d => d.type === 'M' || d.type === 'J' || d.type === 'T';
+const isMonType = t => t === 'M' || t === 'J' || t === 'T' || t === 'X' || t === 'L' || t === 'R';
+const isMat = d => d.type === 'M' || d.type === 'J' || d.type === 'T' || d.type === 'R';
 
 /* ---- 乱数（シードつき。同じシードなら同じ展開になる） ---- */
 function rnd(S) { let t = S.seed = (S.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -19,7 +19,7 @@ const nm = (S, i) => '《' + D(S.C[i].id).name + '》';
 const pn = (S, p) => S.P[p].name;
 
 /* ---- カードの状態を読む ---- */
-export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; return c.lv >= 3 && d.lv3 ? d.lv3 : c.lv >= 2 && d.lv2 ? d.lv2 : null; }
+export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; if (c.tr && d.lvT) return d.lvT; return c.lv >= 3 && d.lv3 ? d.lv3 : c.lv >= 2 && d.lv2 ? d.lv2 : null; }
 export function kw(S, i, k) { const c = S.C[i], m = mode(S, i); return !!(c.tk[k] || (m && m[k] != null ? m[k] : D(c.id)[k])); }
 export function power(S, i) {
   const c = S.C[i], d = D(c.id), m = mode(S, i);
@@ -36,9 +36,10 @@ function newCard(S, id, o, z) { const i = S.n++; S.C[i] = { id, o, z, lv: 1, js:
 function move(S, i, z) {
   const c = S.C[i], P = S.P[c.o];
   if (ZONES.includes(c.z)) { const a = P[c.z], k = a.indexOf(i); if (k >= 0) a.splice(k, 1); }
+  if (c.under && c.under.length && z !== 'field') { const u = c.under; c.under = []; for (const j of u) { S.C[j].z = 'limbo'; move(S, j, 'end'); } }
   if (c.tok && z !== 'field') { c.z = 'gone'; return; }   // トークンはフィールドを離れると消える
   c.z = z; if (ZONES.includes(z)) P[z].push(i);
-  if (z !== 'field') Object.assign(c, { lv: 1, js: null, tp: 0, tk: {}, ok: false, jl: false });
+  if (z !== 'field') Object.assign(c, { lv: 1, js: null, tp: 0, tk: {}, ok: false, jl: false, tr: false });
 }
 function qTrig(S, i, key, x) { const c = S.C[i]; if (c.z === 'gone') return; const e = key === 'onJudge' ? (mode(S, i) || {}).onJudge : D(c.id)[key]; if (e) S.trig.push({ p: c.o, iid: i, key, x: x || {}, z: c.z }); }
 function destroy(S, i, x) { if (S.C[i].z !== 'field') return; log(S, nm(S, i) + 'はエンドゾーンへ'); move(S, i, 'end'); qTrig(S, i, 'onDead', x); }
@@ -69,6 +70,8 @@ function H(S, p, me) {
     toHand: i => { log(S, nm(S, i) + 'を手札に加えた'); move(S, i, 'hand'); },
     pump: (i, n) => { if (on(i)) S.C[i].tp += n; },
     flag: (i, k) => { if (on(i)) S.C[i].tk[k] = 1; },
+    under: (i = me) => (S.C[i].under || []).slice(),
+    detach: (i = me) => { const u = S.C[i].under || []; if (!u.length) return false; const j = u.pop(); S.C[j].z = 'limbo'; log(S, nm(S, i) + 'の下の' + nm(S, j) + 'をエンドゾーンへ送った'); move(S, j, 'end'); return true; },
     lvDown: i => { const c = S.C[i]; if (on(i) && c.lv > 1) { c.lv--; log(S, nm(S, i) + 'はLv' + c.lv + 'に下がった'); } },
     shield: n => { S.P[p].shield = (S.P[p].shield || 0) + n; },
     discardRandom: (q = o) => { const hd = S.P[q].hand; if (hd.length) { const i = hd[Math.floor(rnd(S) * hd.length)]; log(S, pn(S, q) + 'の手札' + nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } },
@@ -128,8 +131,9 @@ function summons(S, p) {
   const r = [], P = S.P[p], rm = room(S, p);
   for (const i of P.hand) {
     const d = D(S.C[i].id);
-    if ((d.type === 'M' || d.type === 'J') && rm && P.cost >= d.cost) r.push({ a: 'summon', iid: i });
-    if (d.type === 'X') { const m = [...P.hand, ...P.field].filter(j => j !== i && isMat(D(S.C[j].id))); if (m.reduce((s, j) => s + D(S.C[j].id).cost, 0) >= d.ex) r.push({ a: 'summon', iid: i, need: d.ex, mats: m }); }
+    if ((d.type === 'M' || d.type === 'J' || d.type === 'R') && rm && P.cost >= d.cost) r.push({ a: 'summon', iid: i });
+    if (d.type === 'R') { const m = P.field.filter(j => S.C[j].ok); if (m.length && m.reduce((s, j) => s + (D(S.C[j].id).cost || 0), 0) >= d.tcost) r.push({ a: 'summon', iid: i, need: d.tcost, mats: m, tru: true }); }
+    if (d.type === 'X') { const m = [...P.hand, ...(RULES.exFromField ? P.field : [])].filter(j => j !== i && isMat(D(S.C[j].id))); if (m.reduce((s, j) => s + D(S.C[j].id).cost, 0) >= d.ex) r.push({ a: 'summon', iid: i, need: d.ex, mats: m }); }
     if (d.type === 'L' && rm) { const m = P.end.filter(j => D(S.C[j].id).type === 'X'); if (m.length >= d.over) r.push({ a: 'summon', iid: i, over: d.over, mats: m }); }
   }
   if (rm) for (const i of P.end) { const d = D(S.C[i].id); if (d.revive && P.cost >= d.cost) r.push({ a: 'summon', iid: i }); }
@@ -167,7 +171,7 @@ export function legal(S, p) {
 export function act(S, p, A) {
   const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return '今は操作できません';
   if (A.a === 'block' && A.iid == null) A.iid = null;
-  const m = legal(S, p).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first));
+  const m = legal(S, p).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'summon' || !!x.tru === !!A.tru));
   if (!m) return 'その操作はできません';
   if (m.tgts && !m.tgts.includes(A.tgt)) return '対象が正しくありません';
   const P = S.P[p], o = 1 - p, uniq = a => Array.isArray(a) && new Set(a).size === a.length;
@@ -207,11 +211,12 @@ export function act(S, p, A) {
       push({ k: 'eff', p, iid: A.iid, key: 'act', tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     case 'summon': {
       const d = D(S.C[A.iid].id);
-      if (m.need) { for (const i of A.mats) { log(S, nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } }
+      if (m.tru) { const c = S.C[A.iid]; c.pend = []; for (const i of A.mats) { const u = S.C[i].under || []; S.C[i].under = []; if (S.C[i].tok) { move(S, i, 'gone'); continue; } const a = P.field, k = a.indexOf(i); a.splice(k, 1); Object.assign(S.C[i], { z: 'under', lv: 1, js: null, tp: 0, tk: {}, ok: false, tr: false }); c.pend.push(...u, i); log(S, nm(S, i) + 'を下に重ねた'); } }
+      else if (m.need) { for (const i of A.mats) { log(S, nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } }
       else if (m.over) { for (const i of A.mats) { log(S, nm(S, i) + 'を封印した'); move(S, i, 'seal'); } }
       else P.cost -= d.cost;
       const from = S.C[A.iid].z; move(S, A.iid, 'limbo'); log(S, pn(S, p) + 'は' + nm(S, A.iid) + 'を召喚した');
-      push({ k: 'summon', p, iid: A.iid, from }); again(); S.flow.push({ t: 'chain', p: o }); break;
+      push({ k: 'summon', p, iid: A.iid, from, tru: !!m.tru }); again(); S.flow.push({ t: 'chain', p: o }); break;
     }
     case 'attack': {
       const c = S.C[A.iid]; if (c.atkT !== S.turnNo) { c.atkT = S.turnNo; c.atkN = 0; } c.atkN++;
@@ -264,10 +269,11 @@ const STEP = {
     const it = S.stack.pop(); S.flow.push({ t: 'resolve' });
     const c = S.C[it.iid], d = D(c.id);
     if (it.k === 'summon') {
-      if (it.neg || c.z !== 'limbo') return;
+      if (it.neg || c.z !== 'limbo') { if (c.pend) { for (const j of c.pend) { S.C[j].z = 'limbo'; move(S, j, 'end'); } c.pend = null; } return; }
       if (S.P[it.p].field.length >= RULES.fieldMax) { log(S, 'モンスターゾーンがいっぱいで' + nm(S, it.iid) + 'はエンドゾーンへ'); move(S, it.iid, 'end'); return; }
-      move(S, it.iid, 'field'); c.ok = true; c.sum = S.turnNo; log(S, nm(S, it.iid) + 'の召喚に成功');
-      judge(S, it.iid); qTrig(S, it.iid, 'onSummon', { from: it.from }); return;
+      move(S, it.iid, 'field'); c.ok = true; c.sum = S.turnNo; if (it.tru) { c.tr = true; c.under = c.pend || []; c.pend = null; }
+      log(S, nm(S, it.iid) + (it.tru ? 'のトゥルー召喚に成功' : 'の召喚に成功'));
+      judge(S, it.iid); qTrig(S, it.iid, 'onSummon', { from: it.from, tru: it.tru }); return;
     }
     const fizz = it.tgt != null && S.C[it.tgt].z !== it.tz;
     if (it.k === 'break') {
@@ -334,7 +340,7 @@ function run(S) { checkWin(S); let g = 0; while (!S.prompt && S.winner == null) 
 export function view(S, p) {
   const cv = i => {
     const c = S.C[i], d = D(c.id), o = { i, id: c.id, o: c.o };
-    if (isMonType(d.type)) { o.pw = power(S, i); if (c.lv > 1) o.lv = c.lv; if (c.js) o.js = c.js; const k = ['force', 'immune', 'dbl', 'twice', 'noAtk'].filter(x => kw(S, i, x)); if (k.length) o.kw = k; if (c.z === 'field' && c.atkT === S.turnNo && !canAttack(S, i)) o.done = 1; }
+    if (isMonType(d.type)) { o.pw = power(S, i); if (c.lv > 1) o.lv = c.lv; if (c.js) o.js = c.js; if (c.tr) o.tr = 1; if (c.under && c.under.length) o.un = c.under.length; const k = ['force', 'immune', 'dbl', 'twice', 'noAtk'].filter(x => kw(S, i, x)); if (k.length) o.kw = k; if (c.z === 'field' && c.atkT === S.turnNo && !canAttack(S, i)) o.done = 1; }
     return o;
   };
   const pr = S.prompt;

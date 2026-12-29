@@ -31,7 +31,7 @@ def step(pg):
         if b: b.click(); return a
     return 'wait'
 with sync_playwright() as p:
-    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':390,'height':780},reduced_motion='reduce')
+    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':960,'height':500},reduced_motion='reduce')
     errs=[]; H=ctx.new_page(); G=ctx.new_page()
     for pg in (H,G): pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     H.goto(URL); H.fill('#name','ホスト'); H.click('[data-do=host]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
@@ -47,6 +47,6 @@ with sync_playwright() as p:
         if res==['end','end']: break
     H.wait_for_timeout(300)
     print('loops',n,'host:',H.inner_text('.result'),'/ guest:',G.inner_text('.result'))
-    hp=lambda pg:[e.inner_text() for e in pg.query_selector_all('.hpgem b')]
+    hp=lambda pg:[e.inner_text() for e in pg.query_selector_all('.hpt b')]
     print('host sees HP(opp,me)',hp(H),'guest sees',hp(G)); H.screenshot(path='/tmp/o_end.png')
     print('errors',errs[:5]); b.close()
