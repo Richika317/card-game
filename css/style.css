@@ -52,7 +52,7 @@ button{cursor:pointer;touch-action:manipulation}
    画面いっぱいに盤を置き、情報は四すみに重ねる（上：メニュー・お知らせ・相手／下：自分・手札・操作ボタン）。
    盤は7列×3段。上段＝相手、中段＝両者のエンド・封印と HitPoint、下段＝自分。
    --tilt が見下ろしの角度。カードの幅 --zw は、画面の幅と高さの小さい方に合わせて決まる。 */
-.game{--tilt:20deg;--handh:clamp(52px,calc(var(--vh) * 16),118px);height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--handh);
+.game{--barw:clamp(120px,calc(var(--vw) * 17),210px);--tilt:20deg;--handh:clamp(52px,calc(var(--vh) * 16),118px);height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--handh);
   background:
     radial-gradient(60% 50% at 0% 0%,rgba(20,60,24,.9),transparent 70%),radial-gradient(60% 50% at 100% 100%,rgba(20,60,24,.9),transparent 70%),
     radial-gradient(40% 40% at 100% 0%,rgba(54,84,36,.8),transparent 70%),radial-gradient(40% 40% at 0% 100%,rgba(54,84,36,.8),transparent 70%),
@@ -77,7 +77,7 @@ button{cursor:pointer;touch-action:manipulation}
 .orbs i.on{background:radial-gradient(circle at 35% 30%,#fffbe0,var(--gold) 45%,#a3650f);border-color:#fff3c4;box-shadow:0 0 5px rgba(255,210,90,.9)}
 
 .table{position:relative;z-index:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center;perspective:1500px;perspective-origin:50% 20%}
-.board{--gap:clamp(4px,1.6cqh,12px);--zw:max(28px,min(calc((100cqw - min(340px,34cqw) - 6 * var(--gap)) / 7),calc((100cqh - 2 * var(--gap) - 26px) / 2.62 * 59 / 86)));
+.board{--gap:clamp(4px,1.6cqh,12px);--zw:max(28px,min(calc((100cqw - 2 * var(--barw) - 44px - 6 * var(--gap)) / 7),calc((100cqh - 2 * var(--gap) - 26px) / 2.62 * 59 / 86)));
   display:grid;grid-template-columns:repeat(7,var(--zw));grid-template-rows:auto calc(var(--zw) * 86 / 59 * .62) auto;gap:var(--gap);padding:13px;border-radius:10px;
   transform:rotateX(var(--tilt));transform-style:preserve-3d;
   background:
@@ -133,11 +133,11 @@ button{cursor:pointer;touch-action:manipulation}
 button.pl:active{filter:brightness(1.4)}
 
 .bot{position:relative;z-index:4;min-width:0}
-.bot .plate{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:min(250px,30%)}
-.bar{position:absolute;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:clamp(120px,calc(var(--vw) * 17),210px);display:flex;flex-direction:column;gap:6px}
+.bot .plate{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:var(--barw);flex-wrap:wrap;gap:2px 10px}
+.bar{position:absolute;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:var(--barw);display:flex;flex-direction:column;gap:6px}
 .bar .btn{min-height:42px}
-.hand{height:100%;display:flex;justify-content:safe center;align-items:flex-start;padding:4px min(215px,27%) 0;min-width:0}
-.hand .cd{flex:0 0 clamp(54px,calc(var(--handh) * 1.9 * 59 / 86),104px);aspect-ratio:var(--card);margin-inline:-2px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
+.hand{height:100%;display:flex;justify-content:center;align-items:flex-start;padding:4px calc(var(--barw) + 18px) 0;min-width:0}
+.hand .cd{flex:0 1 clamp(54px,calc(var(--handh) * 1.9 * 59 / 86),104px);min-width:30px;aspect-ratio:var(--card);margin-inline:-2px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s}
 .hand.many .cd{margin-inline:-12px}
 .hand .cd.can{transform:translateY(calc(var(--y,0px) - 8px)) rotate(var(--r,0deg))}
 html.short .who{max-width:6em} html.short .btn{font-size:13px} html.short .say{font-size:12px}
