@@ -30,7 +30,9 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `js/app.js` | 画面と、対戦の進め方（CPU戦／部屋を作る／部屋に入る） |
 | `js/net.js` | 通信 |
 | `js/sound.js` | 効果音（ファイルを使わずその場で合成。本物の音に差し替える口もある） |
-| `css/style.css` | 見た目 |
+| `css/ui.css` | 画面の見た目（ホーム・対戦・デッキ作り） |
+| `css/style.css` | カードの見た目と土台 |
+| `images/ui/` | 盤面の床・額縁・ボタン・カードの裏。床は `tools/make_floor.py` で作り直せる |
 | `images/` | カードの絵と枠の画像の置き場（入れ方は `images/README.md`） |
 | `config.js` | オンライン対戦の通信先（Firebase） |
 | `docs/rules-memo.txt` | もとのルールメモ（原文） |
@@ -65,3 +67,11 @@ c503: { name: '新しいカード', type: 'M', cost: 5, power: 5000, text: '召�
 - Firebase JavaScript SDK（`vendor/`、Apache License 2.0）
 - Dela Gothic One（数字の書体、`fonts/`、SIL Open Font License）
 - Cinzel、Shippori Mincho B1（カードの書体、Google Fonts から読みこみ、SIL Open Font License）
+
+## 対戦の操作
+
+- 手札のカード：盤へドラッグすると使う。押すと左に大きく出て、カードの上に「召喚」「発動」などが出る
+- モンスター：相手のモンスターかHPへドラッグすると攻撃する。押して「攻撃」を選んでもよい
+- 右の丸いボタン：次へ進む（アタックフェイズ・ターン終了・何もしない など、いま起きることが書いてある）
+- 長押し（PCはマウスを乗せる）：カードの詳細
+- PCのキー：スペース＝丸いボタン、Esc＝やめる

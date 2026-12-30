@@ -8,11 +8,12 @@ def step(pg):
     if q('.say') is None: return 'nogame'
     say=q('.say').inner_text()
     if q('.result'): return 'end'
+    if q('[data-act=first]'): q('[data-act=first]').click(); return 'order'
     if q('[data-do=multiok]:not([disabled])') and q('.sheet h2') and q('.sheet h2').inner_text() in('最初の手札','ターンエンド'):
         opts=pg.query_selector_all('.sheet [data-multi]')
         if opts and random.random()<.3: random.choice(opts).click()
         q('[data-do=multiok]').click(); return 'multi'
-    tg=pg.query_selector_all('.sheet .tg')
+    tg=pg.query_selector_all('.sheet .tg') or pg.query_selector_all('.board .tg')
     if tg: random.choice(tg).click(); return 'target'
     if q('.sheet [data-multi]'):   # エクス/リミットの素材
         for k in range(len(pg.query_selector_all('.sheet [data-multi]'))):   # 押すたびに描き直されるので毎回取り直す
@@ -20,12 +21,11 @@ def step(pg):
             pg.query_selector_all('.sheet [data-multi]')[k].click()
         b=q('[data-do=multiok]:not([disabled])')
         (b or q('.sheet [data-do=close]')).click(); return 'mats'
-    if q('[data-act=first]'): q('[data-act=first]').click(); return 'order'
     can=pg.query_selector_all('.game .cd.can')
     if can and random.random()<.85:
-        random.choice(can).click(); go=pg.query_selector_all('.sheet [data-go]')
+        random.choice(can).click(); go=pg.query_selector_all('.cmds [data-go]')
         if go: random.choice(go).click(); return 'card'
-        q('.sheet [data-do=close]').click()
+        q('.info [data-do=close]').click()
     for a in ('next','pass','noblock'):
         b=q(f'.bar [data-act={a}]')
         if b: b.click(); return a
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         if n in (40,90,160): H.screenshot(path=f'/tmp/o_h{n}.png'); G.screenshot(path=f'/tmp/o_g{n}.png')
         if res==['end','end']: break
     H.wait_for_timeout(300)
-    print('loops',n,'host:',H.inner_text('.result'),'/ guest:',G.inner_text('.result'))
+    print('loops',n,'host:',H.inner_text('.result b'),'/ guest:',G.inner_text('.result b'))
     hp=lambda pg:[e.inner_text() for e in pg.query_selector_all('.hpt b')]
     print('host sees HP(opp,me)',hp(H),'guest sees',hp(G)); H.screenshot(path='/tmp/o_end.png')
     print('errors',errs[:5]); b.close()
