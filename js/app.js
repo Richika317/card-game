@@ -104,6 +104,7 @@ function autoPass(V) {
   const pr = V.prompt; if (!pr || pr.p !== V.me || st.conf === 'on' || V.winner != null) return null;
   const L = pr.legal || [], ix = index(V), ai = x => CARDS[ix[x.iid].id].ai, use = L.filter(x => x.a === 'play' || x.a === 'eff'), top = V.stack[V.stack.length - 1];
   if (pr.kind === 'block') { if (L.some(x => x.a === 'block' && x.iid != null)) return null; if (st.conf === 'auto' && use.some(x => ['shield', 'removal', 'dodge', 'actRemoval'].includes(ai(x)) && (!x.tgts || x.tgts.includes(V.battle.a)))) return null; return { a: 'block', iid: null }; }
+  if (pr.kind === 'enddisc') return st.conf === 'off' || V.turn !== V.me ? { a: 'disc', iids: [] } : null;   // 捨てるかは、自分のターンの終わりにだけ聞く
   if (pr.kind !== 'chain' && pr.kind !== 'prio') return null;
   if (st.conf === 'auto') {
     if (use.some(x => ai(x) === 'counter')) return null;
@@ -119,10 +120,28 @@ function leaving(pv, V) {
   const now = new Set(V.P.flatMap(P => P.field.map(c => c.i))), at = z => new Set(V.P.flatMap(P => P[z].map(c => c.i))), end = at('end'), seal = at('seal');
   return pv.P.flatMap(P => P.field).filter(c => !now.has(c.i)).map(c => { const el = document.querySelector(`.zone .cd[data-c="${c.i}"]`); if (!el) return null; const g = el.cloneNode(true), b = box(el.parentNode); g.className = `cd t${CARDS[c.id].type} fx ${CARDS[c.id].type === 'T' || end.has(c.i) ? 'fxd' : seal.has(c.i) ? 'fxs' : 'fxb'}`; g.removeAttribute('data-c'); g.tabIndex = -1; Object.assign(g.style, { left: b.l + 'px', top: b.t + 'px', width: b.r - b.l + 'px', height: b.b - b.t + 'px' }); g.style.setProperty('--dy', (c.o === V.me ? 1 : -1) * view0.H * .5 + 'px'); return g; }).filter(Boolean);
 }
+/* 使われたカードを見せる（相手が使ったものだけ）。続けて使われたら順番に出す */
+let showQ = [], showing = false;
+function showPlayed(id) { showQ.push(id); if (!showing) nextPlayed(); }
+function nextPlayed() {
+  const id = showQ.shift(), old = $stage.querySelector('.played'); if (old) old.remove(); showing = id != null && st.screen === 'game'; if (!showing) { showQ = []; return; }
+  const el = document.createElement('div'); el.className = 'played'; el.innerHTML = bigCard(id) + '<p>相手が使った</p>'; $stage.appendChild(el); fitText(el); setTimeout(nextPlayed, showQ.length ? 750 : 1250);
+}
+/* 攻撃：カードの写しが相手へぶつかって戻る。描き直す前の位置で作る */
+function strike(e, V) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return null;
+  const el = document.querySelector(`.zone .cd[data-c="${e.a}"]`), to = document.querySelector(e.t === 'P' ? (e.p === V.me ? '.hpt.opp' : '.hpt.me') : `.zone .cd[data-c="${e.t}"]`); if (!el || !to) return null;
+  const a = box(el.parentNode), b = box(e.t === 'P' ? to : to.parentNode), g = el.cloneNode(true); g.className = el.className.replace(/\b(can|tg|sel|atk|enter|inb|done)\b/g, '') + ' fx strike'; g.removeAttribute('data-c'); g.tabIndex = -1;
+  Object.assign(g.style, { left: a.l + 'px', top: a.t + 'px', width: a.r - a.l + 'px', height: a.b - a.t + 'px' }); g.style.setProperty('--dx', b.x - a.x + 'px'); g.style.setProperty('--dy', (b.y - a.y) * .86 + 'px'); return g;
+}
 function setView(V) {
   const key = JSON.stringify([V.g, V.turnNo, V.phase, V.prompt && [V.prompt.p, V.prompt.kind], V.stack.length, V.log.length, V.winner]);
   if (drag) endDrag();
   const pv = st.V, out = pv && pv.g === V.g && st.screen === 'game' ? leaving(pv, V) : []; st.hold = 0;
+  const news = pv && pv.g === V.g && pv.ev ? V.ev.filter(e => e.n > (pv.ev.length ? pv.ev[pv.ev.length - 1].n : 0)) : [], hit = news.find(e => e.k === 'hit'), sg = hit && st.screen === 'game' ? strike(hit, V) : null;
+  if (sg) { out.push(sg); for (const g of out) if (g !== sg) g.style.animationDelay = '.2s'; }
+  for (const e of news) if (e.k === 'play' && e.p !== V.me) { showPlayed(e.id); st.hold = 900; }
+  if (sg) st.hold = Math.max(st.hold, 350);
   const fld = W => new Set(W.P.flatMap(P => P.field.map(c => c.i)));
   if (pv && pv.g === V.g && V.turnNo) { const old = fld(pv); st.fx = { enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
     drawn: new Set(pv.P[V.me].hand.length < V.P[V.me].hand.length || pv.turnNo !== V.turnNo ? V.P[V.me].hand.map(c => c.i).filter(i => !pv.P[V.me].hand.some(c => c.i === i)) : []), cut: V.P.flatMap(P => P.field).find(c => !old.has(c.i) && (['X', 'L'].includes(CARDS[c.id].type) || c.tr || CARDS[c.id].cost >= 8)),
@@ -143,7 +162,8 @@ function setView(V) {
       if (hand(V) > hand(pv)) sfx('draw', 150);
     }
   }
-  if (st.fx && st.fx.cut) st.hold = 1000;
+  if (st.fx && st.fx.cut) st.hold = Math.max(st.hold, 1000);
+  if (st.fx) { st.fx.act = new Set(news.filter(e => e.k === 'eff').map(e => e.i)); st.fx.hide = sg && hit.a; }
   st.V = V;
   if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null; if (st.sheet && st.sheet !== 'log') st.sheet = null;
     const pr = V.prompt, L = pr && pr.legal;
@@ -152,9 +172,9 @@ function setView(V) {
     if (L && pr.kind === 'target') st.pick = { type: 'tgt', A: { a: 'target' }, tgts: L[0].tgts, forced: true };
   }
   const skip = !st.busy && autoPass(V), ss = st.sess;
-  if (skip) { st.busy = true; setTimeout(() => { if (st.sess !== ss || st.V !== V) return; st.busy = false; ss.send(skip); }, 30);   /* send() を通さない（開いている記録などを閉じないため） */ }
+  if (skip) { st.busy = true; st.pick = null; setTimeout(() => { if (st.sess !== ss || st.V !== V) return; st.busy = false; ss.send(skip); }, 30);   /* send() を通さない（開いている記録などを閉じないため） */ }
   render();
-  for (const g of out) { $stage.appendChild(g); setTimeout(() => g.remove(), 700); }
+  for (const g of out) { $stage.appendChild(g); setTimeout(() => g.remove(), 900); }
 }
 const send = A => { if (st.busy) return; st.fx = null; st.sel = null; st.pick = null; st.sheet = null; st.sess.send(A); };
 let toastT = 0; function toast(s) { st.toast = s; clearTimeout(toastT); toastT = setTimeout(() => { st.toast = ''; render(); }, 2600); render(); }
@@ -291,7 +311,7 @@ function gameHtml() {
   const tg = st.pick && st.pick.type === 'tgt' ? new Set(st.pick.tgts) : null;
   const cls = c => (st.sel === c.i || (tg && st.pick.A.iid === c.i) ? 'sel ' : '') + (tg ? (tg.has(c.i) ? 'tg' : '') : can.has(c.i) && !st.busy ? 'can' : '') + (c.done ? ' done' : '') + (V.battle && (V.battle.a === c.i || V.battle.t === c.i || V.battle.b === c.i) ? ' inb' : '');
   const fx = st.fx || {}, ent = fx.enter || new Set();
-  const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
+  const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (fx.act && fx.act.has(c.i) ? ' pulse' : '') + (fx.hide === c.i ? ' away' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
   /* 盤の上の山：デッキ・エンドゾーン・封印ゾーン・フィールドカード置き場（遊戯王の盤と同じく、モンスターゾーンの左右に置く） */
   const pile = (P, q, z) => {
     if (z === 'deck') return `<span class="pl deck" style="--n:${P.deck}" aria-label="デッキ ${P.deck}枚"><b class="num">${P.deck}</b><small>デッキ</small></span>`;
@@ -331,8 +351,8 @@ function gameHtml() {
     else if (pr.kind === 'chain' || pr.kind === 'prio') bar = turnB('data-act="pass"', '何も', 'しない');
     else if (pr.kind === 'block') bar = turnB('data-act="noblock"', 'ブロック', 'しない');
   }
-  const order = V.winner == null && mine && !st.busy && pr.kind === 'order' ? '<div class="veil"></div><div class="sheet"><h2>じゃんけんに勝ちました</h2><p class="hint">先攻か後攻を選んでください。</p><div class="row2"><button class="btn" data-act="first">先攻</button><button class="btn red" data-act="second">後攻</button></div></div>' : '';
-  const result = V.winner != null ? `<div class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}"><b>${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</b><div class="row2"><button class="btn ghost" data-do="leave">ホームへ</button>${st.sess.rematch ? '<button class="btn" data-do="rematch">もう一度</button>' : ''}</div>${st.sess.role === 'guest' ? '<p class="hint">もう一度遊ぶ時は、部屋を作った人が始めます。</p>' : ''}</div>` : '';
+  const order = !st.sheet && V.winner == null && mine && !st.busy && pr.kind === 'order' ? '<div class="veil"></div><div class="sheet"><h2>じゃんけんに勝ちました</h2><p class="hint">先攻か後攻を選んでください。</p><div class="row2"><button class="btn" data-act="first">先攻</button><button class="btn red" data-act="second">後攻</button></div></div>' : '';
+  const result = V.winner != null ? `<div class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}"><b>${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</b>${V.P.some(P => P.hp <= 0) ? '' : `<p class="hint">${V.winner === 2 ? 'お互いの' : V.winner === me ? '相手の' : 'あなたの'}デッキがなくなりました</p>`}<div class="row2"><button class="btn ghost" data-do="leave">ホームへ</button>${st.sess.rematch ? '<button class="btn" data-do="rematch">もう一度</button>' : ''}</div>${st.sess.role === 'guest' ? '<p class="hint">もう一度遊ぶ時は、部屋を作った人が始めます。</p>' : ''}</div>` : '';
   const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; return tile(c, cls(c) + (fx.drawn && fx.drawn.has(c.i) ? ' drawn' : ''), '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
   /* 盤：7列×3段。上段＝相手（デッキ・モンスター5・フィールド）、中段＝両者のエンド/封印と HP、下段＝自分 */
   return `<main class="game${V.turn === me ? ' myturn' : ''}">
@@ -418,7 +438,7 @@ function rulesHtml() {
   ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターを召喚したり、カードを使ったりする。', '<b>アタック</b>　1体につき1回攻撃できる。先攻の1ターン目は攻撃できない。', '<b>メイン2</b>　もう一度カードを使える。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。'])}
   ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
   ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。残しておいたコストで、相手のターンにも使える。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
-  ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFは聞かない。')}
+  ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
   ${sec('操作', ['手札のカードを盤へドラッグすると使う。', 'モンスターを相手へドラッグすると攻撃する。', 'カードを押すと、できることが上に出る。長押し（PCはマウスを乗せる）で詳しく見られる。', 'PCは、スペースで右の丸いボタン、Escでやめる。'])}
   ${sec('デッキ', [`${RULES.deckMin}〜${RULES.deckMax}枚。同じカードは3枚まで。`, 'エクス、リミット、コスト10のカードは同じものを1枚まで。', 'コスト10は合計3枚まで。そのうちモンスターは1枚まで。'])}
   </div></div>${navHtml('book')}</main>`;
@@ -482,7 +502,7 @@ $app.addEventListener('click', ev => {
     case 'dback': st.screen = 'home'; st.edit = null; return render();
     case 'gallery': st.screen = 'gallery'; return render();
     case 'rules': st.screen = 'rules'; return render();
-    case 'conf': st.conf = { auto: 'on', on: 'off', off: 'auto' }[st.conf]; store.set('cg_conf', st.conf); toast({ on: '確認 ON：対応できる時は毎回聞きます', auto: '確認 AUTO：意味のありそうな時だけ聞きます', off: '確認 OFF：ブロックのほかは聞きません' }[st.conf]); { const A = st.V && !st.busy && autoPass(st.V); if (A) send(A); } return;
+    case 'conf': st.conf = { auto: 'on', on: 'off', off: 'auto' }[st.conf]; store.set('cg_conf', st.conf); toast({ on: '確認 ON：対応できる時は毎回聞きます', auto: '確認 AUTO：意味のありそうな時だけ聞きます', off: '確認 OFF：ブロックのほかは聞きません' }[st.conf]); { const A = st.V && !st.busy && autoPass(st.V); if (A) { st.pick = null; send(A); } } return;
     case 'dsave': { const e = st.edit, d = { name: e.name.trim() || '自作デッキ', cards: e.cards.slice().sort() }; if (e.idx != null) st.decks[e.idx] = d; else { st.decks.push(d); e.idx = st.decks.length - 1; } store.set('cg_decks', st.decks); st.deckSel = 'u' + e.idx; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを保存しました'); }
     case 'ddel': st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
   }

@@ -126,7 +126,7 @@ button.mode:active{filter:brightness(1.35)}
 button.pl:active{filter:brightness(1.4)}
 
 /* 上：メニュー・記録・相手の手札・お知らせ・相手の名前 */
-.top{position:relative;z-index:3;display:flex;align-items:flex-start;gap:6px;padding:6px max(8px,var(--sr)) 0 max(8px,var(--sl));pointer-events:none}
+.top{position:relative;display:flex;align-items:flex-start;gap:6px;padding:6px max(8px,var(--sr)) 0 max(8px,var(--sl));pointer-events:none}
 .top>*{pointer-events:auto}
 .ohand{display:flex;margin-top:-6px;pointer-events:none;padding-left:4px}
 .ohand i{width:clamp(22px,calc(var(--vh) * 7.4),58px);height:clamp(26px,calc(var(--vh) * 8.4),66px);margin-left:-3px;border-radius:0 0 3px 3px;background:url("../images/ui/back.svg") 50% 100%/100% auto;box-shadow:0 3px 6px rgba(0,0,0,.7)}
@@ -313,3 +313,22 @@ button.pl:active{filter:brightness(1.4)}
 @media (prefers-reduced-motion:reduce){.cutin,.hurt,.fx{display:none}}
 
 .cd .kw{background:rgba(10,12,14,.86);color:#ffd9a0;box-shadow:0 0 0 1px rgba(217,184,119,.55)}
+
+/* 相手が使ったカード */
+.played{position:absolute;z-index:7;left:max(10px,var(--sl));top:50%;translate:0 -50%;pointer-events:none;display:grid;justify-items:center;gap:4px;animation:played 1.25s ease-out forwards}
+.played .big{margin:0;width:auto;height:min(calc(var(--vh) * 66),400px)}
+.played>p{padding:2px 16px;background:rgba(94,20,26,.94);color:#fff;font-family:var(--serif);font-weight:800;font-size:14px;border:1px solid rgba(226,180,138,.7)}
+@keyframes played{0%{transform:translateX(-60%) scale(.8);opacity:0}16%{transform:none;opacity:1}84%{opacity:1}100%{opacity:0;transform:translateX(-12%)}}
+/* 攻撃がぶつかる動き・効果が発動した光 */
+.strike{z-index:7;animation:strike .48s cubic-bezier(.5,0,.4,1) forwards;box-shadow:0 14px 18px rgba(0,0,0,.6)!important}
+@keyframes strike{0%{transform:none}18%{transform:translate(calc(var(--dx) * -.08),calc(var(--dy) * -.08)) scale(1.12)}48%{transform:translate(var(--dx),var(--dy)) scale(1.12);filter:brightness(1.9)}58%{transform:translate(var(--dx),var(--dy)) scale(1.05)}100%{transform:none}}
+.zone .cd.away{animation:away .48s}
+@keyframes away{0%,92%{opacity:0}}
+.zone .cd.pulse{animation:pulse .8s ease-out}
+@keyframes pulse{0%{filter:brightness(1)}25%{filter:brightness(2.1);box-shadow:0 0 0 3px #fff,0 0 26px 10px var(--a)}100%{filter:brightness(1)}}
+@media (prefers-reduced-motion:reduce){.played{animation:none}.strike{display:none}}
+.zone:has(.cd.enter){animation:zin .5s ease-out}
+@keyframes zin{0%{filter:brightness(1.9)}}
+/* 板が開いている間も、メニューと記録は押せるようにする */
+.top>*{z-index:3}.top>.icb{position:relative;z-index:4}
+.game:has(.veil) .top>.icb{z-index:11}.game:has(.sheet.log) .top>.icb,.game:has(.sheet.box) .top>.icb{z-index:3}

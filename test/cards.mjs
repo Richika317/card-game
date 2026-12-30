@@ -49,7 +49,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
 { // コスト2
   let [S, x] = scene({ me: { end: ['c201'], hand: ['c201'] } }); go(S, { a: 'summon', iid: x.meend[0] }); eq('ゾンビ兵 エンドから', [S.C[x.meend[0]].lv, kw(S, x.meend[0], 'force')], [2, true]); go(S, { a: 'summon', iid: x.mehand[0] }); eq('ゾンビ兵 手札から', [S.C[x.mehand[0]].lv, kw(S, x.mehand[0], 'force')], [1, false]);
   [S, x] = scene({ me: { field: ['c202'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('骨犬', names(S, 0, 'hand'), ['骨犬']);
-  [S, x] = scene({ me: { hand: ['b203'], end: ['c501', 'c601', 'b303'] } }); eq('墓あらしの対象', legal(S, 0).find(a => a.a === 'play').tgts, [x.meend[0]]); go(S, { a: 'play', iid: x.mehand[0], tgt: x.meend[0] }); eq('墓あらし', names(S, 0, 'hand'), ['重装騎士']);
+  [S, x] = scene({ me: { hand: ['b203'], end: ['c501', 'c801', 'b303'] } }); eq('墓あらしの対象', legal(S, 0).find(a => a.a === 'play').tgts, [x.meend[0]]); go(S, { a: 'play', iid: x.mehand[0], tgt: x.meend[0] }); eq('墓あらし', names(S, 0, 'hand'), ['重装騎士']);
   [S, x] = scene({ me: { field: ['c204'], end: ['c501', 'c501', 'c501', 'b303', 'c202'] } }); eq('腐肉あさり', power(S, x.mefield[0]), 3000);
   [S, x] = scene({ me: { field: ['c205'] } }); go(S, { a: 'eff', iid: x.mefield[0] }); eq('いけにえの使い', [S.P[0].hand.length, names(S, 0, 'end')], [2, ['いけにえの使い']]);
 }
@@ -59,8 +59,8 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['b303'] }, op: { field: ['c501', 'c502'] } }); eq('撃ち落としの対象', legal(S, 0).find(a => a.a === 'play').tgts, [x.opfield[1]]);
   [S, x] = scene({ me: { hand: ['c501'] }, op: { hand: ['b304'] } }); act(S, 0, { a: 'summon', iid: x.mehand[0] }); eq('召喚破り 使える', can(S, 1, a => a.a === 'play'), true); go(S, { a: 'play', iid: x.ophand[0] }); eq('召喚破り', [names(S, 0, 'field'), names(S, 0, 'end'), S.P[0].cost], [[], ['重装騎士'], 5]);
   [S, x] = scene({ me: { hand: ['c801'] }, op: { hand: ['b304'] } }); act(S, 0, { a: 'summon', iid: x.mehand[0] }); eq('召喚破り コスト8には使えない', S.prompt.kind, 'main');
-  [S, x] = scene({ me: { hand: ['b305'], field: ['c501'] } }); go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('突撃命令', power(S, x.mefield[0]), 8500); toNext(S, S => S.turn === 1); eq('突撃命令 ターン後', power(S, x.mefield[0]), 5500);
-  [S, x] = scene({ me: { hand: ['b306'], field: ['c501'] }, phase: 'attack' }); eq('追い討ち まだ使えない', can(S, 0, a => a.a === 'play'), false); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'play', iid: x.mehand[0] }); eq('追い討ち', S.P[1].hp, 8);
+  [S, x] = scene({ me: { hand: ['b305'], field: ['c501'] } }); go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('突撃命令', power(S, x.mefield[0]), 9500); toNext(S, S => S.turn === 1); eq('突撃命令 ターン後', power(S, x.mefield[0]), 5500);
+  [S, x] = scene({ me: { hand: ['b306'], field: ['c501'] }, phase: 'attack' }); eq('追い討ち まだ使えない', can(S, 0, a => a.a === 'play'), false); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'play', iid: x.mehand[0] }); eq('追い討ち', [S.P[1].hp, S.P[0].hand.length], [8, 1]);
   [S, x] = scene({ me: { hand: ['b307'] }, op: { hand: ['c901'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('手札くずし', [S.P[1].hand.length, names(S, 1, 'end')], [0, ['覇王竜']]);
 }
 { // コスト4・5

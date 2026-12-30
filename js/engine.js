@@ -15,6 +15,8 @@ function rnd(S) { let t = S.seed = (S.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ 
 function shuffle(S, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 
 const log = (S, s) => { S.log.push(s); if (S.log.length > 200) S.log.shift(); };
+/* 画面の演出用の出来事（使ったカード・効果・攻撃）。最近の10個だけ持つ */
+const ev = (S, o) => { S.evn = (S.evn || 0) + 1; (S.ev = S.ev || []).push({ n: S.evn, ...o }); if (S.ev.length > 10) S.ev.shift(); };
 const nm = (S, i) => '《' + D(S.C[i].id).name + '》';
 const pn = (S, p) => S.P[p].name;
 /* フィールドカード：場に1枚だけ。効果はお互いに適用される。fz(S) はいま出ているフィールドカードの効果の名前 */
@@ -212,14 +214,14 @@ export function act(S, p, A) {
     case 'play': {
       const d = D(S.C[A.iid].id); P.cost -= costOf(S, d); (S.brkT = S.brkT || {})[p] = S.turnNo; move(S, A.iid, 'limbo');
       log(S, pn(S, p) + 'はブレイクカード' + nm(S, A.iid) + 'を発動' + (A.tgt != null ? '（対象' + nm(S, A.tgt) + '）' : ''));
-      push({ k: 'break', p, iid: A.iid, tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
+      ev(S, { k: 'play', p, id: S.C[A.iid].id, tgt: A.tgt }); push({ k: 'break', p, iid: A.iid, tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     }
     case 'field': {   // フィールドカードを出す。前のフィールドカードは持ち主のエンドゾーンへ
       if (S.fz != null) { const old = S.fz; S.fz = null; S.C[old].z = 'limbo'; log(S, nm(S, old) + 'はエンドゾーンへ'); move(S, old, 'end'); }
-      move(S, A.iid, 'fz'); S.fz = A.iid; log(S, pn(S, p) + 'はフィールドカード' + nm(S, A.iid) + 'を出した'); again(); break;
+      move(S, A.iid, 'fz'); S.fz = A.iid; ev(S, { k: 'play', p, id: S.C[A.iid].id }); log(S, pn(S, p) + 'はフィールドカード' + nm(S, A.iid) + 'を出した'); again(); break;
     }
     case 'eff':
-      S.C[A.iid].useT = S.turnNo; log(S, nm(S, A.iid) + 'の効果を発動');
+      S.C[A.iid].useT = S.turnNo; ev(S, { k: 'eff', p, i: A.iid, tgt: A.tgt }); log(S, nm(S, A.iid) + 'の効果を発動');
       push({ k: 'eff', p, iid: A.iid, key: 'act', tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     case 'summon': {
       const d = D(S.C[A.iid].id);
@@ -315,7 +317,7 @@ const STEP = {
       if (opts.length > 1) { S.prompt = { p: t.p, kind: 'target', tr: t, opts }; return; }
       it.tgt = opts[0]; it.tz = S.C[opts[0]].z;
     }
-    log(S, nm(S, t.iid) + 'の効果が発動'); S.stack.push(it); S.flow.push({ t: 'chain', p: 1 - t.p });
+    ev(S, { k: 'eff', p: t.p, i: t.iid }); log(S, nm(S, t.iid) + 'の効果が発動'); S.stack.push(it); S.flow.push({ t: 'chain', p: 1 - t.p });
   },
   block(S) {
     const B = S.battle; if (!B || S.C[B.a].z !== 'field') return;
@@ -327,6 +329,7 @@ const STEP = {
     const a = B.a; if (S.C[a].z !== 'field') return;
     const on = i => i != null && i !== 'P' && S.C[i].z === 'field';
     const d = on(B.b) ? B.b : B.t === 'P' ? null : on(B.t) ? B.t : -1;
+    if (d !== -1) ev(S, { k: 'hit', p: B.p, a, t: d === null ? 'P' : d });
     if (d === -1) { log(S, '攻撃先がいなくなった'); }
     else if (d === null) { const h0 = S.P[1 - B.p].hp; dmg(S, 1 - B.p, kw(S, a, 'dbl') ? 2 : 1); if (S.P[1 - B.p].hp < h0) (S.hitT = S.hitT || {})[B.p] = S.turnNo; }
     else {
@@ -370,14 +373,14 @@ export function view(S, p) {
     stack: S.stack.map(it => ({ k: it.k, p: it.p, c: cv(it.iid), tgt: it.tgt })),
     battle: S.battle && { ...S.battle },
     prompt: pr && { p: pr.p, kind: pr.kind, ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
-    log: S.log.slice(-60),
+    log: S.log.slice(-60), ev: (S.ev || []).slice(),
   };
 }
 
 /* ---- CPUの先読み用：状態の写しを作る。hide を渡すと、その人から見えないカード（相手の手札と両者のデッキ）をまぜ直す ---- */
 export function clone(S, hide, seed) {
   const C = {}; for (const i in S.C) { const c = S.C[i]; C[i] = { ...c, tk: { ...c.tk } }; if (c.under) C[i].under = c.under.slice(); if (c.pend) C[i].pend = c.pend.slice(); }
-  const N = { ...S, C, log: [], stack: S.stack.map(x => ({ ...x })), flow: S.flow.map(x => ({ ...x })), trig: S.trig.map(x => ({ ...x })), battle: S.battle && { ...S.battle }, hitT: S.hitT && { ...S.hitT }, brkT: S.brkT && { ...S.brkT },
+  const N = { ...S, C, log: [], ev: [], stack: S.stack.map(x => ({ ...x })), flow: S.flow.map(x => ({ ...x })), trig: S.trig.map(x => ({ ...x })), battle: S.battle && { ...S.battle }, hitT: S.hitT && { ...S.hitT }, brkT: S.brkT && { ...S.brkT },
     P: S.P.map(P => ({ ...P, deck: P.deck.slice(), hand: P.hand.slice(), field: P.field.slice(), end: P.end.slice(), seal: P.seal.slice() })) };
   if (seed != null) N.seed = seed | 0;
   if (hide != null) {

@@ -2,7 +2,7 @@
 
 ブラウザで遊べる、2人対戦のカードゲームの試作版です。昔遊んでいたルールメモ（`docs/rules-memo.txt`）をもとにしています。
 
-- CPUと対戦できます
+- CPUと対戦できます（よわい・ふつう・つよい）
 - 部屋番号（4けた）を伝えて、友だちとオンラインで対戦できます
 - デッキを作って保存できます（そのブラウザの中に保存）
 
@@ -26,7 +26,7 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `js/cards.js` | **カードの定義**。名前・コスト・ATK・効果・サンプルデッキ。カードを足す・直すのはここ |
 | `js/rules.js` | **あやふやなルールの決め**。数字や true/false を変えると動きが変わる |
 | `js/engine.js` | ルールの処理（フェイズ、召喚、戦闘、あと出し先処理など） |
-| `js/ai.js` | CPUの考え |
+| `js/ai.js` | CPUの考え（先を試して選ぶ。相手の手札はのぞかない） |
 | `js/app.js` | 画面と、対戦の進め方（CPU戦／部屋を作る／部屋に入る） |
 | `js/net.js` | 通信 |
 | `js/sound.js` | 効果音（ファイルを使わずその場で合成。本物の音に差し替える口もある） |
@@ -39,7 +39,12 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `docs/card-spec.md` | 当時のカードから読み取った、カードの種類と仕様 |
 | `docs/original-cards.md` | 当時のカードの効果一覧（新しいカードを考えるための参考） |
 | `docs/open-questions.md` | メモだけでは決まらなかったことと、いまの仮の決め |
-| `test/` | 動作確認（`node test/sim.mjs` で数百試合を自動で回す） |
+| `docs/balance.md` | バランス調整の記録 |
+| `tools/stamp.mjs` | **公開する前に実行する**。更新直後に古いファイルと混ざるのを防ぐ |
+| `tools/balance.mjs` | デッキとカードの強さを測る |
+| `test/cards.mjs` | カード全種が書いてあるとおりに動くかの確認 |
+| `test/sim.mjs` | 数百試合を自動で回して、止まったり壊れたりしないかの確認 |
+| `test/screens.py` `test/online.py` | 画面と、2人対戦の通し確認（Playwright が要る） |
 
 ## オンライン対戦のしくみ
 
@@ -47,7 +52,7 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 通信は Firebase Realtime Database を使っています。**いまは「ローグ・アセント オンライン」と同じFirebaseプロジェクトを借りていて**、
 `live/cg_<部屋番号>/` の下だけを使います。専用のプロジェクトに分けるときは `config.js` を差し替えてください。
 
-- ホストが画面を閉じると、その対戦は終わります（途中からの再開はまだありません）
+- 途中で読みこみ直したり電波が切れたりしても、同じタブに戻れば続きから遊べます（CPU戦も）。タブを閉じると終わります
 - URLの最後に `?local` を付けると通信なしになり、同じブラウザの別タブ同士で対戦できます（動作確認用）
 
 ## カードを足すには
@@ -60,13 +65,14 @@ c503: { name: '新しいカード', type: 'M', cost: 5, power: 5000, text: '召�
 ```
 
 使える効果の部品（`h.destroy` `h.bounce` `h.seal` `h.token` など）は `js/cards.js` の先頭に書いてあります。
-足したあとは `node test/sim.mjs` を回すと、止まったり壊れたりしないか確かめられます。
+足したあとは `node test/cards.mjs` と `node test/sim.mjs` を回すと、止まったり壊れたりしないか確かめられます。
+公開する前に `node tools/stamp.mjs` を実行してください。
 
 ## 使っているもの
 
 - Firebase JavaScript SDK（`vendor/`、Apache License 2.0）
-- Dela Gothic One（数字の書体、`fonts/`、SIL Open Font License）
-- Cinzel、Shippori Mincho B1（カードの書体、Google Fonts から読みこみ、SIL Open Font License）
+- Crimson Pro（数字）、Cinzel（英字）（`fonts/`、SIL Open Font License）
+- Shippori Mincho B1（日本語、Google Fonts から読みこみ、SIL Open Font License）
 
 ## 対戦の操作
 

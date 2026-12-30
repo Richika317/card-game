@@ -35,8 +35,8 @@ export const CARDS = {
     lv2: { power: 2000, force: true, text: 'Lv2：戦闘で強制勝利する。' } },
   c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 2500, text: '戦闘で負けた時、手札に戻る。',
     onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
-  b203: { name: '墓あらし', type: 'B', cost: 1, text: '自分のエンドゾーンのコスト5以下のモンスター1体を手札に加える。', ai: 'dev',
-    play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 5), run: (h, t) => h.toHand(t) } },
+  b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト7以下のモンスター1体を手札に加える。', ai: 'dev',
+    play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 7), run: (h, t) => h.toHand(t) } },
   c204: { name: '腐肉あさり', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきATK+1000。',
     pw: h => 1000 * Math.floor(h.zone('end').filter(i => isMon(h.def(i))).length / 2) },
 
@@ -53,11 +53,11 @@ export const CARDS = {
   b304: { name: '召喚破り', type: 'B', cost: 3, text: '相手がコスト7以下のモンスターを召喚した時に使える。その召喚を無効にしてエンドゾーンへ送る。', ai: 'counter',
     play: { when: h => { const t = h.top(); return !!t && t.k === 'summon' && t.p !== h.p && !t.neg && ['M', 'J'].includes(h.def(t.iid).type) && h.def(t.iid).cost <= 7; },
       run: h => h.negate() } },
-  b305: { name: '突撃命令', type: 'B', cost: 2, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
-    play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 3000) } },
+  b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までATK+4000。', ai: 'buff', buff: 4000,
+    play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 4000) } },
 
-  b306: { name: '追い討ち', type: 'B', cost: 2, text: 'モンスターの攻撃で相手のHPにダメージを与えたターンにだけ使える。相手に1ダメージ。', ai: 'finish',
-    play: { when: h => h.hitThisTurn(), run: h => h.dmg(1) } },
+  b306: { name: '追い討ち', type: 'B', cost: 3, text: 'モンスターの攻撃で相手のHPにダメージを与えたターンにだけ使える。相手に1ダメージ。カードを1枚引く。', ai: 'finish',
+    play: { when: h => h.hitThisTurn(), run: h => { h.dmg(1); h.draw(1); } } },
   b307: { name: '手札くずし', type: 'B', cost: 3, text: '相手の手札をランダムに1枚エンドゾーンへ送る。', ai: 'dev',
     play: { when: h => h.zone('hand', h.o).length > 0, run: h => h.discardRandom() } },
 
@@ -88,7 +88,7 @@ export const CARDS = {
   c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 6000, evo: '戦闘で勝つとLv2になる', text: '',
     onWin: { run: h => h.lvUp(h.me) },
     lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
-  b603: { name: 'レベルアップ', type: 'B', cost: 1, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
+  b603: { name: 'レベルアップ', type: 'B', cost: 2, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
     play: { tgt: h => h.mine().filter(i => h.def(i).lv2 && h.card(i).lv < 2), run: (h, t) => h.lvUp(t) } },
 
   // コスト7：封印
@@ -96,7 +96,7 @@ export const CARDS = {
     onSummon: { tgt: h => h.theirs(), run: (h, t) => h.seal(t) } },
   b702: { name: '封印の鎖', type: 'B', cost: 7, text: '相手モンスター1体を封印し、カードを1枚引く。', ai: 'removal',
     play: { tgt: h => h.theirs(), run: (h, t) => { h.seal(t); h.draw(1); } } },
-  b703: { name: '解呪', type: 'B', cost: 2, text: '自分の封印ゾーンのカード1枚の封印を解除して手札に加える。(コスト10は不可)', ai: 'dev',
+  b703: { name: '解呪', type: 'B', cost: 3, text: '自分の封印ゾーンのカード1枚の封印を解除して手札に加える。(コスト10は不可)', ai: 'dev',
     play: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 
   // コスト8：重いが展開できると強い
@@ -121,7 +121,7 @@ export const CARDS = {
   // トゥルーカード：ふつうに COST を払って召喚できる。または、デッキの上から T-COST の枚数を取って「トゥルー召喚」できる（コストは払わない）。
   // 取ったカードはこのカードの下に重なる。トゥルー召喚した時だけ lvT（Lv:T）のATKと効果になる。下のカードは、上のカードがフィールドを離れるとエンドゾーンへ。
   r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 12, power: 6000, text: '', ai: 'actRemoval',
-    lv2: { power: 8000, text: 'Lv2：ATK8000。' },
+    lv2: { power: 6500, text: 'Lv2：ATK6500。' },
     lvT: { power: 7000, text: 'Lv:T（トゥルー召喚時）：ATK7000。起動(1ターンに1度)：下のカードを6枚エンドゾーンへ送り、相手のATK5000以下のモンスター1体を封印する。' },
     act: { when: h => h.card(h.me).tr && h.under().length >= 6, tgt: h => h.theirs().filter(i => h.pow(i) <= 5000), run: (h, t) => { for (let k = 0; k < 6; k++) h.detach(); h.seal(t); } } },
 
