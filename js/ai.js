@@ -1,8 +1,18 @@
-/* CPUの考え。強くはない。動作確認と1人での試し遊び用。 */
+/* CPUの考え。
+   quick：決まった手順で動く「ふつう」。先読みの中で、その先の手を進めるのにも使う。
+   aiMove(S, p, 'hard')：できる手を1つずつ試し、そのあと相手のターンが終わるまでを quick どうしで進めてみて、いちばん良くなった手を選ぶ「つよい」。
+   相手の手札とデッキの並びはのぞかない（clone がまぜ直した「ありそうな場面」を何通りか作って平均する）。 */
 import { CARDS } from './cards.js';
-import { legal, power, kw } from './engine.js';
+import { legal, act, power, kw, clone } from './engine.js';
 
-export function aiMove(S, p) {
+/* easy＝quick だけ／normal＝先読みするが、ときどき quick で済ませる／hard＝先読みする */
+export function aiMove(S, p, level = 'easy', opt) {
+  if (level === 'hard') return think(S, p, { worlds: 10, ms: 700, ...opt });
+  if (level === 'normal' && (S.log.length * 7 + S.turnNo * 13 + S.P[p].hand.length * 5) % 10 >= 6) return think(S, p, { worlds: 2, horizon: 1, ...opt });
+  return quick(S, p);
+}
+
+export function quick(S, p) {
   const L = legal(S, p), pr = S.prompt, o = 1 - p, P = S.P[p], O = S.P[o];
   const d = i => CARDS[S.C[i].id], pw = i => power(S, i);
   const best = (a, f) => a.reduce((m, x) => (m == null || f(x) > f(m) ? x : m), null);
@@ -80,4 +90,54 @@ export function aiMove(S, p) {
     }
   }
   return L[0];
+}
+
+/* ---- 先読み ---- */
+const CFG = { worlds: 3, ms: 900, horizon: 2 };
+function value(S, p) {   // 場面の良さ（p から見て）
+  if (S.winner != null) return S.winner === p ? 1000 - S.turnNo : S.winner === 2 ? 0 : -1000 + S.turnNo;
+  const side = q => {
+    const P = S.P[q]; let v = 0;
+    v += P.hp * 1.6 + Math.min(P.hp, 4) * 1.6;                                   // 残りが少ないほど1点が重い
+    v += Math.min(P.hand.length, 7) * 1.5;
+    for (const i of P.field) { const pw = power(S, i); v += .9 + Math.min(pw, 13000) / 1000 * .75 + (kw(S, i, 'force') ? 2.5 : 0) + (kw(S, i, 'immune') ? 1 : 0) + (CARDS[S.C[i].id].act ? .6 : 0); }
+    for (const i of P.end) { const d = CARDS[S.C[i].id]; v += d.revive ? .9 : d.type === 'X' ? .5 : 0; }
+    if (P.deck.length < 14) v -= (14 - P.deck.length) * .8;
+    return v;
+  };
+  return side(p) - side(1 - p);
+}
+function moves(S, p) {   // できる手を、対象や素材まで決めた形で並べる
+  const L = legal(S, p), pr = S.prompt, d = i => CARDS[S.C[i].id], r = [];
+  for (const x of L) {
+    if (x.a === 'target') for (const t of x.tgts) r.push({ a: 'target', tgt: t });
+    else if (x.a === 'disc') { r.push({ a: 'disc', iids: [] }); if (x.ex.length) for (const i of new Map(x.ex.map(i => [S.C[i].id, i])).values()) r.push({ a: 'disc', iids: [i] }); for (const i of new Map(x.breaks.map(i => [S.C[i].id, i])).values()) r.push({ a: 'disc', iids: [i] }); }
+    else if (x.mats) {
+      if (x.over) { r.push({ a: 'summon', iid: x.iid, mats: x.mats.slice(0, x.over) }); continue; }
+      const pick = order => { const m = []; let s = 0; for (const i of order) { if (s >= x.need) break; if (d(i).cost > 0) { m.push(i); s += d(i).cost; } } for (const i of m.slice()) if (s - d(i).cost >= x.need) { m.splice(m.indexOf(i), 1); s -= d(i).cost; } return s >= x.need ? m : null; };
+      const worth = i => (S.C[i].z === 'field' ? power(S, i) : d(i).cost * 450), seen = new Set();
+      for (const o of [x.mats.slice().sort((a, b) => worth(a) - worth(b)), x.mats.filter(i => S.C[i].z === 'hand').sort((a, b) => d(b).cost - d(a).cost), x.mats.filter(i => S.C[i].z === 'field').sort((a, b) => worth(a) - worth(b))]) { const m = pick(o); if (m) { const k = m.slice().sort().join(); if (!seen.has(k)) { seen.add(k); r.push({ a: 'summon', iid: x.iid, mats: m }); } } }
+    }
+    else if (x.tgts) for (const t of x.tgts) r.push({ a: x.a, iid: x.iid, tgt: t });
+    else if (x.a === 'order' || x.a === 'mull') r.push(null);
+    else r.push({ a: x.a, iid: x.iid, ...(x.tru ? { tru: true } : {}) });
+  }
+  /* 同じ名前のカードの同じ使い方は1つだけ試す */
+  const uniq = new Map(); for (const m of r) if (m) { const c = m.iid != null && S.C[m.iid], t = m.tgt != null && m.tgt !== 'P' && S.C[m.tgt]; const k = [m.a, c && c.z === 'hand' ? c.id : m.iid, t && t.tok ? t.id + t.o + t.atkT + t.blkT : m.tgt, m.tru, m.mats, m.iids && m.iids.map(i => S.C[i].id)].join('|'); if (!uniq.has(k)) uniq.set(k, m); }
+  return [...uniq.values()];
+}
+function rollout(N, p, endTurn) { let g = 0; while (N.winner == null && N.turnNo < endTurn && g++ < 400) { const q = N.prompt.p, e = act(N, q, quick(N, q)); if (e) break; } return value(N, p); }
+export function think(S, p, opt = {}) {
+  const pr = S.prompt, base = quick(S, p);
+  if (pr.kind === 'mull' || pr.kind === 'order') return base;
+  const ms = moves(S, p); if (ms.length <= 1) return ms[0] || base;
+  const cf = { ...CFG, ...opt }, end = S.turnNo + (S.turn === p ? cf.horizon : 1), t0 = Date.now(), sc = ms.map(() => 0); let w = 0;
+  for (; w < cf.worlds; w++) {
+    if (w && Date.now() - t0 > cf.ms * w / (w + 1)) break;
+    const W = clone(S, p, (S.seed ^ (w * 0x9E3779B1)) + w + 1), alive = w ? ms.map((_, k) => k).sort((a, b) => sc[b] - sc[a]).slice(0, Math.max(4, Math.ceil(ms.length / 2))) : ms.map((_, k) => k);
+    const keep = new Set(alive);
+    ms.forEach((m, k) => { if (!keep.has(k)) { sc[k] = -1e9; return; } const N = clone(W); if (act(N, p, { ...m })) { sc[k] = -1e9; return; } sc[k] += rollout(N, p, end); });
+  }
+  let b = 0; for (let k = 1; k < ms.length; k++) if (sc[k] > sc[b]) b = k;
+  return ms[b];
 }

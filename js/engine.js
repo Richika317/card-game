@@ -373,3 +373,18 @@ export function view(S, p) {
     log: S.log.slice(-60),
   };
 }
+
+/* ---- CPUの先読み用：状態の写しを作る。hide を渡すと、その人から見えないカード（相手の手札と両者のデッキ）をまぜ直す ---- */
+export function clone(S, hide, seed) {
+  const C = {}; for (const i in S.C) { const c = S.C[i]; C[i] = { ...c, tk: { ...c.tk } }; if (c.under) C[i].under = c.under.slice(); if (c.pend) C[i].pend = c.pend.slice(); }
+  const N = { ...S, C, log: [], stack: S.stack.map(x => ({ ...x })), flow: S.flow.map(x => ({ ...x })), trig: S.trig.map(x => ({ ...x })), battle: S.battle && { ...S.battle }, hitT: S.hitT && { ...S.hitT }, brkT: S.brkT && { ...S.brkT },
+    P: S.P.map(P => ({ ...P, deck: P.deck.slice(), hand: P.hand.slice(), field: P.field.slice(), end: P.end.slice(), seal: P.seal.slice() })) };
+  if (seed != null) N.seed = seed | 0;
+  if (hide != null) {
+    shuffle(N, N.P[hide].deck);
+    const O = N.P[1 - hide], pool = [...O.deck, ...O.hand]; shuffle(N, pool);
+    const ids = pool.map(i => i), nh = O.hand.length; O.hand = ids.slice(0, nh); O.deck = ids.slice(nh);
+    for (const i of O.hand) C[i].z = 'hand'; for (const i of O.deck) C[i].z = 'deck';
+  }
+  return N;
+}

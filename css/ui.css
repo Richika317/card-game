@@ -277,3 +277,33 @@ button.pl:active{filter:brightness(1.4)}
 .art.pic{background-position:50% 22%}
 .cd:has(.art.pic)::after{background:linear-gradient(180deg,rgba(8,9,14,.32) 0,transparent 20%,transparent 62%,rgba(8,9,14,.88) 88%)}
 .bar:has(.btn){margin-bottom:3px}
+
+/* CPUの強さ */
+.cpurow{display:grid;gap:5px}
+.lvs{display:flex;justify-content:flex-end;gap:0}
+.lvs button{min-width:86px;min-height:32px;padding:0 10px;border:1px solid var(--line);margin-left:-1px;background:rgba(8,10,12,.75);color:var(--dim);font-family:var(--serif);font-weight:800;font-size:13px}
+.lvs .on{color:#17130b;background:var(--gold);border-color:var(--gold)}
+/* 確認の切りかえ */
+.conf{width:52px;align-content:center;gap:0;line-height:1;font-family:var(--cap)}
+.conf small{font-family:var(--txt);font-size:9px;color:var(--dim);margin:-10px 0 0}.conf b{font-size:12px;font-weight:800;color:#fff;margin:2px -10px -10px}
+/* 場を離れるカード・大型カードの登場・自分がダメージを受けた時 */
+.fx{position:absolute!important;z-index:6;pointer-events:none;margin:0}
+.fxd{animation:fxd .65s ease-in forwards}.fxs{animation:fxs .65s ease-in forwards}.fxb{animation:fxb .5s ease-in forwards}
+@keyframes fxd{0%{filter:brightness(1)}18%{filter:brightness(3.2) saturate(.2)}100%{filter:brightness(.35) saturate(0);opacity:0;transform:scale(.86) rotate(-5deg);clip-path:polygon(0 0,38% 8%,62% 0,100% 12%,88% 48%,100% 88%,58% 96%,34% 84%,0 100%,14% 52%)}}
+@keyframes fxs{0%{box-shadow:0 0 0 3px #c79bff,0 0 24px 8px #8a4fd6}60%{filter:hue-rotate(60deg) brightness(.8);opacity:1}100%{opacity:0;transform:scale(.2) rotate(60deg);filter:hue-rotate(60deg) brightness(.6)}}
+@keyframes fxb{100%{opacity:0;transform:translateY(var(--dy)) scale(.7)}}
+.drawn{animation:drawn .42s cubic-bezier(.2,.9,.3,1) backwards}
+@keyframes drawn{0%{transform:translate(38vmax,-20%) rotate(14deg);opacity:0}}
+.cutin{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;background:radial-gradient(60% 80% at 50% 50%,rgba(4,5,6,.2),rgba(4,5,6,.78));animation:cutbg 1.15s forwards}
+.cutin .big{margin:0;width:auto;height:min(calc(var(--vh) * 78),560px);animation:cut 1.15s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 0 2px #fff,0 0 70px 14px var(--a)}
+@keyframes cutbg{0%,100%{opacity:0}15%,78%{opacity:1}}
+@keyframes cut{0%{transform:scale(2.1);filter:brightness(4)}22%{transform:scale(1);filter:none}78%{transform:scale(1.04)}100%{transform:scale(.4) translateY(20%);opacity:0}}
+.hurt{position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 calc(var(--vh) * 22) rgba(214,40,46,.85);animation:hurt .7s ease-out forwards}
+@keyframes hurt{100%{opacity:0}}
+.gone{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:11;display:flex;align-items:center;gap:14px;padding:12px 18px;background:#3a1417;border:1px solid #e2b48a;color:#fff;font-weight:700;white-space:nowrap}
+.gone .btn{width:auto;min-width:130px}
+/* あそびかた */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 34px;align-content:start;padding:12px max(20px,env(safe-area-inset-left)) 30px}
+.rules h2{font-family:var(--serif);font-weight:800;font-size:18px;color:var(--gold);margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.rules ul{padding-left:1.1em}.rules li,.rules p{font-size:14px;line-height:1.65;margin:3px 0}.rules li::marker{color:var(--gold2)}.rules b{color:#fff}
+@media (prefers-reduced-motion:reduce){.cutin,.hurt,.fx{display:none}}
