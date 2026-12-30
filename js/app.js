@@ -236,10 +236,13 @@ function index(V) { const m = {}; if (V.fz) m[V.fz.i] = { ...V.fz, z: 'fz' }; fo
 const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン', seal: '封印ゾーン', stack: '発動中', fz: 'フィールドカード置き場' };
 
 /* ================= 画面 ================= */
+let lastHtml = '';
 function render() {
   const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
   const keep = [...document.querySelectorAll('.scroll')].map(e => e.scrollTop);
-  $app.innerHTML = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
+  const html = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
+  if (html === lastHtml && $app.firstChild) return;   // 何も変わっていなければ描き直さない（押している途中のボタンや動きを消さないため）
+  lastHtml = html; $app.innerHTML = html;
   document.querySelectorAll('.scroll').forEach((e, k) => { if (keep[k]) e.scrollTop = keep[k]; });
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
   fitText($app); if (st.screen === 'game') afterGame();
@@ -483,6 +486,14 @@ $app.addEventListener('click', ev => {
     case 'dsave': { const e = st.edit, d = { name: e.name.trim() || '自作デッキ', cards: e.cards.slice().sort() }; if (e.idx != null) st.decks[e.idx] = d; else { st.decks.push(d); e.idx = st.decks.length - 1; } store.set('cg_decks', st.decks); st.deckSel = 'u' + e.idx; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを保存しました'); }
     case 'ddel': st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
   }
+});
+let down = null; const sig = e => JSON.stringify(e.dataset) + e.className.replace(/\b(can|tg|sel|enter|drawn|peeking)\b/g, '').trim();
+$app.addEventListener('pointerdown', ev => { const e = ev.target.closest('button,[data-c],[data-do]'); down = e && { el: e, sig: sig(e) }; }, { capture: true });
+/* 押してから離すまでの間に描き直されると、ブラウザはその押下を無かったことにする。同じ場所に同じボタンがあれば、代わりに押す */
+$app.addEventListener('pointerup', ev => {
+  const d = down; down = null; if (!d || d.el.isConnected || (drag && drag.on) || peekHeld) return;
+  const e = document.elementFromPoint(ev.clientX, ev.clientY), n = e && e.closest('button,[data-c],[data-do]');
+  if (n && sig(n) === d.sig) { n.click(); swallow = true; setTimeout(() => { swallow = false; }, 40); }
 });
 /* 1枚のカードの行動。素材や対象が要るものは、先にそれを選ぶ。to＝ドラッグで直接落とした相手 */
 function doAct(x, to) {
