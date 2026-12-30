@@ -1,11 +1,13 @@
 /* 見た目。夜の闘技場のようなプレイマット。相手側は赤、自分側は青の光。
    カードの枠は種類の色（モンスター金／ブレイク赤／エクス青／リミット紫／ジャッジメント白黒）。 */
-@font-face{font-family:"Dela";src:url("../fonts/dela-gothic-one-latin-400-normal.woff2") format("woff2");font-display:swap}
+/* 数字だけ別の書体にする（Cinzel の「1」は「I」に見えるため） */
+@font-face{font-family:"Num";src:url("../fonts/crimson-pro-latin-800-normal.woff2") format("woff2");font-weight:400 900;font-display:swap;size-adjust:112%;unicode-range:U+0030-0039,U+002B,U+002D,U+2212,U+002F,U+00D7}
+@font-face{font-family:"Cinzel";src:url("../fonts/cinzel-latin-800-normal.woff2") format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0020-007E}
 :root{
   --bg:#070a18;--panel:#11162e;--panel2:#1a2145;--ink:#eef1ff;--dim:#8f98c4;--line:rgba(160,175,255,.22);
   --gold:#ffd66b;--gold2:#b9791a;--red:#ff4d5e;--blue:#4db2ff;--go:#5cf2ff;
   --mon:#f3bf45;--brk:#ff5648;--ex:#4d95ff;--lim:#b56bff;--jdg:#d5d9e6;--tok:#8fc07a;
-  --num:"Dela","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+  --num:"Num","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
   --txt:"Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
@@ -29,7 +31,7 @@ button{cursor:pointer;touch-action:manipulation}
 /* ---- カード ----
    黒い漆のような地に、種類の色のふち（--a / --a2 / --ah は下の「大きいカード」で決めている）。絵はカードいっぱい。
    左上の丸がコスト、下に名前とATK。ATKの左の点がいまのレベル（Lv1 赤／Lv2 黄／Lv3・Lv:T 水色）。 */
-:root{--serif:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;--cap:"Cinzel","Shippori Mincho B1","Hiragino Mincho ProN",serif}
+:root{--serif:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;--cap:"Num","Cinzel","Shippori Mincho B1","Hiragino Mincho ProN",serif}
 .cd,.rc{--f1:var(--a);--f2:var(--a2);--f3:var(--ah)}
 .cd{position:relative;container-type:inline-size;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:0;border:0;border-radius:7px;color:#f6f1e6;overflow:hidden;text-align:center;
   background:linear-gradient(140deg,var(--f3),var(--f1) 22%,var(--f2) 55%,var(--f1) 80%,var(--f3));box-shadow:0 3px 8px rgba(0,0,0,.65)}
