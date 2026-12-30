@@ -44,7 +44,7 @@ function move(S, i, z) {
   if (c.tok && z !== 'field') { c.z = 'gone'; return; }   // トークンはフィールドを離れると消える
   if (z === 'end' && fz(S) === 'sealAll' && D(c.id).type !== 'F') z = 'seal';   // 《見捨てられた船》
   c.z = z; if (ZONES.includes(z)) P[z].push(i);
-  if (z !== 'field') Object.assign(c, { lv: 1, js: null, tp: 0, tk: {}, ok: false, jl: false, tr: false });
+  if (z !== 'field') Object.assign(c, { lv: 1, js: null, tp: 0, tk: {}, ok: false, jl: false, tr: false, atkT: 0, atkN: 0, blkT: 0, blkN: 0, useT: 0 });
 }
 function qTrig(S, i, key, x) { const c = S.C[i]; if (c.z === 'gone') return; const e = key === 'onJudge' ? (mode(S, i) || {}).onJudge : D(c.id)[key]; if (e) S.trig.push({ p: c.o, iid: i, key, x: x || {}, z: c.z }); }
 function destroy(S, i, x) { if (S.C[i].z !== 'field') return; log(S, nm(S, i) + 'はエンドゾーンへ'); move(S, i, 'end'); qTrig(S, i, 'onDead', x); }
@@ -52,7 +52,7 @@ function draw(S, p, n) { const P = S.P[p]; for (let k = 0; k < n && P.deck.lengt
 function dmg(S, p, n) {
   const sh = Math.min(n, S.P[p].shield || 0); if (sh) { S.P[p].shield -= sh; n -= sh; log(S, pn(S, p) + 'はダメージを' + sh + '防いだ'); if (!n) return; }
   S.P[p].hp -= n; log(S, pn(S, p) + 'に' + n + 'ダメージ（HP ' + Math.max(0, S.P[p].hp) + '）'); }
-function token(S, p, n) { for (let k = 0; k < n && S.P[p].field.length < RULES.fieldMax; k++) { const i = newCard(S, 'tok', p, 'field'); Object.assign(S.C[i], { tok: true, ok: true, sum: S.turnNo }); S.P[p].field.push(i); } }
+function token(S, p, n) { for (let k = 0; k < n && S.P[p].field.length < fieldMax(S); k++) { const i = newCard(S, 'tok', p, 'field'); Object.assign(S.C[i], { tok: true, ok: true, sum: S.turnNo }); S.P[p].field.push(i); } }
 function judge(S, i) {
   const c = S.C[i], d = D(c.id); if (d.type !== 'J' || c.jl) return;
   const hp = S.P[c.o].hp, ns = hp <= d.bmax ? 'B' : hp >= d.wmin ? 'W' : null;
@@ -93,6 +93,7 @@ function H(S, p, me) {
 export function deckErrors(ids) {
   const e = [], cnt = {};
   if (ids.length < RULES.deckMin || ids.length > RULES.deckMax) e.push(`デッキは${RULES.deckMin}〜${RULES.deckMax}枚（いま${ids.length}枚）`);
+  if (!ids.every(id => typeof id === 'string' && Object.hasOwn(CARDS, id))) return ['使えないカードが入っています'];
   for (const id of ids) { if (!CARDS[id] || CARDS[id].type === 'T') { e.push('使えないカードが入っています'); return e; } cnt[id] = (cnt[id] || 0) + 1; }
   let t10 = 0, m10 = 0;
   for (const id in cnt) {
