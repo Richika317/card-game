@@ -33,9 +33,9 @@ export const CARDS = {
   c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, evo: 'エンドゾーンから召喚するとLv2になる', text: 'エンドゾーンからも召喚できる。',
     onSummon: { run: (h, t, x) => { if (x.from === 'end') h.lvUp(h.me); } },
     lv2: { power: 2000, force: true, text: 'Lv2：戦闘で強制勝利する。' } },
-  c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 1500, text: '戦闘で負けた時、手札に戻る。',
+  c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 2500, text: '戦闘で負けた時、手札に戻る。',
     onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
-  b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト5以下のモンスター1体を手札に加える。', ai: 'dev',
+  b203: { name: '墓あらし', type: 'B', cost: 1, text: '自分のエンドゾーンのコスト5以下のモンスター1体を手札に加える。', ai: 'dev',
     play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 5), run: (h, t) => h.toHand(t) } },
   c204: { name: '腐肉あさり', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきATK+1000。',
     pw: h => 1000 * Math.floor(h.zone('end').filter(i => isMon(h.def(i))).length / 2) },
@@ -53,7 +53,7 @@ export const CARDS = {
   b304: { name: '召喚破り', type: 'B', cost: 3, text: '相手がコスト7以下のモンスターを召喚した時に使える。その召喚を無効にしてエンドゾーンへ送る。', ai: 'counter',
     play: { when: h => { const t = h.top(); return !!t && t.k === 'summon' && t.p !== h.p && !t.neg && ['M', 'J'].includes(h.def(t.iid).type) && h.def(t.iid).cost <= 7; },
       run: h => h.negate() } },
-  b305: { name: '突撃命令', type: 'B', cost: 3, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
+  b305: { name: '突撃命令', type: 'B', cost: 2, text: '自分のモンスター1体は、ターン終了までATK+3000。', ai: 'buff', buff: 3000,
     play: { tgt: h => h.mine(), run: (h, t) => h.pump(t, 3000) } },
 
   b306: { name: '追い討ち', type: 'B', cost: 2, text: 'モンスターの攻撃で相手のHPにダメージを与えたターンにだけ使える。相手に1ダメージ。', ai: 'finish',
@@ -66,33 +66,33 @@ export const CARDS = {
     onSummon: { tgt: h => h.theirs().filter(i => isMon(h.def(i)) && h.def(i).cost <= 6), run: (h, t) => h.bounce(t) } },
   b402: { name: '突風', type: 'B', cost: 4, text: 'モンスター1体を持ち主の手札に戻す。', ai: 'removal',
     play: { tgt: h => h.all(), run: (h, t) => h.bounce(t) } },
-  c403: { name: '渡り鳥', race: '鳥', type: 'M', cost: 4, power: 4000, text: '起動(1ターンに1度)：このカードを手札に戻す。相手の効果に対応して逃げられる。',
+  c403: { name: '渡り鳥', race: '鳥', type: 'M', cost: 4, power: 4500, text: '起動(1ターンに1度)：このカードを手札に戻す。相手の効果に対応して逃げられる。',
     act: { run: h => h.bounce(h.me) }, ai: 'dodge' },
 
   // コスト5：バランス
   c501: { name: '重装騎士', race: '戦士', type: 'M', cost: 5, power: 5500, text: '' },
-  c502: { name: '魔導士', race: '魔法使い', type: 'M', cost: 5, power: 4500, text: '召喚成功時、カードを1枚引く。',
+  c502: { name: '魔導士', race: '魔法使い', type: 'M', cost: 5, power: 5000, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
   b503: { name: '回復の泉', type: 'B', cost: 5, text: '自分のHPを2回復し、カードを1枚引く。', ai: 'heal',
     play: { run: h => { h.heal(2); h.draw(1); } } },
   j504: { name: '天秤の番人', race: '天使', type: 'J', cost: 5, power: 1000, bmax: 4, wmin: 7,
     text: '',
     black: { power: 9000, text: 'ブラック(HP4以下)：ATK9000。' },
-    white: { power: 5000, text: 'ホワイト(HP7以上)：ATK5000。ホワイトになった時、HPを1回復。', onJudge: { run: h => h.heal(1) } } },
+    white: { power: 6000, text: 'ホワイト(HP7以上)：ATK6000。ホワイトになった時、HPを1回復。', onJudge: { run: h => h.heal(1) } } },
 
   // コスト6：Lv2が強い
-  c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 4000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
+  c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 5000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
     onOppReset: { run: h => h.lvUp(h.me) },
     act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } },
     lv2: { power: 9000, text: 'Lv2：ATK9000。' }, lv3: { power: 1000, text: 'Lv3：ATK1000。' } },
-  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 5000, evo: '戦闘で勝つとLv2になる', text: '',
+  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 6000, evo: '戦闘で勝つとLv2になる', text: '',
     onWin: { run: h => h.lvUp(h.me) },
     lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
   b603: { name: 'レベルアップ', type: 'B', cost: 1, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
     play: { tgt: h => h.mine().filter(i => h.def(i).lv2 && h.card(i).lv < 2), run: (h, t) => h.lvUp(t) } },
 
   // コスト7：封印
-  c701: { name: '封印術師', race: '魔法使い', type: 'M', cost: 7, power: 6000, text: '召喚成功時、相手モンスター1体を封印する。',
+  c701: { name: '封印術師', race: '魔法使い', type: 'M', cost: 7, power: 6500, text: '召喚成功時、相手モンスター1体を封印する。',
     onSummon: { tgt: h => h.theirs(), run: (h, t) => h.seal(t) } },
   b702: { name: '封印の鎖', type: 'B', cost: 7, text: '相手モンスター1体を封印し、カードを1枚引く。', ai: 'removal',
     play: { tgt: h => h.theirs(), run: (h, t) => { h.seal(t); h.draw(1); } } },
@@ -100,7 +100,7 @@ export const CARDS = {
     play: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 
   // コスト8：重いが展開できると強い
-  c801: { name: '軍団長', race: '戦士', type: 'M', cost: 8, power: 7000, aura: 1000, text: '召喚成功時、子分トークンを2体出す。自分のほかのモンスターはATK+1000。',
+  c801: { name: '軍団長', race: '戦士', type: 'M', cost: 8, power: 7500, aura: 1000, text: '召喚成功時、子分トークンを2体出す。自分のほかのモンスターはATK+1000。',
     onSummon: { run: h => h.token(2) } },
   c802: { name: '巨神兵', race: '巨人', type: 'M', cost: 8, power: 11000, text: '自分のほかのモンスターが2体以上いないと攻撃できない。',
     canAtk: h => h.mine().length >= 3 },
@@ -120,10 +120,10 @@ export const CARDS = {
 
   // トゥルーカード：ふつうに COST を払って召喚できる。または、デッキの上から T-COST の枚数を取って「トゥルー召喚」できる（コストは払わない）。
   // 取ったカードはこのカードの下に重なる。トゥルー召喚した時だけ lvT（Lv:T）のATKと効果になる。下のカードは、上のカードがフィールドを離れるとエンドゾーンへ。
-  r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 9, power: 6000, text: '', ai: 'actRemoval',
+  r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 12, power: 6000, text: '', ai: 'actRemoval',
     lv2: { power: 8000, text: 'Lv2：ATK8000。' },
-    lvT: { power: 10000, text: 'Lv:T（トゥルー召喚時）：ATK10000。起動(1ターンに1度)：下のカードを1枚エンドゾーンへ送り、相手モンスター1体を封印する。' },
-    act: { when: h => h.card(h.me).tr && h.under().length > 0, tgt: h => h.theirs(), run: (h, t) => { if (h.detach()) h.seal(t); } } },
+    lvT: { power: 7000, text: 'Lv:T（トゥルー召喚時）：ATK7000。起動(1ターンに1度)：下のカードを6枚エンドゾーンへ送り、相手のATK5000以下のモンスター1体を封印する。' },
+    act: { when: h => h.card(h.me).tr && h.under().length >= 6, tgt: h => h.theirs().filter(i => h.pow(i) <= 5000), run: (h, t) => { for (let k = 0; k < 6; k++) h.detach(); h.seal(t); } } },
 
   // フィールドカード：コスト0。場に1枚だけ置け、効果はお互いに適用される。新しく出すと前のものはエンドゾーンへ。
   // （名前と効果は当時のカードのまま。fz が engine.js の中の効果の名前）
@@ -143,8 +143,8 @@ export const CARDS = {
   x01: { name: '合体騎士', race: '戦士', type: 'X', ex: 12, power: 7000, text: '召喚成功時、カードを1枚引く。',
     onSummon: { run: h => h.draw(1) } },
   x02: { name: '融合竜', race: '竜', type: 'X', ex: 15, power: 10000, dbl: true, text: '直接攻撃のダメージが2になる。' },
-  x03: { name: '群れの王', race: '小鬼', type: 'X', ex: 5, power: 4000, text: '召喚成功時、子分トークンを2体出す。',
-    onSummon: { run: h => h.token(2) } },
+  x03: { name: '群れの王', race: '小鬼', type: 'X', ex: 7, power: 4500, text: '召喚成功時、子分トークンを1体出す。',
+    onSummon: { run: h => h.token(1) } },
 
   // リミットカード：エンドゾーンのエクスカードをオーバーコストの枚数だけ封印して召喚
   l01: { name: '限界神', race: '神', type: 'L', over: 2, power: 13000, immune: true, text: 'このカード以外の効果を受けない。召喚成功時、相手モンスター1体を破壊する。',
@@ -156,8 +156,8 @@ export const CARDS = {
 const rep = o => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id));
 export const SAMPLE_DECKS = [
   { name: '群れとゾンビ', note: '軽いモンスターを並べて押す', cards: rep({ c101: 3, c102: 3, b103: 3, b104: 2, b105: 2, c201: 3, c202: 3, c204: 3, c205: 2, b203: 2, c301: 3, c302: 3, b303: 3, b305: 3, b306: 2, c401: 2, c501: 3, f04: 1, f09: 1, x03: 1 }) },
-  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 2, j504: 2, c601: 3, c602: 2, b603: 2, c701: 3, b702: 2, b703: 1, c801: 2, c802: 1, c803: 1, b307: 2, c901: 1, c902: 1, c1001: 1, b1002: 1, b304: 2, f02: 1, f03: 1, r01: 2, x01: 1, x02: 1, l01: 1, l02: 1 }) },
-  { name: 'エクスとリミット', note: '手札を重ねてエクスカードを出し、リミットカードにつなげる', cards: rep({ x01: 1, x02: 1, x03: 1, l01: 1, l02: 1, r01: 1, c101: 3, b103: 2, c201: 3, c205: 3, c302: 2, b303: 3, b304: 2, c401: 3, c403: 2, c501: 3, c502: 3, b503: 2, j504: 3, c602: 2, b603: 1, c701: 1, b703: 2, b1002: 1, f02: 1, f04: 1 }) },
+  { name: '封印と大型', note: '封印でしのいで重いカードを通す', cards: rep({ c302: 3, b303: 3, b304: 2, c401: 3, b402: 2, c403: 2, c501: 3, c502: 3, b503: 1, j504: 2, c601: 3, c602: 2, b603: 1, c701: 3, b702: 2, c801: 2, c803: 1, c901: 1, c902: 1, c1001: 1, b1002: 1, f02: 1, f03: 1, r01: 2, x01: 1, x02: 1, x03: 1, l02: 1 }) },
+  { name: 'エクスとリミット', note: '手札を重ねてエクスカードを出し、リミットカードにつなげる', cards: rep({ x01: 1, x02: 1, x03: 1, l01: 1, l02: 1, c101: 3, b103: 2, c201: 3, c205: 3, c302: 2, b303: 3, b304: 2, c401: 3, c403: 3, c501: 3, c502: 3, b503: 2, j504: 3, c602: 2, b603: 1, c701: 1, b703: 2, b1002: 1, f02: 1, f04: 1 }) },
 ];
 /* カードの枠の画像（種類ごと）。例： M: 'images/frames/monster.png'　書いていない種類はCSSの枠のまま */
 export const FRAMES = {};

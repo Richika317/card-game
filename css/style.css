@@ -9,13 +9,14 @@
   --txt:"Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
 /* 画面の大きさ。js/app.js の fit() が、回転後の幅・高さの1%をここに入れる */
 :root{--vw:1vw;--vh:1dvh;--card:59/86}   /* --card＝カードの縦横比（遊戯王のカードと同じ 59mm×86mm） */
 /* いつも横画面：スマホを縦に持っていても、全体を90度回して横長に表示する（html.rot は fit() が付ける） */
 #stage{position:relative;height:calc(var(--vh) * 100);overflow:hidden}
 html.rot,html.rot body{overflow:hidden}
-html.rot #stage{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+html:not(.rot) #stage{width:calc(var(--vw) * 100);transform-origin:0 0;transform:scale(var(--k,1))}
+html.rot #stage{position:fixed;top:0;left:100vw;width:calc(var(--vw) * 100);height:calc(var(--vh) * 100);transform-origin:0 0;transform:rotate(90deg) scale(var(--k,1))}
 body{font:14px/1.5 var(--txt);background:#02030a;color:var(--ink);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #app{height:100%;margin:0 auto;position:relative;overflow:hidden;overflow:clip;background:var(--bg)}
 button,input,select{font:inherit;color:inherit}

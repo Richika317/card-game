@@ -93,13 +93,13 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['b1002'] }, op: { field: ['c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('天罰', [S.P[1].field.length, S.P[1].hp], [0, 9]);
 }
 { // トゥルー・エクス・リミット
-  let [S, x] = scene({ me: { hand: ['r01'] }, op: { field: ['c801'] } }); const dk = S.P[0].deck.length; go(S, { a: 'summon', iid: x.mehand[0], tru: true }); eq('トゥルー召喚', [power(S, x.mehand[0]), S.P[0].deck.length, S.P[0].cost], [CARDS.r01.lvT.power, dk - CARDS.r01.tcost, 10]);
-  go(S, { a: 'eff', iid: x.mehand[0], tgt: x.opfield[0] }); eq('トゥルーの効果', [names(S, 1, 'seal'), S.P[0].end.length], [['軍団長'], 1]);
+  let [S, x] = scene({ me: { hand: ['r01'] }, op: { field: ['c502', 'c901'] } }); const dk = S.P[0].deck.length; go(S, { a: 'summon', iid: x.mehand[0], tru: true }); eq('トゥルー召喚', [power(S, x.mehand[0]), S.P[0].deck.length, S.P[0].cost], [CARDS.r01.lvT.power, dk - CARDS.r01.tcost, 10]);
+  go(S, { a: 'eff', iid: x.mehand[0], tgt: x.opfield[0] }); eq('トゥルーの効果', [names(S, 1, 'seal'), S.P[0].end.length], [['魔導士'], 6]);
   [S, x] = scene({ me: { hand: ['r01'] }, op: { field: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('トゥルーを普通に召喚', [power(S, x.mehand[0]), S.P[0].cost, can(S, 0, a => a.a === 'eff')], [CARDS.r01.power, 10 - CARDS.r01.cost, false]);
   [S, x] = scene({ me: { hand: ['x01', 'c801'], field: ['c501'] } }); eq('エクス 素材不足は断る', act(S, 0, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1]] }), '素材のコストが足りません');
   go(S, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1], x.mefield[0]] }); eq('合体騎士', [names(S, 0, 'field'), S.P[0].end.length, S.P[0].hand.length, S.P[0].cost], [['合体騎士'], 2, 1, 10]);
   [S, x] = scene({ me: { field: ['x02'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('融合竜', S.P[1].hp, 8);
-  [S, x] = scene({ me: { hand: ['x03', 'c501'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1]] }); eq('群れの王', names(S, 0, 'field'), ['群れの王', '子分', '子分']);
+  [S, x] = scene({ me: { hand: ['x03', 'c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1]] }); eq('群れの王', names(S, 0, 'field'), ['群れの王', '子分']);
   [S, x] = scene({ me: { hand: ['l01'], end: ['x01', 'x02'] }, op: { field: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: x.meend }); eq('限界神', [names(S, 0, 'field'), S.P[0].seal.length, names(S, 1, 'end')], [['限界神'], 2, ['軍団長']]);
   [S, x] = scene({ me: { hand: ['l02'], end: ['x01'], seal: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: x.meend }, x.meseal[0]); eq('封印を破る者', names(S, 0, 'hand'), ['軍団長']);
 }
