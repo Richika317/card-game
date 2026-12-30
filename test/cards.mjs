@@ -10,7 +10,7 @@ const other = p => 1 - p;
 /* 場面を作る。{me:{hand,field,end,seal}, op:{…}, turnNo, phase} の id で並べる。自分＝0 */
 function scene(o = {}) {
   const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['自分', '相手'], 7);
-  while (S.prompt.kind !== 'main') act(S, S.prompt.p, S.prompt.kind === 'mull' ? { a: 'mull', iids: [] } : S.prompt.kind === 'order' ? { a: 'order', first: S.prompt.p === 0 } : { a: 'pass' });
+  while (S.prompt.kind !== 'main') act(S, S.prompt.p, S.prompt.kind === 'mull' ? { a: 'mull', iids: [] } : S.prompt.kind === 'janken' ? { a: 'janken', h: S.prompt.p } : S.prompt.kind === 'order' ? { a: 'order', first: S.prompt.p === 0 } : { a: 'pass' });
   S.turnNo = o.turnNo || 3;
   for (const p of [0, 1]) { const P = S.P[p]; for (const i of P.hand.splice(0)) { S.C[i].z = 'deck'; P.deck.push(i); } }
   const mk = (id, p, z) => { const i = S.n++; S.C[i] = { id, o: p, z, lv: 1, js: null, tp: 0, tk: {}, ok: z === 'field', sum: 0, atkT: 0, atkN: 0, blkT: 0, blkN: 0, useT: 0, ...(id === 'tok' ? { tok: true } : {}) }; if (z === 'fz') S.fz = i; else S.P[p][z].push(i); return i; };
@@ -127,6 +127,13 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene(); S.P[1].deck.length = 0; S.P[1].deck.push(...[]); act(S, 0, { a: 'next' }); eq('デッキ切れ', S.winner, 0);
   eq('変なデッキを断る', [deckErrors(Array(40).fill('constructor')).length > 0, deckErrors([1, 2, null]).length > 0], [true, true]);
   [S, x] = scene({ op: { hand: ['c1001'] } }); eq('相手の手札は見えない', JSON.stringify(view(S, 0)).includes('c1001'), false);
+}
+{ // じゃんけん：全部の組み合わせ
+  for (const [a, b, w] of [[0, 1, 0], [1, 2, 0], [2, 0, 0], [1, 0, 1], [2, 1, 1], [0, 2, 1], [0, 0, null], [1, 1, null], [2, 2, null]]) {
+    const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['a', 'b'], 1); act(S, 0, { a: 'mull', iids: [] }); act(S, 1, { a: 'mull', iids: [] });
+    act(S, 0, { a: 'janken', h: a }); eq('相手の手は見えない', JSON.stringify(view(S, 1)).includes('jk'), false); act(S, 1, { a: 'janken', h: b });
+    eq('じゃんけん ' + a + ' 対 ' + b, [S.prompt.kind, w == null ? null : S.prompt.p], [w == null ? 'janken' : 'order', w]);
+  }
 }
 for (const d of SAMPLE_DECKS) eq('サンプルデッキ ' + d.name, deckErrors(d.cards), []);
 for (const [id, d] of Object.entries(CARDS)) if (['M', 'X', 'L', 'J', 'R'].includes(d.type)) eq('ATKがある ' + d.name, d.power >= 0, true);

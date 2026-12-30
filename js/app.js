@@ -135,7 +135,7 @@ function strike(e, V) {
   Object.assign(g.style, { left: a.l + 'px', top: a.t + 'px', width: a.r - a.l + 'px', height: a.b - a.t + 'px' }); g.style.setProperty('--dx', b.x - a.x + 'px'); g.style.setProperty('--dy', (b.y - a.y) * .86 + 'px'); return g;
 }
 function setView(V) {
-  const key = JSON.stringify([V.g, V.turnNo, V.phase, V.prompt && [V.prompt.p, V.prompt.kind], V.stack.length, V.log.length, V.winner]);
+  const key = JSON.stringify([V.g, V.turnNo, V.phase, V.prompt && [V.prompt.p, V.prompt.kind], V.stack.length, V.log.length, V.winner, V.ev.length ? V.ev[V.ev.length - 1].n : 0]);
   if (drag) endDrag();
   const pv = st.V, out = pv && pv.g === V.g && st.screen === 'game' ? leaving(pv, V) : []; st.hold = 0;
   const news = pv && pv.g === V.g && pv.ev ? V.ev.filter(e => e.n > (pv.ev.length ? pv.ev[pv.ev.length - 1].n : 0)) : [], hit = news.find(e => e.k === 'hit'), sg = hit && st.screen === 'game' ? strike(hit, V) : null;
@@ -143,9 +143,9 @@ function setView(V) {
   for (const e of news) if (e.k === 'play' && e.p !== V.me) { showPlayed(e.id); st.hold = 900; }
   if (sg) st.hold = Math.max(st.hold, 350);
   const fld = W => new Set(W.P.flatMap(P => P.field.map(c => c.i)));
-  if (pv && pv.g === V.g && V.turnNo) { const old = fld(pv); st.fx = { enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
+  if (pv && pv.g === V.g && (V.turnNo || news.length)) { const old = fld(pv); st.fx = { enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
     drawn: new Set(pv.P[V.me].hand.length < V.P[V.me].hand.length || pv.turnNo !== V.turnNo ? V.P[V.me].hand.map(c => c.i).filter(i => !pv.P[V.me].hand.some(c => c.i === i)) : []), cut: V.P.flatMap(P => P.field).find(c => !old.has(c.i) && (['X', 'L'].includes(CARDS[c.id].type) || c.tr || CARDS[c.id].cost >= 8)),
-    banner: pv.turnNo !== V.turnNo ? (V.turn === V.me ? 'あなたのターン' : '相手のターン') : pv.phase !== V.phase && V.phase === 'attack' ? 'アタックフェイズ' : '' }; } else st.fx = null;
+    banner: news.some(e => e.k === 'jk') ? (e => { const N = ['グー', 'チョキ', 'パー'], me = V.me; return N[e.h[me]] + ' 対 ' + N[e.h[1 - me]] + '　' + (e.w == null ? 'あいこ' : e.w === me ? '勝ち' : '負け'); })(news.find(e => e.k === 'jk')) : pv.turnNo !== V.turnNo ? (V.turn === V.me ? 'あなたのターン' : '相手のターン') : pv.phase !== V.phase && V.phase === 'attack' ? 'アタックフェイズ' : '' }; } else st.fx = null;
   if (pv && pv.g === V.g) {
     const me = V.me, old = fld(pv), now = fld(V), cnt = (W, z) => W.P.reduce((n, P) => n + P[z].length, 0), hand = W => Array.isArray(W.P[me].hand) ? W.P[me].hand.length : 0;
     const left = [...old].filter(i => !now.has(i)).length;
@@ -164,8 +164,9 @@ function setView(V) {
   }
   if (st.fx && st.fx.cut) st.hold = Math.max(st.hold, 1000);
   if (st.fx) { st.fx.act = new Set(news.filter(e => e.k === 'eff').map(e => e.i)); st.fx.hide = sg && hit.a; }
+  if (typeof lastMove !== 'undefined' && Date.now() - lastMove > 400 && !peekHeld && peekId != null) hidePeek();
   st.V = V;
-  if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null; if (st.sheet && st.sheet !== 'log') st.sheet = null;
+  if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null;
     const pr = V.prompt, L = pr && pr.legal;
     if (L && pr.kind === 'mull') st.pick = { type: 'multi', kind: 'mull', from: V.P[V.me].hand.map(c => c.i), chosen: [] };
     if (L && pr.kind === 'enddisc') st.pick = { type: 'multi', kind: 'disc', from: [...L[0].ex, ...L[0].breaks], chosen: [] };
@@ -330,13 +331,14 @@ function gameHtml() {
   let say = '';
   if (V.winner != null) say = V.winner === 2 ? '引き分け' : V.winner === me ? 'あなたの勝ち' : 'あなたの負け';
   else if (st.busy) say = '送信中…';
-  else if (!mine) say = V.turn === me ? '相手の対応を待っています' : '相手が考えています';
+  else if (!mine) { const l = V.log[V.log.length - 1] || ''; say = V.turn == null || !l || l.startsWith('─') || !V.turnNo ? '相手を待っています' : esc(l); }   // 相手が動いている間は、いま起きたことを出す
   else if (st.pick && st.pick.type === 'tgt') say = st.pick.A.a === 'attack' ? '攻撃する相手を選ぶ' : '対象を選ぶ';
   else if (pr.kind === 'main') say = V.phase === 'attack' ? '攻撃するモンスターを選ぶ' : '使うカードを選ぶ';
   else if (pr.kind === 'chain') say = itemTxt(top) + ' に対応できます';
   else if (pr.kind === 'prio') say = V.battle ? '戦闘の前にカードを使えます' : '相手のターン。カードを使えます';
   else if (pr.kind === 'block') say = `《${esc(CARDS[ix[V.battle.a].id].name)}》${V.battle.t === 'P' ? 'の直接攻撃' : 'が《' + esc(CARDS[ix[V.battle.t].id].name) + '》に攻撃'}。${L.some(x => x.a === 'block' && x.iid != null) ? 'ブロックできます' : 'カードを使えます'}`;
-  else if (pr.kind === 'order') say = 'じゃんけんに勝ちました。先攻・後攻を選ぶ';
+  else if (pr.kind === 'janken') say = 'じゃんけん';
+  else if (pr.kind === 'order') say = '先攻か後攻を選ぶ';
   else if (pr.kind === 'mull') say = '引き直すカードを選ぶ（1度だけ）';
   else if (pr.kind === 'enddisc') say = 'ターンエンド。捨てるカードがあれば選ぶ';
   else if (pr.kind === 'target') say = '効果の対象を選ぶ';
@@ -351,7 +353,8 @@ function gameHtml() {
     else if (pr.kind === 'chain' || pr.kind === 'prio') bar = turnB('data-act="pass"', '何も', 'しない');
     else if (pr.kind === 'block') bar = turnB('data-act="noblock"', 'ブロック', 'しない');
   }
-  const order = !st.sheet && V.winner == null && mine && !st.busy && pr.kind === 'order' ? '<div class="veil"></div><div class="sheet"><h2>じゃんけんに勝ちました</h2><p class="hint">先攻か後攻を選んでください。</p><div class="row2"><button class="btn" data-act="first">先攻</button><button class="btn red" data-act="second">後攻</button></div></div>' : '';
+  const order = !st.sheet && V.winner == null && mine && !st.busy && pr.kind === 'janken' ? '<div class="veil"></div><div class="sheet jk"><h2>じゃんけん</h2><p class="hint">勝った人が、先攻か後攻を選べます。</p><div class="row2"><button class="btn" data-jk="0">グー</button><button class="btn" data-jk="1">チョキ</button><button class="btn" data-jk="2">パー</button></div></div>'
+    : !st.sheet && V.winner == null && mine && !st.busy && pr.kind === 'order' ? '<div class="veil"></div><div class="sheet"><h2>じゃんけんに勝ちました</h2><p class="hint">先攻か後攻を選んでください。</p><div class="row2"><button class="btn" data-act="first">先攻</button><button class="btn red" data-act="second">後攻</button></div></div>' : '';
   const result = V.winner != null ? `<div class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}"><b>${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</b>${V.P.some(P => P.hp <= 0) ? '' : `<p class="hint">${V.winner === 2 ? 'お互いの' : V.winner === me ? '相手の' : 'あなたの'}デッキがなくなりました</p>`}<div class="row2"><button class="btn ghost" data-do="leave">ホームへ</button>${st.sess.rematch ? '<button class="btn" data-do="rematch">もう一度</button>' : ''}</div>${st.sess.role === 'guest' ? '<p class="hint">もう一度遊ぶ時は、部屋を作った人が始めます。</p>' : ''}</div>` : '';
   const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; return tile(c, cls(c) + (fx.drawn && fx.drawn.has(c.i) ? ' drawn' : ''), '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
   /* 盤：7列×3段。上段＝相手（デッキ・モンスター5・フィールド）、中段＝両者のエンド/封印と HP、下段＝自分 */
@@ -477,6 +480,7 @@ $app.addEventListener('click', ev => {
   if (t.dataset.lv) { st.cpu = t.dataset.lv; store.set('cg_cpu', st.cpu); return render(); }
   if (t.dataset.tab) { st.edit.f = t.dataset.tab; render(); const sc = document.querySelectorAll('.scroll')[1]; if (sc) sc.scrollTop = 0; return; }
   if (t.dataset.zone) { st.sheet = { zone: t.dataset.zone }; return render(); }
+  if (t.dataset.jk) return send({ a: 'janken', h: +t.dataset.jk });
   if (t.dataset.act) { const a = t.dataset.act; return send(a === 'noblock' ? { a: 'block', iid: null } : a === 'first' ? { a: 'order', first: true } : a === 'second' ? { a: 'order', first: false } : { a }); }
   if (t.dataset.go) { const x = L.filter(m => m.iid === st.sel)[+t.dataset.go]; return x && doAct(x); }
   if (t.dataset.c) {
@@ -615,7 +619,9 @@ function showPeek(el) {
 function hidePeek() { clearTimeout(peekT); $peek.hidden = true; peekId = null; if (peekEl) peekEl.classList.remove('peeking'); peekEl = null; }
 const cardEl = ev => { const el = ev.target.closest && ev.target.closest('.cd[data-c]'); return el && el.dataset.c !== 'P' ? el : null; };
 addEventListener('pointerdown', unlock, { capture: true });
-$app.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const el = cardEl(ev); if (el) showPeek(el); });
+/* マウスは、実際に動かして乗せた時だけ出す（止めているマウスの下にカードが来ただけでは出さない） */
+let lastMove = 0;
+$app.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || (!ev.movementX && !ev.movementY) || ev.buttons) return; lastMove = Date.now(); const el = cardEl(ev); if (el && (el !== peekEl || $peek.hidden)) showPeek(el); });
 $app.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse' && cardEl(ev)) hidePeek(); });
 $app.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') return; const el = cardEl(ev); if (!el) return; downXY = [ev.clientX, ev.clientY]; clearTimeout(peekT); peekT = setTimeout(() => { peekHeld = true; showPeek(el); if (navigator.vibrate) navigator.vibrate(8); }, 330); });
 $app.addEventListener('pointermove', ev => { if (downXY && !peekHeld && Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 12) clearTimeout(peekT); });

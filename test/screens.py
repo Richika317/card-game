@@ -21,19 +21,24 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_timeout(400); ok('読みこみ直しても残る','テスト<b>デッキ' in pg.inner_text('#deckSel option:checked'))
         tap('.hnav [data-do=deck]'); tap('[data-do=ddel]'); pg.wait_for_timeout(200); ok('デッキを消す','テスト' not in pg.inner_text('#deckSel'))
         tap('[data-lv=easy]'); tap('[data-do=cpu]'); pg.wait_for_timeout(300); tap('.pick .cd'); ok('引き直しを選ぶ',q('.pick .chosen') is not None); tap('[data-do=multiok]'); pg.wait_for_timeout(1500)
-        if q('[data-act=first]'): tap('[data-act=first]'); pg.wait_for_timeout(500)
+        for k in range(12):
+            if q('.veil') is None and q('.phx .num') and pg.inner_text('.phx .num')!='0': break
+            if q('[data-jk]'): tap('[data-jk="%d"]'%(k%3))
+            elif q('[data-act=first]'): tap('[data-act=first]')
+            pg.wait_for_timeout(700)
+        ok('じゃんけんから始まる',pg.inner_text('.phx .num')!='0')
         tap('[data-do=menu]'); ok('メニュー',q('.sheet.box') is not None); tap('.sheet [data-do=close]'); tap('[data-do=log]'); ok('記録',q('.loglist') is not None); tap('.sheet .btn'); 
         for k in range(3): pg.evaluate("document.querySelector('[data-do=conf]').click()"); pg.wait_for_timeout(60)
         if name!='PC' and q('.hand .cd'):
             c=pg.evaluate("()=>{const r=document.querySelector('.hand .cd').getBoundingClientRect();return [Math.max(r.x,0)+10,r.y+r.height/2]}"); cdp=ctx.new_cdp_session(pg)
             cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':c[0]+20,'y':c[1]}]}); pg.wait_for_timeout(500); ok('長押しで詳細',pg.evaluate("!document.querySelector('.peek').hidden")); cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(450); ok('離すと消える',pg.evaluate("document.querySelector('.peek').hidden"))
-        for n in range(900):   # 最後まで遊ぶ
+        for n in range(1600):   # 最後まで遊ぶ
             if q('.result'): break
-            for s in ('.sheet [data-do=multiok]:not([disabled])','[data-act=first]','.sheet .tg','.board .tg','.cmds [data-go]','.info [data-do=close]','.hand .cd.can','.zone.me .cd.can','.turn:not([disabled])','.sheet [data-do=close]'):
+            for s in ('.sheet [data-do=multiok]:not([disabled])','.sheet [data-multi]:not(.chosen)','.sheet:not(:has(.tg)) [data-do=close]','[data-jk]','[data-act=first]','.sheet .tg','.board .tg','.cmds [data-go]','.info [data-do=close]','.hand .cd.can','.zone.me .cd.can','.turn:not([disabled])','.sheet [data-do=close]'):
                 e=q(s)
                 if e and not (s=='.hand .cd.can' and n%7==6): e.evaluate('e=>e.click()'); break
             pg.wait_for_timeout(60)
-        ok('最後まで遊べる',q('.result') is not None)
+        ok('最後まで遊べる（ターン%s、%d手、%s）'%(pg.inner_text('.phx .num'),n,pg.inner_text('.say')),q('.result') is not None)
         if q('.result'): tap('[data-do=rematch]'); pg.wait_for_timeout(300); ok('もう一度',q('.pick') is not None); pg.reload(); pg.wait_for_timeout(400); ok('途中から再開',q('.board') is not None); tap('[data-do=multiok]'); pg.wait_for_timeout(300)
         pg.evaluate("()=>{const e=document.querySelector('[data-act=first]');if(e)e.click()}"); pg.wait_for_timeout(300); tap('[data-do=menu]'); tap('.sheet [data-do=leave]'); ok('やめるとホーム',q('.home') is not None); pg.reload(); pg.wait_for_timeout(300); ok('やめた後は再開しない',q('.home') is not None)
         ok('エラーなし '+str(errs[:3]),not errs); ctx.close()

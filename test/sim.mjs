@@ -13,6 +13,7 @@ function randomMove(S, p) {
   const L = legal(S, p), pr = S.prompt, m = pick(L.length > 2 && R() < .7 ? L.filter(x => x.a !== 'next' && x.a !== 'endturn' && x.a !== 'pass') : L), A = { a: m.a, iid: m.iid };
   if (m.tgts) A.tgt = pick(m.tgts);
   if (m.a === 'order') A.first = m.first;
+  if (m.a === 'janken') A.h = m.h;
   if (m.a === 'mull') A.iids = S.P[p].hand.filter(() => R() < .3);
   if (m.a === 'disc') A.iids = R() < .5 ? [] : m.ex.length && R() < .5 ? [m.ex[0]] : m.breaks.filter(() => R() < .3);
   if (m.a === 'summon' && m.mats) A.mats = m.over ? m.mats.slice(0, m.over) : m.mats.filter(() => R() < .7);

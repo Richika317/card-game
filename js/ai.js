@@ -19,6 +19,7 @@ export function quick(S, p) {
   const theirs = t => t.filter(i => S.C[i].o === o && S.C[i].z === 'field');
   switch (pr.kind) {
     case 'mull': return { a: 'mull', iids: P.hand.filter(i => (d(i).cost || 0) >= 9) };
+    case 'janken': return { a: 'janken', h: Math.floor(Math.random() * 3) };
     case 'order': return { a: 'order', first: true };
     case 'target': { const t = L[0].tgts; return { a: 'target', tgt: best(t, i => S.C[i].o === o ? pw(i) : (d(i).cost || 0) * 1000 + (d(i).power || 0)) }; }
     case 'enddisc': {   // 手札が詰まっていたら1枚捨てて回す（手札5枚だと引けないので）
@@ -129,7 +130,7 @@ function moves(S, p) {   // できる手を、対象や素材まで決めた形�
 function rollout(N, p, endTurn) { let g = 0; while (N.winner == null && N.turnNo < endTurn && g++ < 400) { const q = N.prompt.p, e = act(N, q, quick(N, q)); if (e) break; } return value(N, p); }
 export function think(S, p, opt = {}) {
   const pr = S.prompt, base = quick(S, p);
-  if (pr.kind === 'mull' || pr.kind === 'order') return base;
+  if (pr.kind === 'mull' || pr.kind === 'order' || pr.kind === 'janken') return base;
   const ms = moves(S, p); if (ms.length <= 1) return ms[0] || base;
   const cf = { ...CFG, ...opt }, end = S.turnNo + (S.turn === p ? cf.horizon : 1), t0 = Date.now(), sc = ms.map(() => 0); let w = 0;
   for (; w < cf.worlds; w++) {
