@@ -10,7 +10,7 @@ const other = p => 1 - p;
 /* 場面を作る。{me:{hand,field,end,seal}, op:{…}, turnNo, phase} の id で並べる。自分＝0 */
 function scene(o = {}) {
   const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['自分', '相手'], 7);
-  while (S.prompt.kind !== 'main') act(S, S.prompt.p, S.prompt.kind === 'mull' ? { a: 'mull', iids: [] } : S.prompt.kind === 'janken' ? { a: 'janken', h: S.prompt.p } : S.prompt.kind === 'order' ? { a: 'order', first: S.prompt.p === 0 } : { a: 'pass' });
+  while (S.prompt.kind !== 'main') act(S, S.prompt.p, S.prompt.kind === 'mull' ? { a: 'mull', iids: [] } : S.prompt.kind === 'order' ? { a: 'order', first: S.prompt.p === 0 } : { a: 'pass' });
   S.turnNo = o.turnNo || 3;
   for (const p of [0, 1]) { const P = S.P[p]; for (const i of P.hand.splice(0)) { S.C[i].z = 'deck'; P.deck.push(i); } }
   const mk = (id, p, z) => { const i = S.n++; S.C[i] = { id, o: p, z, lv: 1, js: null, tp: 0, tk: {}, ok: z === 'field', sum: 0, atkT: 0, atkN: 0, blkT: 0, blkN: 0, useT: 0, ...(id === 'tok' ? { tok: true } : {}) }; if (z === 'fz') S.fz = i; else S.P[p][z].push(i); return i; };
@@ -44,7 +44,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['b103'], field: ['c501', 'c501', 'c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('わらわら満員', S.P[0].field.length, 5);
   [S, x] = scene({ me: { hand: ['b104'] }, op: { field: ['c501'] } }); eq('足払いは自分のターンに使えない', can(S, 0, a => a.a === 'play'), false);
   toNext(S, S => S.turn === 1 && S.phase === 'attack' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); eq('足払い', can(S, 1, a => a.a === 'attack' && a.iid === x.opfield[0]), false);
-  [S, x] = scene({ me: { hand: ['b105'] }, op: { field: ['c501'] } }); toNext(S, S => S.turn === 1 && S.phase === 'attack' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0] }); act(S, 1, { a: 'attack', iid: x.opfield[0], tgt: 'P' }); settle(S); eq('見切り', S.P[0].hp, 10);
+  [S, x] = scene({ me: { hand: ['b105'] }, op: { field: ['c501'] } }); toNext(S, S => S.turn === 1 && S.phase === 'attack' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0] }); act(S, 1, { a: 'attack', iid: x.opfield[0], tgt: 'P' }); settle(S); eq('見切り', S.P[0].hp, RULES.hp);
 }
 { // コスト2
   let [S, x] = scene({ me: { end: ['c201'], hand: ['c201'] } }); go(S, { a: 'summon', iid: x.meend[0] }); eq('ゾンビ兵 エンドから', [S.C[x.meend[0]].lv, kw(S, x.meend[0], 'force')], [2, true]); go(S, { a: 'summon', iid: x.mehand[0] }); eq('ゾンビ兵 手札から', [S.C[x.mehand[0]].lv, kw(S, x.mehand[0], 'force')], [1, false]);
@@ -60,7 +60,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['c501'] }, op: { hand: ['b304'] } }); act(S, 0, { a: 'summon', iid: x.mehand[0] }); eq('召喚破り 使える', can(S, 1, a => a.a === 'play'), true); go(S, { a: 'play', iid: x.ophand[0] }); eq('召喚破り', [names(S, 0, 'field'), names(S, 0, 'end'), S.P[0].cost], [[], ['重装騎士'], 5]);
   [S, x] = scene({ me: { hand: ['c801'] }, op: { hand: ['b304'] } }); act(S, 0, { a: 'summon', iid: x.mehand[0] }); eq('召喚破り コスト8には使えない', S.prompt.kind, 'main');
   [S, x] = scene({ me: { hand: ['b305'], field: ['c501'] } }); go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('突撃命令', power(S, x.mefield[0]), 9500); toNext(S, S => S.turn === 1); eq('突撃命令 ターン後', power(S, x.mefield[0]), 5500);
-  [S, x] = scene({ me: { hand: ['b306'], field: ['c501'] }, phase: 'attack' }); eq('追い討ち まだ使えない', can(S, 0, a => a.a === 'play'), false); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'play', iid: x.mehand[0] }); eq('追い討ち', [S.P[1].hp, S.P[0].hand.length], [8, 1]);
+  [S, x] = scene({ me: { hand: ['b306'], field: ['c501'] }, phase: 'attack' }); eq('追い討ち まだ使えない', can(S, 0, a => a.a === 'play'), false); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'play', iid: x.mehand[0] }); eq('追い討ち', [S.P[1].hp, S.P[0].hand.length], [RULES.hp - 2, 1]);
   [S, x] = scene({ me: { hand: ['b307'] }, op: { hand: ['c901'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('手札くずし', [S.P[1].hand.length, names(S, 1, 'end')], [0, ['覇王竜']]);
 }
 { // コスト4・5
@@ -69,7 +69,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { field: ['c403'] } }); go(S, { a: 'eff', iid: x.mefield[0] }); eq('渡り鳥', names(S, 0, 'hand'), ['渡り鳥']);
   [S, x] = scene({ me: { hand: ['c502'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('魔導士', S.P[0].hand.length, 1);
   [S, x] = scene({ me: { hand: ['b503'] }, hp: [5, 10] }); go(S, { a: 'play', iid: x.mehand[0] }); eq('回復の泉', [S.P[0].hp, S.P[0].hand.length], [7, 1]);
-  [S, x] = scene({ me: { hand: ['b503'] }, hp: [9, 10] }); go(S, { a: 'play', iid: x.mehand[0] }); eq('回復の泉 上限', S.P[0].hp, 10);
+  [S, x] = scene({ me: { hand: ['b503'] }, hp: [RULES.hp - 1, RULES.hp] }); go(S, { a: 'play', iid: x.mehand[0] }); eq('回復の泉 上限', S.P[0].hp, RULES.hp);
   for (const [hp, js, pw, h2] of [[3, 'B', CARDS.j504.black.power, 3], [5, null, CARDS.j504.power, 5], [8, 'W', CARDS.j504.white.power, 9]]) { [S, x] = scene({ me: { hand: ['j504'] }, hp: [hp, 10] }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('天秤の番人 HP' + hp, [S.C[x.mehand[0]].js, power(S, x.mehand[0]), S.P[0].hp], [js, pw, h2]); }
 }
 { // コスト6・7
@@ -90,7 +90,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { field: ['c902'] }, op: { field: ['c901'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('死神 対 覇王竜', [names(S, 1, 'end'), names(S, 0, 'field')], [['覇王竜'], ['死神']]);
   [S, x] = scene({ me: { field: ['c902'] }, op: { field: ['c902'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('強制勝利どうし', [S.P[0].field.length, S.P[1].field.length], [0, 0]);
   [S, x] = scene({ me: { hand: ['c1001'], field: ['c501'] }, op: { field: ['c501', 'c901'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('終焉の王', [names(S, 0, 'field'), names(S, 1, 'field')], [['終焉の王'], ['覇王竜']]);
-  [S, x] = scene({ me: { hand: ['b1002'] }, op: { field: ['c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('天罰', [S.P[1].field.length, S.P[1].hp], [0, 9]);
+  [S, x] = scene({ me: { hand: ['b1002'] }, op: { field: ['c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('天罰', [S.P[1].field.length, S.P[1].hp], [0, RULES.hp - 1]);
 }
 { // トゥルー・エクス・リミット
   let [S, x] = scene({ me: { hand: ['r01'] }, op: { field: ['c502', 'c901'] } }); const dk = S.P[0].deck.length; go(S, { a: 'summon', iid: x.mehand[0], tru: true }); eq('トゥルー召喚', [power(S, x.mehand[0]), S.P[0].deck.length, S.P[0].cost], [CARDS.r01.lvT.power, dk - CARDS.r01.tcost, 10]);
@@ -98,7 +98,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['r01'] }, op: { field: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('トゥルーを普通に召喚', [power(S, x.mehand[0]), S.P[0].cost, can(S, 0, a => a.a === 'eff')], [CARDS.r01.power, 10 - CARDS.r01.cost, false]);
   [S, x] = scene({ me: { hand: ['x01', 'c801'], field: ['c501'] } }); eq('エクス 素材不足は断る', act(S, 0, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1]] }), '素材のコストが足りません');
   go(S, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1], x.mefield[0]] }); eq('合体騎士', [names(S, 0, 'field'), S.P[0].end.length, S.P[0].hand.length, S.P[0].cost], [['合体騎士'], 2, 1, 10]);
-  [S, x] = scene({ me: { field: ['x02'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('融合竜', S.P[1].hp, 8);
+  [S, x] = scene({ me: { field: ['x02'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('融合竜', S.P[1].hp, RULES.hp - 2);
   [S, x] = scene({ me: { hand: ['x03', 'c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: [x.mehand[1]] }); eq('群れの王', names(S, 0, 'field'), ['群れの王', '子分']);
   [S, x] = scene({ me: { hand: ['l01'], end: ['x01', 'x02'] }, op: { field: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: x.meend }); eq('限界神', [names(S, 0, 'field'), S.P[0].seal.length, names(S, 1, 'end')], [['限界神'], 2, ['軍団長']]);
   [S, x] = scene({ me: { hand: ['l02'], end: ['x01'], seal: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0], mats: x.meend }, x.meseal[0]); eq('封印を破る者', names(S, 0, 'hand'), ['軍団長']);
@@ -120,7 +120,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
 { // 基本ルール
   let [S, x] = scene({ turnNo: 1, me: { field: ['c501'] } }); act(S, 0, { a: 'next' }); eq('先攻1ターン目は攻撃できない', S.phase !== 'attack', true);
   [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('同じATKは相打ち', [S.P[0].field.length, S.P[1].field.length], [0, 0]);
-  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c801'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロック', [S.P[1].hp, names(S, 0, 'end')], [10, ['重装騎士']]);
+  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c801'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロック', [S.P[1].hp, names(S, 0, 'end')], [RULES.hp, ['重装騎士']]);
   [S, x] = scene({ me: { hand: ['c403'], field: ['c403'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'eff', iid: x.mefield[0] }); eq('手札に戻したら新しいカード扱い', [S.C[x.mefield[0]].atkT, S.C[x.mefield[0]].useT], [0, 0]);
   [S, x] = scene({ me: { hand: ['b303'] }, op: { field: ['c502'], hand: ['b402'] }, cost: [10, 10] }); act(S, 0, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); act(S, 1, { a: 'play', iid: x.ophand[0], tgt: x.opfield[0] }); settle(S); eq('後出し先処理', [names(S, 1, 'hand'), S.P[1].end.length], [['魔導士'], 1]);
   [S, x] = scene({ me: { field: ['c501'] }, phase: 'attack', hp: [10, 1] }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('HP0で勝ち', S.winner, 0);
@@ -141,12 +141,10 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { field: ['c602'] }, op: { field: ['c301'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('見習い剣聖は攻撃で2つ上がらない', S.C[x.mefield[0]].lv, 2);
   for (const [id, d] of Object.entries(CARDS)) if (d.type === 'M') eq('Lv1〜Lv3がある ' + d.name, [d.power, d.lv2.power, d.lv3.power].every(n => n > 0), true);
 }
-{ // じゃんけん：全部の組み合わせ
-  for (const [a, b, w] of [[0, 1, 0], [1, 2, 0], [2, 0, 0], [1, 0, 1], [2, 1, 1], [0, 2, 1], [0, 0, null], [1, 1, null], [2, 2, null]]) {
-    const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['a', 'b'], 1); act(S, 0, { a: 'mull', iids: [] }); act(S, 1, { a: 'mull', iids: [] });
-    act(S, 0, { a: 'janken', h: a }); eq('相手の手は見えない', JSON.stringify(view(S, 1)).includes('jk'), false); act(S, 1, { a: 'janken', h: b });
-    eq('じゃんけん ' + a + ' 対 ' + b, [S.prompt.kind, w == null ? null : S.prompt.p], [w == null ? 'janken' : 'order', w]);
-  }
+{ // コイントス：表なら0番、裏なら1番が先攻・後攻を選ぶ。かたよらない
+  const n = [0, 0];
+  for (let k = 0; k < 400; k++) { const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['a', 'b'], k * 7919); act(S, 0, { a: 'mull', iids: [] }); act(S, 1, { a: 'mull', iids: [] }); const e = S.ev.find(e => e.k === 'coin'); n[e.w]++; if (k < 6) { eq('コイントスで決まった人が選ぶ', [S.prompt.kind, S.prompt.p], ['order', e.w]); act(S, e.w, { a: 'order', first: false }); eq('後攻を選ぶと相手から', S.turn, 1 - e.w); } }
+  eq('コイントスはかたよらない ' + n, Math.abs(n[0] - 200) < 50, true);
 }
 for (const d of SAMPLE_DECKS) eq('サンプルデッキ ' + d.name, deckErrors(d.cards), []);
 for (const [id, d] of Object.entries(CARDS)) if (['M', 'X', 'L', 'J', 'R'].includes(d.type)) eq('ATKがある ' + d.name, d.power >= 0, true);

@@ -23,10 +23,9 @@ with sync_playwright() as p:
         tap('[data-lv=easy]'); tap('[data-do=cpu]'); pg.wait_for_timeout(300); tap('.pick .cd'); ok('引き直しを選ぶ',q('.pick .chosen') is not None); tap('[data-do=multiok]'); pg.wait_for_timeout(1500)
         for k in range(12):
             if q('.veil') is None and q('.phx .num') and pg.inner_text('.phx .num')!='0': break
-            if q('[data-jk]'): tap('[data-jk="%d"]'%(k%3))
-            elif q('[data-act=first]'): tap('[data-act=first]')
+            if q('[data-act=first]'): tap('[data-act=first]')
             pg.wait_for_timeout(700)
-        ok('じゃんけんから始まる',pg.inner_text('.phx .num')!='0')
+        ok('コイントスから始まる',pg.inner_text('.phx .num')!='0')
         tap('[data-do=menu]'); ok('メニュー',q('.sheet.box') is not None); tap('.sheet [data-do=close]'); tap('[data-do=log]'); ok('記録',q('.loglist') is not None); tap('.sheet .btn'); 
         for k in range(3): pg.evaluate("document.querySelector('[data-do=conf]').click()"); pg.wait_for_timeout(60)
         if name!='PC' and q('.hand .cd'):
@@ -34,7 +33,7 @@ with sync_playwright() as p:
             cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':c[0]+20,'y':c[1]}]}); pg.wait_for_timeout(500); ok('長押しで詳細',pg.evaluate("!document.querySelector('.peek').hidden")); cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(450); ok('離すと消える',pg.evaluate("document.querySelector('.peek').hidden"))
         for n in range(1600):   # 最後まで遊ぶ
             if q('.result'): break
-            for s in ('.sheet [data-do=multiok]:not([disabled])','.sheet [data-multi]:not(.chosen)','.sheet:not(:has(.tg)) [data-do=close]','[data-jk]','[data-act=first]','.sheet .tg','.board .tg','.cmds [data-go]','.info [data-do=close]','.hand .cd.can','.zone.me .cd.can','.turn:not([disabled])','.sheet [data-do=close]'):
+            for s in ('.sheet [data-do=multiok]:not([disabled])','.sheet [data-multi]:not(.chosen)','.sheet:not(:has(.tg)) [data-do=close]','[data-act=first]','.sheet .tg','.board .tg','.cmds [data-go]','.info [data-do=close]','.hand .cd.can','.zone.me .cd.can','.turn:not([disabled])','.sheet [data-do=close]'):
                 e=q(s)
                 if e and not (s=='.hand .cd.can' and n%7==6): e.evaluate('e=>e.click()'); break
             pg.wait_for_timeout(60)

@@ -29,7 +29,8 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `js/ai.js` | CPUの考え（先を試して選ぶ。相手の手札はのぞかない） |
 | `js/app.js` | 画面と、対戦の進め方（CPU戦／部屋を作る／部屋に入る） |
 | `js/net.js` | 通信 |
-| `js/sound.js` | 効果音（ファイルを使わずその場で合成。本物の音に差し替える口もある） |
+| `js/sound.js` | 音を鳴らす所（場面ごとのBGM、効果音、音量） |
+| `audio/` | BGMと効果音。出どころと作者は `audio/README.md` |
 | `css/ui.css` | 画面の見た目（ホーム・対戦・デッキ作り） |
 | `css/style.css` | カードの見た目と土台 |
 | `images/ui/` | 盤面の床・額縁・ボタン・カードの裏。床は `tools/make_floor.py` で作り直せる |
@@ -41,6 +42,7 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `docs/open-questions.md` | メモだけでは決まらなかったことと、いまの仮の決め |
 | `docs/balance.md` | バランス調整の記録 |
 | `tools/stamp.mjs` | **公開する前に実行する**。更新直後に古いファイルと混ざるのを防ぐ |
+| `tools/make_sounds.py` | 効果音とBGMを、集めた録音から作り直す |
 | `tools/balance.mjs` | デッキとカードの強さを測る |
 | `test/cards.mjs` | カード全種が書いてあるとおりに動くかの確認 |
 | `test/sim.mjs` | 数百試合を自動で回して、止まったり壊れたりしないかの確認 |

@@ -113,10 +113,10 @@ export function deckErrors(ids) {
 
 /* ---- ゲーム開始 ---- */
 export function newGame(decks, names, seed) {
-  const S = { v: 1, seed: seed | 0, n: 1, turn: 0, turnNo: 0, phase: 'setup', C: {}, stack: [], flow: [], trig: [], prompt: null, battle: null, log: [], winner: null,
+  const S = { v: 2, seed: seed | 0, n: 1, turn: 0, turnNo: 0, phase: 'setup', C: {}, stack: [], flow: [], trig: [], prompt: null, battle: null, log: [], winner: null,
     P: [0, 1].map(p => ({ name: names[p], hp: RULES.hp, cost: RULES.cost, deck: [], hand: [], field: [], end: [], seal: [] })) };
   for (const p of [0, 1]) { for (const id of decks[p]) S.P[p].deck.push(newCard(S, id, p, 'deck')); shuffle(S, S.P[p].deck); draw(S, p, RULES.hand); }
-  S.flow.push({ t: 'reset' }, { t: 'janken' }, { t: 'mull', p: 1 }, { t: 'mull', p: 0 });
+  S.flow.push({ t: 'reset' }, { t: 'coin' }, { t: 'mull', p: 1 }, { t: 'mull', p: 0 });
   run(S); return S;
 }
 
@@ -165,7 +165,6 @@ export function legal(S, p) {
   const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return [];
   switch (pr.kind) {
     case 'mull': return [{ a: 'mull' }];
-    case 'janken': return [0, 1, 2].map(h => ({ a: 'janken', h }));   // 0 グー／1 チョキ／2 パー
     case 'order': return [{ a: 'order', first: true }, { a: 'order', first: false }];
     case 'target': return [{ a: 'target', tgts: pr.opts }];
     case 'enddisc': return [{ a: 'disc', ...discOpts(S, p) }];
@@ -185,7 +184,7 @@ export function legal(S, p) {
 export function act(S, p, A) {
   const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return '今は操作できません';
   if (A.a === 'block' && A.iid == null) A.iid = null;
-  const m = legal(S, p).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'janken' || x.h === A.h) && (A.a !== 'summon' || !!x.tru === !!A.tru));
+  const m = legal(S, p).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'summon' || !!x.tru === !!A.tru));
   if (!m) return 'その操作はできません';
   if (m.tgts && !m.tgts.includes(A.tgt)) return '対象が正しくありません';
   const P = S.P[p], o = 1 - p, uniq = a => Array.isArray(a) && new Set(a).size === a.length;
@@ -213,7 +212,6 @@ export function act(S, p, A) {
     case 'mull':
       if (A.iids.length) { for (const i of A.iids) move(S, i, 'deck'); shuffle(S, P.deck); draw(S, p, A.iids.length); log(S, pn(S, p) + 'は' + A.iids.length + '枚引き直した'); }
       break;
-    case 'janken': S.jk[p] = A.h; break;
     case 'order': S.turn = A.first ? p : o; log(S, pn(S, S.turn) + 'が先攻'); break;
     case 'pass': if (pr.kind === 'chain') S.flow.push({ t: 'resolve' }); break;
     case 'play': {
@@ -270,14 +268,8 @@ export function act(S, p, A) {
 /* ---- 進行の手順 ---- */
 const STEP = {
   mull(S, st) { S.prompt = { p: st.p, kind: 'mull' }; },
-  /* じゃんけん：お互いに手を選び、そろったら見せる。あいこならもう一度。勝った人が先攻・後攻を選ぶ */
-  janken(S) {
-    S.jk = S.jk || [null, null]; const q = S.jk.indexOf(null);
-    if (q >= 0) { S.flow.push({ t: 'janken' }); S.prompt = { p: q, kind: 'janken' }; return; }
-    const [a, b] = S.jk, w = a === b ? null : (b - a + 3) % 3 === 1 ? 0 : 1, N = ['グー', 'チョキ', 'パー']; S.jk = [null, null];
-    ev(S, { k: 'jk', h: [a, b], w }); log(S, 'じゃんけん：' + pn(S, 0) + ' ' + N[a] + '、' + pn(S, 1) + ' ' + N[b] + (w == null ? '　あいこ' : '　' + pn(S, w) + 'の勝ち'));
-    if (w == null) S.flow.push({ t: 'janken' }); else S.prompt = { p: w, kind: 'order' };
-  },
+  /* コイントス：表なら部屋を作った人（0番）、裏なら相手の勝ち。勝った人が先攻・後攻を選ぶ */
+  coin(S) { const w = rnd(S) < .5 ? 0 : 1; ev(S, { k: 'coin', w }); log(S, 'コイントス：' + (w ? '裏' : '表') + '　' + pn(S, w) + 'が先攻・後攻を選ぶ'); S.prompt = { p: w, kind: 'order' }; },
   reset(S) {
     const p = S.turn; S.turnNo++; S.phase = 'reset';
     log(S, '── ターン' + S.turnNo + '：' + pn(S, p) + ' ──');

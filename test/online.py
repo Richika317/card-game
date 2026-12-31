@@ -8,7 +8,6 @@ def step(pg):
     if q('.say') is None: return 'nogame'
     say=q('.say').inner_text()
     if q('.result'): return 'end'
-    if q('[data-jk]'): random.choice(pg.query_selector_all('[data-jk]')).click(); return 'janken'
     if q('[data-act=first]'): q('[data-act=first]').click(); return 'order'
     if q('[data-do=multiok]:not([disabled])') and q('.sheet h2') and q('.sheet h2').inner_text() in('最初の手札','ターンエンド'):
         opts=pg.query_selector_all('.sheet [data-multi]')

@@ -3,6 +3,7 @@
    aiMove(S, p, 'hard')：できる手を1つずつ試し、そのあと相手のターンが終わるまでを quick どうしで進めてみて、いちばん良くなった手を選ぶ「つよい」。
    相手の手札とデッキの並びはのぞかない（clone がまぜ直した「ありそうな場面」を何通りか作って平均する）。 */
 import { CARDS } from './cards.js';
+import { RULES } from './rules.js';
 import { legal, act, power, kw, clone } from './engine.js';
 
 /* easy＝quick だけ／normal＝先読みするが、ときどき quick で済ませる／hard＝先読みする */
@@ -19,7 +20,6 @@ export function quick(S, p) {
   const theirs = t => t.filter(i => S.C[i].o === o && S.C[i].z === 'field');
   switch (pr.kind) {
     case 'mull': return { a: 'mull', iids: P.hand.filter(i => (d(i).cost || 0) >= 9) };
-    case 'janken': return { a: 'janken', h: Math.floor(Math.random() * 3) };
     case 'order': return { a: 'order', first: true };
     case 'target': { const t = L[0].tgts; return { a: 'target', tgt: best(t, i => S.C[i].o === o ? pw(i) : (d(i).cost || 0) * 1000 + (d(i).power || 0)) }; }
     case 'enddisc': {   // 手札が詰まっていたら1枚捨てて回す（手札5枚だと引けないので）
@@ -72,7 +72,7 @@ export function quick(S, p) {
         const sm = best(sums.filter(x => !x.mats && !x.tru), x => d(x.iid).cost); if (sm) return { a: 'summon', iid: sm.iid };
         const bn = plays.find(x => d(x.iid).ai === 'buffnow'); if (bn) return { a: 'play', iid: bn.iid, tgt: best(bn.tgts, i => d(i)['lv' + (S.C[i].lv + 1)].power - pw(i) + (d(i).lv2 && d(i).lv2.text ? 3000 : 0)) };
         const dv = plays.find(x => d(x.iid).ai === 'dev' && (d(x.iid).id !== 'b103' || P.field.length <= 3)); if (dv) return { a: 'play', iid: dv.iid, tgt: dv.tgts && best(dv.tgts, i => d(i).cost || 0) };
-        const hl = plays.find(x => d(x.iid).ai === 'heal'); if (hl && P.hp <= 7) return { a: 'play', iid: hl.iid };
+        const hl = plays.find(x => d(x.iid).ai === 'heal'); if (hl && P.hp <= RULES.hp - 3) return { a: 'play', iid: hl.iid };
         return { a: 'next' };
       }
       // アタックフェイズ
@@ -130,7 +130,7 @@ function moves(S, p) {   // できる手を、対象や素材まで決めた形�
 function rollout(N, p, endTurn) { let g = 0; while (N.winner == null && N.turnNo < endTurn && g++ < 400) { const q = N.prompt.p, e = act(N, q, quick(N, q)); if (e) break; } return value(N, p); }
 export function think(S, p, opt = {}) {
   const pr = S.prompt, base = quick(S, p);
-  if (pr.kind === 'mull' || pr.kind === 'order' || pr.kind === 'janken') return base;
+  if (pr.kind === 'mull' || pr.kind === 'order') return base;
   const ms = moves(S, p); if (ms.length <= 1) return ms[0] || base;
   const cf = { ...CFG, ...opt }, end = S.turnNo + (S.turn === p ? cf.horizon : 1), t0 = Date.now(), sc = ms.map(() => 0); let w = 0;
   for (; w < cf.worlds; w++) {

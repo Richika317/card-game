@@ -5,6 +5,7 @@ import { createHash } from 'crypto';
 const root = new URL('..', import.meta.url).pathname, rd = f => readFileSync(root + f);
 const js = readdirSync(root + 'js').filter(f => f.endsWith('.js')).sort(), css = readdirSync(root + 'css').sort(), h = createHash('sha1');
 for (const f of [...js.map(f => 'js/' + f), ...css.map(f => 'css/' + f), 'config.js']) h.update(rd(f));
+for (const d of ['audio/se/', 'audio/bgm/']) for (const f of readdirSync(root + d).sort()) h.update(rd(d + f));   // 音を差し替えた時も版が変わるように
 const v = h.digest('hex').slice(0, 8);
 let s = rd('index.html').toString();
 const map = JSON.stringify({ imports: Object.fromEntries(js.filter(f => f !== 'app.js').map(f => ['./js/' + f, './js/' + f + '?v=' + v])) });
