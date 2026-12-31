@@ -25,6 +25,9 @@ const costOf = (S, d) => (d.cost || 0) + (fz(S) === 'plus1' ? 1 : 0) + (fz(S) ==
 const fieldMax = S => (fz(S) === 'max3' ? 3 : RULES.fieldMax);
 
 /* ---- カードの状態を読む ---- */
+/* Lvを1上げる。Lv3まで。トゥルー召喚したカード（Lv:T）、エクス、リミット、ジャッジメントは上がらない */
+export const canLvUp = (S, i) => { const c = S.C[i]; return !c.tr && !!D(c.id)['lv' + (c.lv + 1)]; };
+function lvUp(S, i) { if (!canLvUp(S, i)) return; const c = S.C[i]; c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった（ATK' + power(S, i) + '）'); }
 export function mode(S, i) { const c = S.C[i], d = D(c.id); if (d.type === 'J') return c.js === 'B' ? d.black : c.js === 'W' ? d.white : null; if (c.tr && d.lvT) return d.lvT; return c.lv >= 3 && d.lv3 ? d.lv3 : c.lv >= 2 && d.lv2 ? d.lv2 : null; }
 export function kw(S, i, k) { const c = S.C[i], m = mode(S, i); return !!(c.tk[k] || (m && m[k] != null ? m[k] : D(c.id)[k])); }
 export function power(S, i) {
@@ -83,7 +86,7 @@ function H(S, p, me) {
     shield: n => { S.P[p].shield = (S.P[p].shield || 0) + n; },
     discardRandom: (q = o) => { const hd = S.P[q].hand; if (hd.length) { const i = hd[Math.floor(rnd(S) * hd.length)]; log(S, pn(S, q) + 'の手札' + nm(S, i) + 'をエンドゾーンへ送った'); move(S, i, 'end'); } },
     hitThisTurn: () => S.hitT && S.hitT[p] === S.turnNo,
-    lvUp: i => { const c = S.C[i], d = D(c.id); if (on(i) && d['lv' + (c.lv + 1)]) { c.lv++; log(S, nm(S, i) + 'はLv' + c.lv + 'になった'); } },
+    lvUp: i => { if (on(i)) lvUp(S, i); },
     draw: (n, q = p) => draw(S, q, n), dmg: (n, q = o) => dmg(S, q, n),
     heal: n => { if (fz(S) === 'heal2') n *= 2; S.P[p].hp = Math.min(RULES.hp, S.P[p].hp + n); log(S, pn(S, p) + 'のHPは' + S.P[p].hp); },
     token: n => token(S, p, n),
@@ -302,7 +305,7 @@ const STEP = {
       if (S.P[it.p].field.length >= fieldMax(S)) { log(S, 'モンスターゾーンがいっぱいで' + nm(S, it.iid) + 'はエンドゾーンへ'); move(S, it.iid, 'end'); return; }
       move(S, it.iid, 'field'); c.ok = true; c.sum = S.turnNo; if (it.tru) { c.tr = true; c.under = c.pend || []; c.pend = null; }
       log(S, nm(S, it.iid) + (it.tru ? 'のトゥルー召喚に成功' : 'の召喚に成功'));
-      if (fz(S) === 'lv2' && d.lv2 && c.lv < 2) { c.lv = 2; log(S, nm(S, it.iid) + 'はLv2になった（フィールドカード）'); }
+      if (fz(S) === 'lv2' && d.lv2 && c.lv < 2 && !c.tr && !kw(S, it.iid, 'immune')) { c.lv = 2; log(S, nm(S, it.iid) + 'はLv2になった（フィールドカード）'); }
       judge(S, it.iid); qTrig(S, it.iid, 'onSummon', { from: it.from, tru: it.tru }); return;
     }
     const fizz = it.tgt != null && S.C[it.tgt].z !== it.tz;
@@ -347,7 +350,8 @@ const STEP = {
       log(S, nm(S, a) + '(' + pa + ') 対 ' + nm(S, d) + '(' + pd + ')' + (fa || fd ? '　強制勝利' : ''));
       if (dDies) destroy(S, d, { battle: true, foe: a });
       if (aDies) destroy(S, a, { battle: true, foe: d });
-      if (dDies && !aDies) qTrig(S, a, 'onWin'); if (aDies && !dDies) qTrig(S, d, 'onWin');
+      if (dDies && !aDies) { if (RULES.lvOnKill && S.C[a].z === 'field') lvUp(S, a); qTrig(S, a, 'onWin', { atk: true }); }
+      if (aDies && !dDies) qTrig(S, d, 'onWin', { atk: false });
       qTrig(S, a, 'onBattle'); qTrig(S, d, 'onBattle');
     }
     if (S.C[a].z === 'field' && S.C[a].tk.dieAfter) destroy(S, a, {});

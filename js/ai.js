@@ -70,7 +70,7 @@ export function quick(S, p) {
           if (s >= x.need && lost < (x.tru ? d(x.iid).lvT.power : d(x.iid).power) && P.field.length - m.filter(i => S.C[i].z === 'field').length < (S.fz != null && CARDS[S.C[S.fz].id].fz === 'max3' ? 3 : 5)) return { a: 'summon', iid: x.iid, mats: m, tru: x.tru };
         }
         const sm = best(sums.filter(x => !x.mats && !x.tru), x => d(x.iid).cost); if (sm) return { a: 'summon', iid: sm.iid };
-        const bn = plays.find(x => d(x.iid).ai === 'buffnow'); if (bn) return { a: 'play', iid: bn.iid, tgt: bn.tgts[0] };
+        const bn = plays.find(x => d(x.iid).ai === 'buffnow'); if (bn) return { a: 'play', iid: bn.iid, tgt: best(bn.tgts, i => d(i)['lv' + (S.C[i].lv + 1)].power - pw(i) + (d(i).lv2 && d(i).lv2.text ? 3000 : 0)) };
         const dv = plays.find(x => d(x.iid).ai === 'dev' && (d(x.iid).id !== 'b103' || P.field.length <= 3)); if (dv) return { a: 'play', iid: dv.iid, tgt: dv.tgts && best(dv.tgts, i => d(i).cost || 0) };
         const hl = plays.find(x => d(x.iid).ai === 'heal'); if (hl && P.hp <= 7) return { a: 'play', iid: hl.iid };
         return { a: 'next' };

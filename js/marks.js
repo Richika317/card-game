@@ -45,7 +45,7 @@ export const MARKS = {
   draw: { g: 'draw', c: 'me', t: '{}ドロー', d: 'カードを引く' },
   token: { g: 'goblin', c: 'me', t: '子分{}体', d: '子分トークンを出す' },
   atk: { g: 'biceps', c: 'me', t: 'ATK{}', d: 'ATKが上がる' },
-  lv: { g: 'up', c: 'me', t: 'Lv2になる', d: 'レベルが上がる' },
+  lv: { g: 'up', c: 'me', t: '{}', d: 'レベルが上がる' },
   neg: { g: 'cancel', c: 'op', t: '召喚を無効', d: '相手の召喚を無効にする' },
   grave: { g: 'tomb', c: 'me', t: 'エンドゾーンから手札へ', d: 'エンドゾーンのカードを手札に加える' },
   revive: { g: 'zombie', c: 'me', t: 'エンドゾーンから召喚', d: 'エンドゾーンからも召喚できる' },
@@ -62,12 +62,12 @@ export const CARD_MARKS = {
   c301: [['atk', '+3000']], c302: [['kill']], b303: [['kill']], b304: [['neg']], b305: [['atk', '+4000']], b306: [['dmg', 1], ['draw', 1]], b307: [['disc', 1]],
   c401: [['bounce', '', 's']], b402: [['bounce']], c403: [['self']],
   c502: [['draw', 1, 's']], b503: [['heal', 2], ['draw', 1]], j504: [['heal', 1, 'W']],
-  c601: [['kill', '', 2]], c602: [['twice', '', 2]], b603: [['lv']],
+  c601: [['kill', '', 2]], c602: [['twice', '', 2]], b603: [['lv', 'Lv+1']],
   c701: [['seal', '', 's']], b702: [['seal'], ['draw', 1]], b703: [['unseal']],
   c801: [['atk', '+1000'], ['token', 2, 's']], c802: [['noAtk']], c803: [['dmg', 1], ['heal', 2]],
   c901: [['immune']], c902: [['force']], c1001: [['kill', '全', 's']], b1002: [['kill', '全'], ['dmg', 1]], r01: [['seal', '', 'T']],
   x01: [['draw', 1, 's']], x02: [['dbl', 2]], x03: [['token', 1, 's']], l01: [['immune'], ['kill', '', 's']], l02: [['unseal', '', 's']],
-  f01: [['heal', 1]], f02: [['cost', 15]], f03: [['draw', '7枚']], f04: [['lv']], f05: [['max', 3]], f06: [['noSum', '9〜']], f07: [['cost', '+1']], f08: [['brk', 'コスト+5']], f09: [['brk', '1回']], f10: [['seal']], f11: [['heal', '×2']],
+  f01: [['heal', 1]], f02: [['cost', 15]], f03: [['draw', '7枚']], f04: [['lv', 'Lv2']], f05: [['max', 3]], f06: [['noSum', '9〜']], f07: [['cost', '+1']], f08: [['brk', 'コスト+5']], f09: [['brk', '1回']], f10: [['seal']], f11: [['heal', '×2']],
 };
 const KEYS = ['force', 'immune', 'dbl', 'twice', 'noAtk', 'noBlk'];
 export const glyph = k => { const m = MARKS[k]; return `<svg viewBox="0 0 512 512" aria-hidden="true"><path d="${G[m.g]}"/>${m.x ? '<path class="sl" d="M80 80 432 432"/>' : ''}</svg>`; };

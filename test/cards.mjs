@@ -77,7 +77,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   toNext(S, S => S.turn === 1 && S.prompt.kind === 'main'); eq('月の射手 Lv2', [S.C[x.mefield[0]].lv, power(S, x.mefield[0])], [2, CARDS.c601.lv2.power]);
   toNext(S, S => S.turn === 0 && S.prompt.kind === 'main'); eq('月の射手の対象（覇王竜は受けない）', legal(S, 0).find(a => a.a === 'eff').tgts, [x.opfield[1]]); go(S, { a: 'eff', iid: x.mefield[0], tgt: x.opfield[1] }); eq('月の射手 使った後', [S.C[x.mefield[0]].lv, names(S, 1, 'end').includes('軍団長')], [1, true]);
   [S, x] = scene({ me: { field: ['c602'] }, op: { field: ['c202', 'c202'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('見習い剣聖', [S.C[x.mefield[0]].lv, can(S, 0, a => a.a === 'attack')], [2, true]); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('見習い剣聖 2回まで', can(S, 0, a => a.a === 'attack'), false);
-  [S, x] = scene({ me: { hand: ['b603'], field: ['c602', 'c501'] } }); eq('レベルアップの対象', legal(S, 0).find(a => a.a === 'play').tgts, [x.mefield[0]]); go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('レベルアップ', S.C[x.mefield[0]].lv, 2);
+  [S, x] = scene({ me: { hand: ['b603'], field: ['c602', 'c501'] } }); eq('レベルアップの対象', legal(S, 0).find(a => a.a === 'play').tgts, x.mefield); go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('レベルアップ', S.C[x.mefield[0]].lv, 2);
   [S, x] = scene({ me: { hand: ['c701'] }, op: { field: ['c801'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('封印術師', names(S, 1, 'seal'), ['軍団長']);
   [S, x] = scene({ me: { hand: ['b702'] }, op: { field: ['c801'] } }); go(S, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); eq('封印の鎖', [names(S, 1, 'seal'), S.P[0].hand.length], [['軍団長'], 1]);
   [S, x] = scene({ me: { hand: ['b703'], seal: ['c801', 'c1001'] } }); eq('解呪の対象', legal(S, 0).find(a => a.a === 'play').tgts, [x.meseal[0]]); go(S, { a: 'play', iid: x.mehand[0], tgt: x.meseal[0] }); eq('解呪', names(S, 0, 'hand'), ['軍団長']);
@@ -107,7 +107,7 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   let [S, x] = scene({ fz: 'f01', hp: [5, 5] }); toNext(S, S => S.turn === 1 && S.prompt.kind === 'main'); eq('天空', [S.P[0].hp, S.P[1].hp], [5, 6]);
   [S, x] = scene({ fz: 'f02' }); toNext(S, S => S.turn === 1 && S.prompt.kind === 'main'); eq('森の神秘', S.P[1].cost, 15);
   [S, x] = scene({ fz: 'f03' }); toNext(S, S => S.turn === 1 && S.prompt.kind === 'main'); eq('海の神秘', S.P[1].hand.length, 7);
-  [S, x] = scene({ fz: 'f04', me: { hand: ['c602', 'c501'] }, cost: [20, 0] }); go(S, { a: 'summon', iid: x.mehand[0] }); go(S, { a: 'summon', iid: x.mehand[1] }); eq('月夜の森', x.mehand.map(i => S.C[i].lv), [2, 1]);
+  [S, x] = scene({ fz: 'f04', me: { hand: ['c602', 'c501'] }, cost: [20, 0] }); go(S, { a: 'summon', iid: x.mehand[0] }); go(S, { a: 'summon', iid: x.mehand[1] }); eq('月夜の森', x.mehand.map(i => S.C[i].lv), [2, 2]);
   [S, x] = scene({ fz: 'f05', me: { hand: ['c501', 'b103'], field: ['c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[1] }); eq('ふたつのソラ トークンも3体まで', S.P[0].field.length, 3); eq('ふたつのソラ', can(S, 0, a => a.a === 'summon'), false);
   [S, x] = scene({ fz: 'f06', me: { hand: ['c901', 'c801'] } }); eq('大自然', legal(S, 0).filter(a => a.a === 'summon').map(a => a.iid), [x.mehand[1]]);
   [S, x] = scene({ fz: 'f07', me: { hand: ['c501'] } }); go(S, { a: 'summon', iid: x.mehand[0] }); eq('夜のお花畑', S.P[0].cost, 4);
@@ -127,6 +127,17 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene(); S.P[1].deck.length = 0; S.P[1].deck.push(...[]); act(S, 0, { a: 'next' }); eq('デッキ切れ', S.winner, 0);
   eq('変なデッキを断る', [deckErrors(Array(40).fill('constructor')).length > 0, deckErrors([1, 2, null]).length > 0], [true, true]);
   [S, x] = scene({ op: { hand: ['c1001'] } }); eq('相手の手札は見えない', JSON.stringify(view(S, 0)).includes('c1001'), false);
+}
+{ // レベル：攻撃して撃破すると1上がる
+  let [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c301', 'c301', 'c301', 'c301'] }, phase: 'attack' }); const a = x.mefield[0], lv = () => [S.C[a].lv, power(S, a)];
+  go(S, { a: 'attack', iid: a, tgt: x.opfield[0] }); eq('撃破でLv2', lv(), [2, CARDS.c501.lv2.power]);
+  S.C[a].atkT = 0; go(S, { a: 'attack', iid: a, tgt: x.opfield[1] }); eq('撃破でLv3', lv(), [3, CARDS.c501.lv3.power]);
+  S.C[a].atkT = 0; go(S, { a: 'attack', iid: a, tgt: x.opfield[2] }); eq('Lv3より上がらない', lv(), [3, CARDS.c501.lv3.power]);
+  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('相打ち', [S.P[0].field.length, S.C[x.mefield[0]].lv], [0, 1]);
+  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c301'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); while (S.prompt.kind !== 'block') act(S, S.prompt.p, { a: 'pass' }); act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロックしてきた相手を撃破', S.C[x.mefield[0]].lv, 2);
+  for (const [id, n] of [['c501', 1], ['c602', 2]]) { [S, x] = scene({ me: { field: ['c301'] }, op: { field: [id] }, phase: 'attack' }); S.C[x.mefield[0]].tk.dieAfter = 1; S.C[x.opfield[0]].tp = 9000; go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('守って勝った ' + CARDS[id].name, S.C[x.opfield[0]].lv, n); }
+  [S, x] = scene({ me: { field: ['c602'] }, op: { field: ['c301'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('見習い剣聖は攻撃で2つ上がらない', S.C[x.mefield[0]].lv, 2);
+  for (const [id, d] of Object.entries(CARDS)) if (d.type === 'M') eq('Lv1〜Lv3がある ' + d.name, [d.power, d.lv2.power, d.lv3.power].every(n => n > 0), true);
 }
 { // じゃんけん：全部の組み合わせ
   for (const [a, b, w] of [[0, 1, 0], [1, 2, 0], [2, 0, 0], [1, 0, 1], [2, 1, 1], [0, 2, 1], [0, 0, null], [1, 1, null], [2, 2, null]]) {

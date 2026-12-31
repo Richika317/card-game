@@ -1,6 +1,6 @@
 /* カードの定義。ぜんぶ仮のカード（名前・数値・効果はあとで本物に差し替える）。
    type: M=モンスター B=ブレイク X=エクス L=リミット J=ジャッジメント R=トゥルー F=フィールド T=トークン
-   power はLv1のATK。lv2 / lv3 を書くと、そのレベルのATKと能力になる。race は種族、evo は「進化」欄の文。
+   power はLv1のATK。Lv2・Lv3 のATKは下の LV_ATK に並べて書く（モンスターは全員 Lv1〜Lv3 を持つ）。レベルで能力が変わるカードだけ lv2 / lv3 に書く。race は種族、evo は「進化」欄の文。
    効果の関数は h（engine.js の H）を受け取る。
      h.p 自分 / h.o 相手 / h.me このカード
      h.mine() h.theirs() h.all()  フィールドのモンスター
@@ -31,8 +31,8 @@ export const CARDS = {
 
   // コスト2：ゾンビ
   c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, evo: 'エンドゾーンから召喚するとLv2になる', text: 'エンドゾーンからも召喚できる。',
-    onSummon: { run: (h, t, x) => { if (x.from === 'end') h.lvUp(h.me); } },
-    lv2: { power: 2000, force: true, text: 'Lv2：戦闘で強制勝利する。' } },
+    onSummon: { run: (h, t, x) => { if (x.from === 'end' && h.card(h.me).lv < 2) h.lvUp(h.me); } },
+    lv2: { force: true, text: 'Lv2から：戦闘で強制勝利する。' }, lv3: { force: true } },
   c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 2500, text: '戦闘で負けた時、手札に戻る。',
     onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
   b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト7以下のモンスター1体を手札に加える。', ai: 'dev',
@@ -83,13 +83,12 @@ export const CARDS = {
   // コスト6：Lv2が強い
   c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 5000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
     onOppReset: { run: h => h.lvUp(h.me) },
-    act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } },
-    lv2: { power: 9000, text: 'Lv2：ATK9000。' }, lv3: { power: 1000, text: 'Lv3：ATK1000。' } },
-  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 6000, evo: '戦闘で勝つとLv2になる', text: '',
-    onWin: { run: h => h.lvUp(h.me) },
-    lv2: { power: 8000, twice: true, text: 'Lv2：ATK8000。1ターンに2回攻撃できる。' } },
-  b603: { name: 'レベルアップ', type: 'B', cost: 2, text: 'Lv2を持つ自分のモンスター1体をLv2にする。', ai: 'buffnow',
-    play: { tgt: h => h.mine().filter(i => h.def(i).lv2 && h.card(i).lv < 2), run: (h, t) => h.lvUp(t) } },
+    act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } } },
+  c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 6000, evo: 'ブロックして勝った時もLvが1上がる', text: '',
+    onWin: { run: (h, t, x) => { if (!x.atk) h.lvUp(h.me); } },
+    lv2: { twice: true, text: 'Lv2から：1ターンに2回攻撃できる。' }, lv3: { twice: true } },
+  b603: { name: 'レベルアップ', type: 'B', cost: 2, text: '自分のモンスター1体のLvを1上げる。', ai: 'buffnow',
+    play: { tgt: h => h.mine().filter(i => !h.card(i).tr && h.def(i)['lv' + (h.card(i).lv + 1)]), run: (h, t) => h.lvUp(t) } },
 
   // コスト7：封印
   c701: { name: '封印術師', race: '魔法使い', type: 'M', cost: 7, power: 6500, text: '召喚成功時、相手モンスター1体を封印する。',
@@ -121,7 +120,6 @@ export const CARDS = {
   // トゥルーカード：ふつうに COST を払って召喚できる。または、デッキの上から T-COST の枚数を取って「トゥルー召喚」できる（コストは払わない）。
   // 取ったカードはこのカードの下に重なる。トゥルー召喚した時だけ lvT（Lv:T）のATKと効果になる。下のカードは、上のカードがフィールドを離れるとエンドゾーンへ。
   r01: { name: '真・竜騎士', race: '竜', type: 'R', cost: 9, tcost: 12, power: 6000, text: '', ai: 'actRemoval',
-    lv2: { power: 6500, text: 'Lv2：ATK6500。' },
     lvT: { power: 7000, text: 'Lv:T（トゥルー召喚時）：ATK7000。起動(1ターンに1度)：下のカードを6枚エンドゾーンへ送り、相手のATK5000以下のモンスター1体を封印する。' },
     act: { when: h => h.card(h.me).tr && h.under().length >= 6, tgt: h => h.theirs().filter(i => h.pow(i) <= 5000), run: (h, t) => { for (let k = 0; k < 6; k++) h.detach(); h.seal(t); } } },
 
@@ -130,7 +128,7 @@ export const CARDS = {
   f01: { name: '天空', type: 'F', cost: 0, fz: 'healTurn', text: 'お互い、自分のターンのリセットフェイズにHPが1回復する。' },
   f02: { name: '森の神秘', type: 'F', cost: 0, fz: 'cap15', text: 'お互い、リセットフェイズに戻るコストが15になる。' },
   f03: { name: '海の神秘', type: 'F', cost: 0, fz: 'hand7', text: 'お互い、ドローフェイズに手札が7枚になるようにドローする。' },
-  f04: { name: '月夜の森', type: 'F', cost: 0, fz: 'lv2', text: '召喚に成功したモンスターは、Lv2になる。(Lv2を持つカードだけ)' },
+  f04: { name: '月夜の森', type: 'F', cost: 0, fz: 'lv2', text: '召喚に成功したモンスターは、すべてLv2になる。' },
   f05: { name: 'ふたつのソラ', type: 'F', cost: 0, fz: 'max3', text: 'お互い、フィールド上にモンスターを3枚までしか召喚できなくなる。' },
   f06: { name: '大自然', type: 'F', cost: 0, fz: 'no9', text: 'お互い、コスト9以上のカードを召喚できなくなる。' },
   f07: { name: '夜のお花畑', type: 'F', cost: 0, fz: 'plus1', text: 'コストを支払うすべてのカードの支払うコストが+1になる。' },
@@ -152,6 +150,22 @@ export const CARDS = {
   l02: { name: '封印を破る者', race: '魔法使い', type: 'L', over: 1, power: 8000, text: '召喚成功時、自分の封印ゾーンのカード1枚を手札に加える。(コスト10は不可)',
     onSummon: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 };
+
+/* モンスターの Lv2・Lv3 のATK（Lv1 は power）。元のカードと同じで、モンスターは全員 Lv1〜Lv3 を持つ。
+   トゥルーは Lv1・Lv2・Lv:T なので Lv2 だけ。エクスは Lv3 固定、ジャッジメントは黒と白なのでここには書かない */
+const LV_ATK = {
+  tok: [1000, 1500], c101: [1500, 2000], c102: [500, 500],
+  c201: [2000, 3000], c202: [3500, 4500], c204: [2000, 3000], c205: [1000, 1000],
+  c301: [4000, 5000], c302: [2000, 2000],
+  c401: [4500, 5500], c403: [5500, 6500],
+  c501: [7000, 8500], c502: [6000, 7000],
+  c601: [9000, 1000], c602: [8000, 10000],
+  c701: [7500, 8500],
+  c801: [8500, 9500], c802: [13000, 15000], c803: [7500, 9000],
+  c901: [12000, 14000], c902: [8000, 9000], c1001: [15000, 20000],
+  r01: [6500],
+};
+for (const [id, a] of Object.entries(LV_ATK)) a.forEach((n, k) => { const d = CARDS[id], v = 'lv' + (k + 2); d[v] = { ...d[v], power: n }; });
 
 /* カードの絵： images/cards/ID.webp がある物を並べる。「横 縦」は切り取る位置（空なら中央・上寄り）。
    差し替える時は同じ名前で上書きするか、カードに img: '…' と直接書く */

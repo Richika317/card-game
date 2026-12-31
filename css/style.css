@@ -49,15 +49,27 @@ button{cursor:pointer;touch-action:manipulation}
   background:linear-gradient(90deg,var(--f2),color-mix(in srgb,var(--f1) 62%,var(--f2)) 50%,var(--f2));box-shadow:inset 0 0 0 max(.5px,.6cqw) color-mix(in srgb,var(--f3) 55%,transparent)}
 .cd .ty{flex:none;display:block;margin:1.4cqw 4cqw 4.4cqw;border-radius:max(1px,1.6cqw);line-height:max(10px,18cqw);color:#fff;
   background:linear-gradient(180deg,var(--f3),var(--f1) 52%,var(--f2));box-shadow:inset 0 0 0 max(.5px,.6cqw) rgba(255,255,255,.3)}
-/* レベルごとのATK：左から Lv1・Lv2・Lv3。今のレベルだけ種類の色の金属、ほかは黒い地 */
-.cd .atks{flex:none;display:flex;gap:1.2cqw;margin:1.4cqw 4cqw 4.4cqw;height:max(11px,21cqw);font-family:var(--cap);font-weight:800;line-height:1}
-.cd .pw{position:relative;flex:1 1 0;min-width:0;display:grid;place-items:center;border-radius:max(1px,1.6cqw);font-size:11cqw;color:#bdb6a6;background:linear-gradient(180deg,#23252d,#101117);box-shadow:inset 0 0 0 max(.5px,.6cqw) rgba(255,255,255,.16)}
-.cd .pw.on{flex-grow:1.75;font-size:16.5cqw;color:var(--mt);background:linear-gradient(180deg,var(--f3),var(--f1) 60%,color-mix(in srgb,var(--f1) 60%,var(--f2)));box-shadow:inset 0 0 0 max(.5px,.6cqw) rgba(255,255,255,.45);text-shadow:0 1px 0 rgba(255,255,255,.35)}
-.cd .n2 .pw,.cd .n3 .pw{padding-top:max(3px,5cqw)} .cd .n2 .pw.on{flex-grow:1.35;font-size:15cqw} .cd .n3{gap:.8cqw} .cd .n3 .pw{font-size:9.4cqw;letter-spacing:-.06em} .cd .n3 .pw.on{font-size:12.6cqw;letter-spacing:-.03em}
-.cd .pip{position:absolute;top:max(1px,2cqw);left:0;right:0;display:flex;justify-content:center;gap:max(1px,1.4cqw);font-style:normal;font-size:max(5px,6cqw);line-height:1}
-.cd .pip u{width:max(2px,3cqw);height:max(2px,3cqw);rotate:45deg;background:currentColor}
-.cd .pw.k{background:#000} .cd .pw.w{background:linear-gradient(180deg,#fff,#c9ccd6);color:#17181d} .cd .pw.k.on{color:#fff;text-shadow:none;box-shadow:inset 0 0 0 max(1px,1.2cqw) #d9d9e0}
-.cd .pw.w.on{box-shadow:inset 0 0 0 max(1px,1.2cqw) #6b6e78}
+/* ATK：左に今の数字（種類の色の金属で大きく）、右にほかのレベルの数字（黒い地で小さく） */
+.cd .atks{flex:none;display:flex;gap:1.2cqw;margin:1.4cqw 4cqw 4.4cqw;height:max(17px,28cqw);font-family:var(--cap);font-weight:800;line-height:1}
+.cd .atks.n1{height:max(11px,21cqw)}
+.cd i{font-style:normal}
+.cd .pw{position:relative;flex:1.5 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw;border-radius:max(1px,1.6cqw);font-size:18.5cqw;line-height:.95;letter-spacing:-.03em;color:var(--mt);background:linear-gradient(180deg,#fff,var(--f3) 18%,var(--f1) 78%,color-mix(in srgb,var(--f1) 60%,var(--f2)));box-shadow:inset 0 0 0 max(.6px,.8cqw) rgba(255,255,255,.7);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.cd .pw i{font-size:max(5.5px,7.6cqw);line-height:1;letter-spacing:.02em;opacity:.85}
+.cd .n1 .pw{flex-direction:row;gap:2cqw}
+.cd .pw.lg{font-size:15.6cqw;letter-spacing:-.05em}
+.cd .pw.up{color:#0b5a1c} .cd .pw.dn{color:#a3101c}
+.cd .ots{flex:1 1 0;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:max(.5px,1cqw)}
+.cd .ot{display:flex;align-items:center;justify-content:space-between;padding:0 1.6cqw 0 1cqw;border-radius:max(1px,1.2cqw);font-size:10.4cqw;letter-spacing:-.05em;color:#aaa395;background:linear-gradient(180deg,#1d1f26,#0e0f14)}
+.cd .ot.lg{font-size:8.9cqw}
+.cd .ot i{display:grid;place-items:center;width:max(5.5px,7.4cqw);height:max(5.5px,7.4cqw);border-radius:50%;font-size:max(4.5px,6cqw);letter-spacing:0;color:#0e0f14;background:#8d8677}
+.cd .k{background:#000;color:#fff;text-shadow:none} .cd .w{background:linear-gradient(180deg,#fff,#c9ccd6);color:#17181d}
+.cd .pw.k{box-shadow:inset 0 0 0 max(1px,1.2cqw) #d9d9e0} .cd .pw.w{box-shadow:inset 0 0 0 max(1px,1.2cqw) #6b6e78} .cd .ot.k i{background:none;color:#fff} .cd .ot.w i{background:none;color:#17181d}
+/* レベルが上がった瞬間 */
+.cd.lvup{animation:lvup .9s ease-out} .cd.lvup .pw{animation:lvnum .9s ease-out}
+.cd.lvup::before{content:"LEVEL UP";position:absolute;z-index:4;left:0;right:0;top:34%;padding:3cqw 0;font-family:var(--cap);font-weight:800;font-size:13cqw;letter-spacing:.04em;color:#fff6d8;background:rgba(9,10,15,.88);border-block:1px solid var(--gold);animation:lvtag 1.5s forwards;pointer-events:none}
+@keyframes lvup{0%{filter:brightness(2.6)}100%{filter:none}}
+@keyframes lvnum{0%,60%{transform:scale(1.35)}100%{transform:none}}
+@keyframes lvtag{0%{opacity:0;transform:translateY(40%)}15%,75%{opacity:1;transform:none}100%{opacity:0}}
 .cd,.big{--mt:#2b1f08} .tX{--mt:#101840} .tL{--mt:#3a0a20} .tR{--mt:#20123f} .tJ{--mt:#17181d} .tT{--mt:#16280e} .tB{--mt:#241f30}
 /* 効果のマーク */
 .mk{display:inline-flex;align-items:center;gap:.12em;font-style:normal;font-family:var(--cap);font-weight:800;line-height:1;color:#f3ead6;background:rgba(9,10,15,.86);border-radius:99px;box-shadow:0 0 0 max(.6px,.06em) rgba(233,217,180,.6),0 1px 3px rgba(0,0,0,.6)}

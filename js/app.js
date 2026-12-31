@@ -144,7 +144,7 @@ function setView(V) {
   for (const e of news) if (e.k === 'play' && e.p !== V.me) { showPlayed(e.id); st.hold = 900; }
   if (sg) st.hold = Math.max(st.hold, 350);
   const fld = W => new Set(W.P.flatMap(P => P.field.map(c => c.i)));
-  if (pv && pv.g === V.g && (V.turnNo || news.length)) { const old = fld(pv); st.fx = { enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
+  if (pv && pv.g === V.g && (V.turnNo || news.length)) { const old = fld(pv), oldLv = {}; for (const P of pv.P) for (const c of P.field) oldLv[c.i] = c.lv || 1; st.fx = { lvup: new Set(V.P.flatMap(P => P.field).filter(c => oldLv[c.i] && (c.lv || 1) > oldLv[c.i]).map(c => c.i)), enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
     drawn: new Set(pv.P[V.me].hand.length < V.P[V.me].hand.length || pv.turnNo !== V.turnNo ? V.P[V.me].hand.map(c => c.i).filter(i => !pv.P[V.me].hand.some(c => c.i === i)) : []), cut: V.P.flatMap(P => P.field).find(c => !old.has(c.i) && (['X', 'L'].includes(CARDS[c.id].type) || c.tr || CARDS[c.id].cost >= 8)),
     banner: news.some(e => e.k === 'jk') ? (e => { const N = ['グー', 'チョキ', 'パー'], me = V.me; return N[e.h[me]] + ' 対 ' + N[e.h[1 - me]] + '　' + (e.w == null ? 'あいこ' : e.w === me ? '勝ち' : '負け'); })(news.find(e => e.k === 'jk')) : pv.turnNo !== V.turnNo ? (V.turn === V.me ? 'あなたのターン' : '相手のターン') : pv.phase !== V.phase && V.phase === 'attack' ? 'アタックフェイズ' : '' }; } else st.fx = null;
   if (pv && pv.g === V.g) {
@@ -155,6 +155,7 @@ function setView(V) {
       if (V.fz && (!pv.fz || pv.fz.i !== V.fz.i)) sfx('seal');
       if (V.stack.length > pv.stack.length) sfx(V.stack[V.stack.length - 1].k === 'summon' ? 'place' : 'play');
       if (st.fx && st.fx.enter.size) sfx('summon');
+      if (st.fx && st.fx.lvup && st.fx.lvup.size) sfx('draw', 200);
       if (V.battle && !pv.battle) sfx('attack');
       if (pv.battle && !V.battle && !V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('hit');
       if (V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('damage', 60);
@@ -209,13 +210,15 @@ function sigil(id) {
 /* 絵と枠：画像があれば画像、なければ紋章とCSSの枠 */
 /* small＝小さいカード。上の段にマークが並ぶので、絵の上の端から見せて顔をマークの下に出す */
 const artOf = (id, small) => { const d = CARDS[id], f = FRAMES[d.type], [px, py] = (d.imgPos || '50% 22%').split(' '), pos = small && parseFloat(py) <= 30 ? px + ' 0%' : d.imgPos; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')${pos ? ';background-position:' + esc(pos) : ''}"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
-/* 小さいカードの一番下：レベルごとのATKを左から Lv1・Lv2・Lv3 の順に並べる。いまのレベルだけ大きく明るく、数字は今のATK */
+/* 小さいカードの一番下：左に今のATK（大きく。今のLvと、上がっている▲・下がっている▼も）、右にほかのレベルのATK */
 function atkRow(c, d) {
-  const J = d.type === 'J', L = [[1, d.power, '']];
-  if (J) L.push([2, d.black.power, 'k'], [3, d.white.power, 'w']);
-  else { if (d.lv2) L.push([2, d.lv2.power ?? d.power, '']); const m = d.lv3 || d.lvT; if (m) L.push([3, m.power ?? d.power, '']); }
-  const lv = J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, one = L.length === 1;
-  return `<span class="atks n${L.length}">${L.map(([n, v, k]) => { const on = one || n === lv; return `<span class="${on ? 'pw on' : 'pw'} ${k}">${one ? '' : `<i class="pip">${k === 'k' ? '黒' : k === 'w' ? '白' : '<u></u>'.repeat(n)}</i>`}${on ? c.pw : v}</span>`; }).join('')}</span>`;
+  const J = d.type === 'J', L = [[1, d.power, '1', '']];
+  if (J) L.push([2, d.black.power, '黒', 'k'], [3, d.white.power, '白', 'w']);
+  else { if (d.lv2) L.push([2, d.lv2.power, '2', '']); const m = d.lv3 || d.lvT; if (m) L.push([3, m.power, d.lvT ? 'T' : '3', '']); }
+  const lv = J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, now = L.find(x => x[0] === lv) || L[0], up = c.pw > now[1] ? ' up' : c.pw < now[1] ? ' dn' : '';
+  const cur = tag => `<span class="pw ${now[3]}${up}${String(c.pw).length > 4 ? ' lg' : ''}">${tag || up ? `<i>${tag}${up ? (up === ' up' ? '▲' : '▼') : ''}</i>` : ''}${c.pw}</span>`;
+  if (L.length === 1) return `<span class="atks n1">${cur('')}</span>`;
+  return `<span class="atks">${cur(/\d|T/.test(now[2]) ? 'Lv' + now[2] : now[2])}<span class="ots">${L.filter(x => x !== now).map(([, v, t, k]) => `<span class="ot ${k}${v > 9999 ? ' lg' : ''}"><i>${t}</i><b>${v}</b></span>`).join('')}</span></span>`;
 }
 function tile(c, cls = '', attr = '', sty = '', field = c.z === 'field' || c.z === 'fz') {
   const d = CARDS[c.id], badge = c.tr && c.un ? `<i class="bd">下${c.un}枚</i>` : '';
@@ -323,7 +326,7 @@ function gameHtml() {
   const tg = st.pick && st.pick.type === 'tgt' ? new Set(st.pick.tgts) : null;
   const cls = c => (st.sel === c.i || (tg && st.pick.A.iid === c.i) ? 'sel ' : '') + (tg ? (tg.has(c.i) ? 'tg' : '') : can.has(c.i) && !st.busy ? 'can' : '') + (c.done ? ' done' : '') + (V.battle && (V.battle.a === c.i || V.battle.t === c.i || V.battle.b === c.i) ? ' inb' : '');
   const fx = st.fx || {}, ent = fx.enter || new Set();
-  const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (fx.act && fx.act.has(c.i) ? ' pulse' : '') + (fx.hide === c.i ? ' away' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
+  const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (fx.lvup && fx.lvup.has(c.i) ? ' lvup' : '') + (fx.act && fx.act.has(c.i) ? ' pulse' : '') + (fx.hide === c.i ? ' away' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
   /* 盤の上の山：デッキ・エンドゾーン・封印ゾーン・フィールドカード置き場（遊戯王の盤と同じく、モンスターゾーンの左右に置く） */
   const pile = (P, q, z) => {
     if (z === 'deck') return `<span class="pl deck" style="--n:${P.deck}" aria-label="デッキ ${P.deck}枚"><b class="num">${P.deck}</b><small>デッキ</small></span>`;
@@ -450,7 +453,7 @@ function rulesHtml() {
   return `<main class="dbld" style="grid-template-rows:auto minmax(0,1fr) auto"><header class="dh"><h2 class="gt">あそびかた</h2></header><div class="scroll"><div class="rules">
   ${sec('勝ち負け', [`HPは${RULES.hp}。相手のHPを0にすると勝ち。`, 'デッキが無くなった人は負け。'])}
   ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターを召喚したり、カードを使ったりする。', '<b>アタック</b>　1体につき1回攻撃できる。先攻の1ターン目は攻撃できない。', '<b>メイン2</b>　もう一度カードを使える。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。'])}
-  ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
+  ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', '<b>相手のモンスターに攻撃して撃破すると、そのモンスターのLvが1上がる</b>（Lv3まで）。Lvが変わるとATKも変わる。場を離れるとLv1に戻る。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
   ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。残しておいたコストで、相手のターンにも使える。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
   <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
   ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
