@@ -334,7 +334,7 @@ button.pl:active{filter:brightness(1.4)}
 .strike.hv{z-index:8}
 .cine{position:absolute;inset:0;z-index:28;overflow:hidden;cursor:pointer;color:#fff;font-family:var(--serif);animation:cineo var(--cd) linear both}
 .cine .cbg{position:absolute;inset:-8%;background:linear-gradient(rgba(5,6,12,.3),rgba(5,6,12,.5)),var(--art) 50% 25%/cover;filter:blur(14px) saturate(1.3)}
-.cine .cart{position:absolute;top:-6%;bottom:-6%;left:50%;aspect-ratio:476/715;background:var(--art) 50%/cover;translate:-50% 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);animation:cart5 var(--cd) cubic-bezier(.1,.8,.3,1) both}
+.cine .cart{position:absolute;top:-6%;bottom:-6%;left:50%;aspect-ratio:476/715;background:var(--art) 50%/cover;translate:-50% 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);transform-origin:50% 22%;animation:cart5 var(--cd) cubic-bezier(.1,.8,.3,1) both}
 .cine .cnm{position:absolute;left:0;right:0;bottom:9%;display:grid;justify-items:center;padding:14px 0 12px;background:linear-gradient(90deg,transparent,rgba(5,6,12,.86) 22% 78%,transparent);animation:cnm var(--cd) both}
 .cine .cnm::before,.cine .cnm::after{content:"";position:absolute;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,var(--col),#fff,var(--col),transparent)} .cine .cnm::before{top:0} .cine .cnm::after{bottom:0}
 .cine small{font-family:var(--cap);font-weight:800;font-size:calc(var(--vh) * 3);letter-spacing:.5em;text-indent:.5em;color:var(--col)}
@@ -342,7 +342,7 @@ button.pl:active{filter:brightness(1.4)}
 .cine span{font-family:var(--cap);font-weight:800;font-size:calc(var(--vh) * 5)}
 .cine .cbn{position:absolute;inset:0;overflow:hidden}
 .cine.c4{background:rgba(4,5,10,.62)} .cine.c4 .cbn{top:20%;bottom:20%;clip-path:polygon(0 9%,100% 0,100% 91%,0 100%);animation:band var(--cd) both}
-.cine.c4 .cart{top:-55%;bottom:-75%;left:67%;animation-name:cart4}
+.cine.c4 .cart{top:-10%;bottom:-120%;left:67%;animation-name:cart4}
 .cine.c4 .cnm{right:auto;left:0;width:62%;bottom:26%;background:none;justify-items:start;padding-left:9%;animation-name:cnm4} .cine.c4 .cnm::before,.cine.c4 .cnm::after{display:none} .cine.c4 b{font-size:calc(var(--vh) * 10)}
 @keyframes cineo{0%{opacity:0}7%,88%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:scale(1.12);filter:brightness(4)}}
 @keyframes band{0%{transform:scaleY(0)}14%,86%{transform:none;filter:none}100%{transform:scaleY(0);filter:brightness(4)}}
