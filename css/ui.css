@@ -443,6 +443,8 @@ button.pl:active{filter:brightness(1.4)}
 .cd.ln .bd{bottom:41.5cqw;left:auto;right:4.5cqw} .cd.l3 .bd{right:auto;left:4.5cqw}
 .cd.ln.lvup::before{top:26cqw;font-size:12cqw;padding:2.4cqw 0}
 .zone:has(.ln) .vsn{top:31%}
+/* 有利・互角・不利 は、絵ではなく名前の所に重ねる。すぐ下のATKと見くらべられる */
+.zone .vsn.wd{top:auto;bottom:calc(var(--zw) * .42);translate:-50% 0;font-size:calc(var(--zw) * .235);padding:.06em .5em .12em} .zone:has(.ln) .vsn.wd{top:auto;bottom:calc(var(--zw) * .31)}
 /* 向きが変わる動き：いったん浮いて、ぐるっと回って置かれる */
 .zone .cd.turned{animation:turn .95s cubic-bezier(.45,.05,.3,1) var(--ld,0ms) backwards}
 @keyframes turn{0%{transform:translateZ(8px) rotate(var(--from)) scale(.9)}22%{transform:translateZ(60px) rotate(var(--from)) scale(1.05);filter:brightness(1.9)}78%{transform:translateZ(60px) rotate(0) scale(1.14);filter:brightness(1.5)}100%{transform:translateZ(6px);filter:none}}
