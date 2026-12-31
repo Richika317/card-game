@@ -53,7 +53,7 @@ button.mode:active{filter:brightness(1.35)}
 .room>b{font-size:clamp(15px,calc(var(--vh) * 4),24px)}
 .join{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.5fr);gap:10px;align-items:center}
 .join>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.join .btn{white-space:nowrap;padding-inline:2px;letter-spacing:.02em}
+.join .btn{white-space:nowrap;padding-inline:2px;letter-spacing:.02em;font-size:min(15px,calc(var(--vw) * 2.05));border-inline-width:7px}
 .join input{width:100%;text-align:center;letter-spacing:.2em;font-family:var(--cap);font-weight:800;font-size:17px}
 .join input::placeholder{letter-spacing:.05em;font-family:var(--serif);font-size:13px}
 .hnav{grid-column:1/-1;display:flex;justify-content:center;gap:0;padding-bottom:var(--sb);border-top:1px solid var(--gold2);background:linear-gradient(180deg,#1a1e21,#0b0d0f)}
@@ -399,6 +399,7 @@ button.pl:active{filter:brightness(1.4)}
 :is(.zone .cd,.cd.fx) .ot{font-size:11.4cqw;padding:0 1.5cqw 0 1cqw;color:#cfc8b8} :is(.zone .cd,.cd.fx) .ot.lg{font-size:9.8cqw}
 :is(.zone .cd,.cd.fx) .ot i{width:9cqw;height:9cqw;font-size:7.5cqw}
 :is(.zone .cd,.cd.fx) .pw.up{color:#063f12;background:linear-gradient(180deg,#f3ffe9,#9fe08a 30%,#5dbb55)} :is(.zone .cd,.cd.fx) .pw.dn{color:#6d0710;background:linear-gradient(180deg,#fff0ee,#f0a49b 30%,#d5695f)}
+:is(.zone .cd,.cd.fx) .pw:is(.up,.dn){gap:1.4cqw} :is(.zone .cd,.cd.fx) .pw:is(.up,.dn) i{font-size:8.4cqw;letter-spacing:-.05em} :is(.zone .cd,.cd.fx) .pw.lg:is(.up,.dn) i{font-size:7cqw}
 /* 戦う前の数字比べ */
 .vsn{position:absolute;z-index:5;left:50%;top:39%;translate:-50% -50%;transform:translateZ(34px);padding:.02em .16em .06em;font-family:var(--cap);font-weight:800;font-size:calc(var(--zw) * .33);line-height:1;letter-spacing:-.03em;white-space:nowrap;color:#fff;background:rgba(7,8,12,.88);border-block:2px solid #fff;pointer-events:none;animation:vsn .22s cubic-bezier(.2,1.5,.4,1)}
 .vsn.lg{font-size:calc(var(--zw) * .285)} .vsn.wd{font-family:var(--serif);font-size:calc(var(--zw) * .31);letter-spacing:.06em;padding:.08em .3em .14em}
@@ -434,6 +435,7 @@ button.pl:active{filter:brightness(1.4)}
 .cd.ln .mks{top:auto;bottom:41.5cqw;left:4.5cqw;right:auto;max-width:56cqw;font-size:max(8px,9.4cqw)} .cd.l3 .mks{left:auto;right:4.5cqw;justify-content:flex-end}
 :is(.zone .cd,.cd.fx).ln .atks{position:absolute!important;left:0;right:0;bottom:0;display:block;height:24cqw;margin:0}
 :is(.zone .cd,.cd.fx).ln .pw{height:24cqw;border-radius:1.8cqw;font-size:26cqw;gap:3cqw;letter-spacing:-.01em;justify-content:center;outline:max(.8px,.8cqw) solid #08090d} :is(.zone .cd,.cd.fx).ln .pw i{font-size:12.5cqw} :is(.zone .cd,.cd.fx).ln .pw.lg{font-size:24.5cqw;gap:2cqw;letter-spacing:-.03em} :is(.zone .cd,.cd.fx).ln .pw.lg i{font-size:11cqw}
+:is(.zone .cd,.cd.fx).ln .pw:is(.up,.dn){gap:2cqw} :is(.zone .cd,.cd.fx).ln .pw:is(.up,.dn) i{font-size:10.6cqw} :is(.zone .cd,.cd.fx).ln .pw.lg:is(.up,.dn) i{font-size:9.4cqw}
 :is(.zone .cd,.cd.fx).ln .nm{position:absolute!important;left:0;right:0;bottom:24.6cqw;margin:0;padding:0 1.5cqw;line-height:12.2cqw;font-size:min(10.4cqw,calc(94cqw / var(--nl,6)));outline:max(.8px,.8cqw) solid #08090d}
 .cd.l2:has(.ot.n3) .nm,.cd.l3:has(.ot.k) .nm{text-align:left!important;padding-left:3cqw;font-size:min(10.4cqw,calc(56cqw / var(--nl,6)))!important}
 :is(.zone .cd,.cd.fx).ln .ots{position:absolute;right:1cqw;left:auto;top:-12cqw;z-index:3;display:block;width:auto}

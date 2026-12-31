@@ -60,7 +60,8 @@ export function quick(S, p) {
           if (!x.tgts) { if (O.field.length >= 2) return { a: 'play', iid: x.iid }; continue; }
           const t = best(theirs(x.tgts), pw); if (t != null && (pw(t) >= 4000 || d(x.iid).cost <= 3)) return { a: 'play', iid: x.iid, tgt: t };
         }
-        const fc = L.find(x => x.a === 'field'); if (fc && S.fz == null) return { a: 'field', iid: fc.iid };
+        /* フィールドカードは、出ていない時か、手札が詰まって引けない時に出す（同じカードには替えない） */
+        const fc = L.find(x => x.a === 'field' && (S.fz == null || (P.hand.length >= 5 && S.C[x.iid].id !== S.C[S.fz].id))); if (fc) return { a: 'field', iid: fc.iid };
         const ts = sums.find(x => x.tru); if (ts && P.deck.length > ts.tcost + 12) return { a: 'summon', iid: ts.iid, tru: true };
         const lim = sums.find(x => x.over); if (lim) return { a: 'summon', iid: lim.iid, mats: lim.mats.slice(0, lim.over) };
         for (const x of sums.filter(x => x.need)) {   // エクス召喚・トゥルー召喚：安い素材から選ぶ
@@ -83,7 +84,10 @@ export function quick(S, p) {
         const kills = O.field.filter(i => (fa && !kw(S, i, 'force')) || (!kw(S, i, 'force') && pw(i) < pa));
         const k = best(kills, pw); if (k != null && (pw(k) >= 2000 || kills.length === O.field.length)) return { a: 'attack', iid: a, tgt: k };
         if ((pa > maxB || fa) && !anyForce) return { a: 'attack', iid: a, tgt: 'P' };
-        if (S.turnNo > 24 && P.field.length >= 4) return { a: 'attack', iid: a, tgt: 'P' };   // にらみ合いが続いたら押す
+        /* 相手がブロックできる数より多く攻撃できるなら、とどめの時か、にらみ合いが続いた時は数で押す */
+        const na = L.filter(y => y.a === 'attack').length;
+        if (na > blk.length && (S.turnNo > 24 || na - blk.length >= O.hp)) return { a: 'attack', iid: a, tgt: 'P' };
+        if (S.turnNo > 24 && (P.field.length >= 4 || (d(a).revive && P.hp >= O.hp))) return { a: 'attack', iid: a, tgt: 'P' };
         const bf = plays.find(y => d(y.iid).ai === 'buff' && y.tgts.includes(a));
         if (bf) { const t = best(O.field.filter(i => !kw(S, i, 'force') && pw(i) >= pa && pw(i) < pa + d(bf.iid).buff), pw); if (t != null && pw(t) >= 4000) return { a: 'play', iid: bf.iid, tgt: a }; }
       }

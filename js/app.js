@@ -36,7 +36,7 @@ const myDeck = () => (allDecks().find(d => d.key === st.deckSel) || allDecks()[0
 const myName = () => st.name.trim().slice(0, 12) || 'プレイヤー';
 
 /* ================= 対戦の進め方 ================= */
-function leave() { st.coin = false; $stage.querySelectorAll('.toss').forEach(e => e.remove()); if (st.sess && st.sess.room) st.sess.room.close(); st.sess = null; st.V = null; st.gone = false; st.screen = 'home'; st.pick = st.sel = st.sheet = null; st.busy = false; saveMatch(); render(); }
+function leave() { st.coin = false; $stage.querySelectorAll('.toss,.cine,.played,.fx,.arrow,.dragcard').forEach(e => e.remove()); FX.clearFx(); st.casts = []; st.want = null; if (st.sess && st.sess.room) st.sess.room.close(); st.sess = null; st.V = null; st.gone = false; st.screen = 'home'; st.pick = st.sel = st.sheet = null; st.busy = false; saveMatch(); render(); }
 
 function startCpu(old) {
   const s = st.sess = { role: 'cpu', level: old ? old.level : st.cpu };
@@ -206,16 +206,17 @@ function setView(V) {
   }
   if (st.fx) { st.fx.act = new Set(news.filter(e => e.k === 'eff').map(e => e.i)); st.fx.hide = sg && hit.a; st.fx.dd = sg ? sg.at : 0; }
   /* 登場とレベルアップの時刻を決める（描く前に決めて、カードの動きと合わせる） */
-  const T0 = performance.now(), come = [];
+  const T0 = performance.now(), come = [], s0 = st.sess;
   if (live && st.fx) {
     let wait = sg ? sg.life : fired.length ? base + 200 : 0; const cs = V.P.flatMap(P => P.field).filter(c => st.fx.enter.has(c.i));
-    for (const c of cs) { const tier = FX.strength(c.id, c.tr), big = tier >= 4 && !FX.calm(); if (big) { const w = wait; setTimeout(() => cine(c, tier), w); sfx(tier >= 5 ? 'legend' : 'rise', w); wait += CINE[tier]; } entering[c.i] = { at: T0 + wait }; come.push([c, tier, wait + 330]); st.hold = Math.max(st.hold, wait + (tier >= 4 ? 900 : tier >= 3 ? 450 : 200)); }
+    for (const c of cs) { const tier = FX.strength(c.id, c.tr), big = tier >= 4 && !FX.calm(); if (big) { const w = wait; setTimeout(() => { if (st.sess === s0 && st.screen === 'game') cine(c, tier); }, w); sfx(tier >= 5 ? 'legend' : 'rise', w); wait += CINE[tier]; } entering[c.i] = { at: T0 + wait }; come.push([c, tier, wait + 330]); st.hold = Math.max(st.hold, wait + (tier >= 4 ? 900 : tier >= 3 ? 450 : 200)); }
     const was = {}; for (const P of pv.P) for (const c of P.field) was[c.i] = DEG[turnOf(c)];
     for (const c of V.P.flatMap(P => P.field)) { const up = st.fx.lvup.has(c.i), to = DEG[turnOf(c)]; if (up || (was[c.i] != null && was[c.i] !== to)) leveled[c.i] = { at: T0 + (sg ? sg.at + 260 : base + 120), from: (was[c.i] || 0) - to, up }; }
   }
   if (typeof lastMove !== 'undefined' && Date.now() - lastMove > 400 && !peekHeld && peekId != null) hidePeek();
   st.V = V;
-  if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null;
+  if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null; }
+  if (!st.pick) {   // 必ず答えが要る場面の選び方を用意する。断られて同じ場面に戻った時も、もう一度選べるようにする
     const pr = V.prompt, L = pr && pr.legal;
     if (L && pr.kind === 'mull') st.pick = { type: 'multi', kind: 'mull', from: V.P[V.me].hand.map(c => c.i), chosen: [] };
     if (L && pr.kind === 'enddisc') st.pick = { type: 'multi', kind: 'disc', from: [...L[0].ex, ...L[0].breaks], chosen: [] };
@@ -606,7 +607,18 @@ $app.addEventListener('click', ev => {
   if (t.dataset.go) { const x = L.filter(m => m.iid === st.sel)[+t.dataset.go]; return x && doAct(x); }
   if (t.dataset.c) {
     const i = t.dataset.c === 'P' ? 'P' : +t.dataset.c, pk = st.pick;
-    if (pk && pk.type === 'multi' && t.dataset.multi) { const k = pk.chosen.indexOf(i); if (k >= 0) pk.chosen.splice(k, 1); else pk.chosen.push(i); return render(); }
+    if (pk && pk.type === 'multi' && t.dataset.multi) {
+      const k = pk.chosen.indexOf(i); if (k >= 0) pk.chosen.splice(k, 1);
+      else {
+        if (pk.kind === 'lim' && pk.chosen.length >= pk.m.over) pk.chosen.shift();                    // 決まった枚数だけ。多く押したら先に選んだ物と入れかえる
+        if (pk.kind === 'disc') {                                                                     // ブレイク数枚か、エクス1枚のどちらか
+          const H = index(V), ty = j => CARDS[H[j].id].type, co = j => CARDS[H[j].id].cost || 0;
+          pk.chosen = ty(i) === 'X' ? [] : pk.chosen.filter(j => ty(j) !== 'X');
+          if (ty(i) === 'B' && pk.chosen.reduce((n, j) => n + co(j), co(i)) > V.P[V.me].cost) { toast('捨てるコストが足りません'); return; }
+        }
+        pk.chosen.push(i);
+      }
+      return render(); }
     if (pk && pk.type === 'tgt') {
       if (pk.tgts.includes(i)) return send({ ...pk.A, tgt: i });
       const o = !pk.forced && pk.A.a === 'attack' && L.find(x => x.a === 'attack' && x.iid === i); if (o && i !== pk.A.iid) return doAct(o);   // 攻撃するモンスターを選び直す
