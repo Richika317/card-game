@@ -28,9 +28,9 @@ button{cursor:pointer;touch-action:manipulation}
 .hint{font-size:12px;color:var(--dim)}
 .err{font-size:12px;color:var(--red);font-weight:700}
 
-/* ---- カード ----
-   黒い漆のような地に、種類の色のふち（--a / --a2 / --ah は下の「大きいカード」で決めている）。絵はカードいっぱい。
-   左上の丸がコスト、下に名前とATK。ATKの左の点がいまのレベル（Lv1 赤／Lv2 黄／Lv3・Lv:T 水色）。 */
+/* ---- カード（手札・盤面・デッキ編集の小さいカード） ----
+   大きいカードと同じ部品で作る：種類の色のふち、黒い漆の地、絵の窓、種類の色の名前の帯、レベルの色のATKの帯。
+   効果文と左右の Lv の帯は省いて、そのぶん絵を大きくする。左上の丸がコスト。 */
 :root{--serif:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;--cap:"Num","Cinzel","Shippori Mincho B1","Hiragino Mincho ProN",serif}
 .cd,.rc{--f1:var(--a);--f2:var(--a2);--f3:var(--ah)}
 .cd{position:relative;container-type:inline-size;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:0;border:0;border-radius:7px;color:#f6f1e6;overflow:hidden;text-align:center;
@@ -38,21 +38,28 @@ button{cursor:pointer;touch-action:manipulation}
 .art{display:block;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 36%,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 30) 62% 20%) 62%,#0b0c12 100%)}
 .art svg{display:block;width:100%;height:100%}
 .art.pic{background-size:cover;background-position:center}
-.cd .art{position:absolute;inset:max(1.5px,2.6cqw);border-radius:5px}
-.cd::after{content:"";position:absolute;inset:max(1.5px,2.6cqw);border-radius:5px;pointer-events:none;background:linear-gradient(180deg,rgba(8,9,14,.5) 0,transparent 24%,transparent 48%,rgba(8,9,14,.94) 80%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-.cd>*:not(.art):not(.frame){position:relative;z-index:1}
+.cd>.art{position:relative;z-index:1;flex:1 1 0;margin:4cqw 4cqw 0;border-radius:2.4cqw;box-shadow:0 0 0 max(.6px,.8cqw) var(--f1),0 0 0 1.8cqw rgba(0,0,0,.55)}
+.cd::after{content:"";position:absolute;z-index:0;inset:max(1.5px,2.2cqw);border-radius:5px;pointer-events:none;background:radial-gradient(130% 50% at 50% 0,color-mix(in srgb,var(--f2) 75%,transparent),transparent 72%),linear-gradient(180deg,#16171e,#0b0c11)}
+.cd>*:not(.art):not(.frame){position:relative;z-index:2}
 .frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .cd:has(.frame){background:none}
 .cd .co{position:absolute!important;top:5cqw;left:5cqw;width:clamp(13px,27cqw,24px);height:clamp(13px,27cqw,24px);border-radius:50%;display:grid;place-items:center;font-family:var(--cap);font-weight:800;font-size:clamp(8px,15cqw,13px);line-height:1;color:#fff8e2;
   background:radial-gradient(circle at 35% 30%,#3a3d52,#0c0d14 70%);box-shadow:0 0 0 1px var(--f1),0 1px 4px rgba(0,0,0,.7)}
-.cd .nm{padding:0 4cqw;font-family:var(--serif);font-weight:800;font-size:clamp(6.5px,13cqw,11px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
-.cd .pw,.cd .ty{display:block;margin:0 0 max(3px,5cqw);font-family:var(--cap);font-weight:800;font-size:clamp(8px,18cqw,15px);line-height:1.15;color:var(--f3);text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.8)}
-.cd .pw::before{content:"";display:inline-block;width:.42em;height:.42em;margin-right:.3em;rotate:45deg;vertical-align:.12em;background:#c26a76;box-shadow:0 0 4px #e0a9ae}
-.cd .pw.l2::before{background:#c4a55c;box-shadow:0 0 4px #eadcab} .cd .pw.l3::before{background:#6394ac;box-shadow:0 0 4px #b4d0db}
-.cd .ty{font-family:var(--serif);font-size:clamp(6px,11cqw,9.5px);color:var(--f1);letter-spacing:.1em}
+.cd .nm{flex:none;margin:2.4cqw 4cqw 0;padding:0 1cqw;border-radius:max(1px,1.6cqw);font-family:var(--serif);font-weight:800;font-size:min(12cqw,calc(84cqw / var(--nl,6)));line-height:max(9px,16cqw);white-space:nowrap;overflow:hidden;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);
+  background:linear-gradient(90deg,var(--f2),color-mix(in srgb,var(--f1) 62%,var(--f2)) 50%,var(--f2));box-shadow:inset 0 0 0 max(.5px,.6cqw) color-mix(in srgb,var(--f3) 55%,transparent)}
+.cd .pw,.cd .ty{flex:none;display:block;margin:1.4cqw 4cqw 4.4cqw;border-radius:max(1px,1.6cqw);font-family:var(--cap);font-weight:800;font-size:16.5cqw;line-height:max(10px,18cqw);color:var(--tc,#fff);text-shadow:0 1px 2px rgba(0,0,0,.55);
+  background:linear-gradient(180deg,var(--l1),var(--lc) 52%,var(--l2));box-shadow:inset 0 0 0 max(.5px,.6cqw) rgba(255,255,255,.3)}
+.cd .pw.l2{text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.cd.tX .pw{--l1:#b4d0db;--lc:#6394ac;--l2:#3f6b85} .cd.tL .pw,.cd.tR .pw.l3{--l1:var(--f3);--lc:var(--f1);--l2:var(--f2)}
+.cd.jsB .pw{--l1:#3a3c46;--lc:#101116;--l2:#000;--tc:#fff;text-shadow:none} .cd.jsW .pw{--l1:#fff;--lc:#eef0f5;--l2:#c4c8d4;--tc:#111;text-shadow:none}
+.cd.tB .nm{color:#241f30;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(100deg,#b9b0cc,#f3e6ee 30%,#dfe8f3 55%,#ece6f6 75%,#b9b0cc)}
+.cd .ty{--l1:var(--f3);--lc:var(--f1);--l2:var(--f2);font-family:var(--serif);font-size:9.5cqw;letter-spacing:.12em}
+.cd.tB .ty{color:#2a2436;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.cd.tF .ty{color:#0d3442;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.cd.tP::after{display:none}
 .cd .bd{position:absolute!important;top:5cqw;right:5cqw;font-style:normal;font-family:var(--cap);font-weight:800;font-size:clamp(6px,11cqw,9.5px);padding:0 4px;border-radius:8px;background:rgba(8,9,14,.85);color:var(--f3);box-shadow:0 0 0 1px var(--f1)}
 .cd.jsW .bd{background:#fff;color:#000} .cd.jsB .bd{background:#000;color:#fff}
-.cd .kw{position:absolute!important;left:6cqw;right:6cqw;top:clamp(18px,36cqw,30px);font-style:normal;font-size:clamp(5.5px,10.5cqw,8.5px);line-height:1.25;font-weight:800;color:#fff;background:rgba(190,20,50,.9);border-radius:3px;padding:1px 2px}
+.cd .kw{position:absolute!important;left:6cqw;right:6cqw;bottom:max(22px,44cqw);font-style:normal;font-size:clamp(5.5px,10.5cqw,8.5px);line-height:1.25;font-weight:800;color:#fff;background:rgba(190,20,50,.9);border-radius:3px;padding:1px 2px}
 .cd.tT{filter:saturate(.75)}
 
 .cd.can{box-shadow:0 0 0 2px var(--go),0 0 16px 2px rgba(92,242,255,.75);animation:glow 1.4s ease-in-out infinite}

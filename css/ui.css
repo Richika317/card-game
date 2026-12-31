@@ -223,7 +223,7 @@ button.pl:active{filter:brightness(1.4)}
 .pick{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,calc(var(--vw) * 1.2),18px);min-height:0;overflow:auto;padding:12px 8px;width:100%;align-content:flex-start}
 .pick .cd{flex:none;height:var(--ph);aspect-ratio:var(--card);touch-action:pan-y}
 .pick{--ph:clamp(120px,calc(var(--vh) * 34),250px)} .pick.few{--ph:min(calc(var(--vh) * 50),calc(min(var(--vw) * 94,980px) / 3.75))}
-.pick .cd .co{width:21cqw;height:21cqw;font-size:12cqw} .pick .cd .nm{font-size:10.5cqw} .pick .cd .pw{font-size:14cqw} .pick .cd .ty,.pick .cd .bd{font-size:8.5cqw}
+.pick .cd .co{width:21cqw;height:21cqw;font-size:12cqw} .pick .cd .bd{font-size:8.5cqw}
 .pick .own{display:grid;gap:3px;justify-items:center;font-size:11px;color:var(--dim)}
 .cd.chosen{box-shadow:0 0 0 3px var(--gold);filter:brightness(.72)}
 .cd.chosen::before{content:attr(data-mark);z-index:3;position:absolute;inset:auto;left:0;right:0;top:38%;width:auto;height:auto;border-radius:0;display:block;padding:4cqw 0;background:rgba(12,14,16,.94);border-block:1px solid var(--gold);color:var(--gold);font-family:var(--serif);font-weight:800;font-size:15cqw;line-height:1.2}
@@ -278,7 +278,6 @@ button.pl:active{filter:brightness(1.4)}
 .zone.me .cd.atk,.zone.opp .cd.atk{animation:none;transform:translateZ(30px)}
 /* イラストが入ったカード：絵を暗くしすぎない。人物の顔が切れにくいよう上寄りに置く（カードごとに imgPos で変えられる） */
 .art.pic{background-position:50% 22%}
-.cd:has(.art.pic)::after{background:linear-gradient(180deg,rgba(8,9,14,.32) 0,transparent 20%,transparent 62%,rgba(8,9,14,.88) 88%)}
 .bar:has(.btn){margin-bottom:3px}
 
 /* CPUの強さ */
