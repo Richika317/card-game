@@ -19,7 +19,7 @@ with sync_playwright() as p:
         tap('.hnav [data-do=deck]'); n0=int(pg.inner_text('.dn b')); tap('.tiles [data-dec]'); ok('デッキから減らす',int(pg.inner_text('.dn b'))==n0-1); tap('.tabs [data-tab="5"]'); tap('.tiles [data-inc=c501]'); ok('4枚目は警告',q('.dh .err') is not None and q('[data-do=dsave][disabled]') is not None)
         tap('.tiles [data-dec=c501]'); pg.fill('#dname','テスト<b>デッキ'); tap('[data-do=dsave]'); pg.wait_for_timeout(200); ok('保存して選ばれる','テスト<b>デッキ' in pg.inner_text('#deckSel option:checked'))
         pg.reload(); pg.wait_for_timeout(400); ok('読みこみ直しても残る','テスト<b>デッキ' in pg.inner_text('#deckSel option:checked'))
-        tap('.hnav [data-do=deck]'); tap('[data-do=ddel]'); pg.wait_for_timeout(200); ok('デッキを消す','テスト' not in pg.inner_text('#deckSel'))
+        tap('.hnav [data-do=deck]'); tap('[data-do=ddel]'); tap('[data-do=ddel]'); pg.wait_for_timeout(200); ok('デッキを消す','テスト' not in pg.inner_text('#deckSel'))
         tap('[data-lv=easy]'); tap('[data-do=cpu]'); pg.wait_for_timeout(300); tap('.pick .cd'); ok('引き直しを選ぶ',q('.pick .chosen') is not None); tap('[data-do=multiok]'); pg.wait_for_timeout(1500)
         for k in range(12):
             if q('.veil') is None and q('.phx .num') and pg.inner_text('.phx .num')!='0': break

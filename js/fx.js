@@ -128,7 +128,7 @@ function puff(col, k) {
 export function fire(x, y, r, col = COL.fire[0], { delay = 0, life = 760, n = 12, smoke = true, flat = .85 } = {}) {
   const mk = m => Array.from({ length: many(m) }, () => { const a = R() * TAU, d = Math.sqrt(R()); return { x: Math.cos(a) * d, y: Math.sin(a) * d * flat, z: rnd(.55, 1.1), o: R() * TAU, w: rnd(-1.6, 1.6), k: Math.floor(R() * 3), s: rnd(0, .16) }; }), A = mk(n), S = mk(n * .7);
   if (smoke) add(life * 1.7, p => { for (const q of S) { const e = out(p), z = r * q.z * (.7 + e * .9); c.save(); c.globalAlpha = Math.min(1, p * 5) * (1 - p) * .62; c.translate(x + q.x * r * (.5 + e * .7), y + q.y * r * (.5 + e * .5) - r * p * .7); c.rotate(q.o + q.w * p); c.drawImage(puff('#1a1310', q.k), -z, -z, z * 2, z * 2); c.restore(); } }, delay + 70, true);
-  add(life, p => { for (const q of A) { const k = (p - q.s) / (1 - q.s); if (k <= 0) continue; const e = out(k), z = r * q.z * (.35 + e * .75); c.save(); c.translate(x + q.x * r * e * .85, y + q.y * r * e * .85 - r * k * .3); c.rotate(q.o + q.w * k); for (const [cl, a, m] of [[col, (1 - k) ** 1.3 * .85, 1], ['#ffe2a0', Math.max(0, 1 - k * 3.2) * .7, .5]]) { if (!a) continue; c.globalAlpha = a; c.drawImage(puff(cl, q.k), -z * m, -z * m, z * 2 * m, z * 2 * m); } c.restore(); } const z = r * 2.4 * (1 - p * .4), sp = glow(col); c.globalAlpha = (1 - p) ** 1.5; c.drawImage(sp, x - z, y - z, z * 2, z * 2); }, delay);
+  add(life, p => { for (const q of A) { const k = (p - q.s) / (1 - q.s); if (k <= 0) continue; const e = out(k), z = r * q.z * (.35 + e * .75) * (1 - .6 * k * k); c.save(); c.translate(x + q.x * r * e * 1.1, y + q.y * r * e * 1.1 - r * k * .45); c.rotate(q.o + q.w * k); for (const [cl, a, m] of [[col, (1 - k) ** 2.2 * .8, 1], ['#ffe2a0', Math.max(0, 1 - k * 3.2) * .7, .5]]) { if (!a) continue; c.globalAlpha = a; c.drawImage(puff(cl, q.k), -z * m, -z * m, z * 2 * m, z * 2 * m); } c.restore(); } const z = r * 2.4 * (1 - p * .4), sp = glow(col); c.globalAlpha = (1 - p) ** 1.5; c.drawImage(sp, x - z, y - z, z * 2, z * 2); }, delay);
 }
 /* 土煙：地面にそって外へ広がる */
 export function dust(x, y, r, { delay = 0, life = 900, n = 16, col = '#b9a78c' } = {}) {
@@ -155,11 +155,11 @@ export function trail(a, b, w, col, { delay = 0, run = 130, life = 460 } = {}) {
   add(life, (p, t) => { const h = Math.min(1, t * 1000 / run), tl = Math.max(0, (t * 1000 - run * .7) / (life - run * .7)), len = L * (h - tl * .9); if (len <= 4) return; c.translate(a.x + dx * h, a.y + dy * h); c.rotate(g + Math.PI / 2); for (const [m, al] of [[2.2, .45], [1, 1]]) { c.globalAlpha = al * (1 - tl); c.save(); c.scale(1, -1); c.drawImage(im, -w * m / 2, -len, w * m, len); c.restore();} const z = w * 1.6, sp = glow(col); c.globalAlpha = 1 - tl; c.drawImage(sp, -z, -z, z * 2, z * 2); }, delay);
 }
 /* 何が起きたかを、当たった場所に大きな文字で出す。mark＝マークの種類 */
-const P2 = {}; export function word(x, y, text, col, { delay = 0, life = 1050, size: z = 30, mark } = {}) {
+const P2 = {}; export function word(x, y, text, col, { delay = 0, life = 1050, size: z = 30, mark, num } = {}) {   // num＝HPの増減。後ろの帯を付けず、数字の書体で出す
   y = Math.max(z, Math.min(view.H - z, y)); const m = mark && shape(mark); if (m && !P2[mark]) P2[mark] = new Path2D(m);
   add(life, p => {
-    const s = calm() ? 1 : p < .09 ? 2 - p / .09 : p < .15 ? 1 - .06 * Math.sin((p - .09) / .06 * Math.PI) : 1, a = p < .05 ? p / .05 : p > .78 ? (1 - p) / .22 : 1; c.font = `800 ${z}px "Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif`; c.textBaseline = 'middle'; const w = c.measureText(text).width, iw = m ? z * 1.25 : 0, T = w + iw, X = Math.max(T / 2 + 14, Math.min(view.W - T / 2 - 14, x));
-    c.translate(X, y - (p > .78 ? (p - .78) * 60 : 0)); c.scale(s, s); c.globalAlpha = a * .8; const g = c.createLinearGradient(-T * .8, 0, T * .8, 0); g.addColorStop(0, 'rgba(6,7,12,0)'); g.addColorStop(.25, 'rgba(6,7,12,.95)'); g.addColorStop(.75, 'rgba(6,7,12,.95)'); g.addColorStop(1, 'rgba(6,7,12,0)'); c.fillStyle = g; c.fillRect(-T * .8, -z * .72, T * 1.6, z * 1.44);
+    const s = calm() ? 1 : p < .09 ? 2 - p / .09 : p < .15 ? 1 - .06 * Math.sin((p - .09) / .06 * Math.PI) : 1, a = p < .05 ? p / .05 : p > .78 ? (1 - p) / .22 : 1; c.font = `800 ${z}px ${num ? '"Num",' : ''}"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif`; c.textBaseline = 'middle'; const w = c.measureText(text).width, iw = m ? z * 1.25 : 0, T = w + iw, X = Math.max(T / 2 + 14, Math.min(view.W - T / 2 - 14, x));
+    c.translate(X, y - (p > .78 ? (p - .78) * 60 : 0)); c.scale(s, s); c.globalAlpha = a * .8; const g = c.createLinearGradient(-T * .8, 0, T * .8, 0); g.addColorStop(0, 'rgba(6,7,12,0)'); g.addColorStop(.25, 'rgba(6,7,12,.95)'); g.addColorStop(.75, 'rgba(6,7,12,.95)'); g.addColorStop(1, 'rgba(6,7,12,0)'); if (!num) { c.fillStyle = g; c.fillRect(-T * .8, -z * .72, T * 1.6, z * 1.44); }
     c.globalAlpha = a; if (m) { c.save(); const k = z * 1.05 / 512; c.translate(-T / 2, -z * .54); c.scale(k, k); c.fillStyle = col; c.fill(P2[mark]); c.restore(); }
     c.lineJoin = 'round'; c.lineWidth = z * .2; c.strokeStyle = '#0a0b10'; c.strokeText(text, -T / 2 + iw, 0); c.fillStyle = col; c.fillText(text, -T / 2 + iw, 0); c.lineWidth = z * .02;
   }, delay, 2);
@@ -206,12 +206,12 @@ export function land(b, tier, type, delay = 0) {
 export function impact(b, tier, delay = 0, hp = 0) {
   hp = Math.min(hp, 3);
   const col = tier >= 5 ? '#ff3b2e' : tier >= 4 ? '#ff6a2e' : tier >= 3 ? '#ffa23d' : '#ffd88a', o = { delay }, r = 44 + tier * 20;
-  if (tier >= 3 || hp) spot(b.x, b.y, 90 + tier * 34, .28 + tier * .09, 420 + tier * 120, Math.max(0, delay - 120));
+  if (tier >= 3 || hp) spot(b.x, b.y, 90 + tier * 34, .28 + tier * .08, 380 + tier * 80, Math.max(0, delay - 120));
   fire(b.x, b.y, r, col, { ...o, n: 7 + tier * 2, life: 460 + tier * 90, smoke: tier >= 2 }); for (let i = 0; i < Math.max(2, tier); i++) slash(b.x, b.y, 150 + tier * 62, [-.75, .8, -.1, 1.45, .35][i] + rnd(-.1, .1), i % 2 ? '#ffffff' : col, { delay: delay + i * 48, width: 14 + tier * 7 });
   sparks(b.x, b.y, 14 + tier * 17, col, { ...o, speed: 320 + tier * 150, size: 2.8 + tier * .8 }); ring(b.x, b.y, 60 + tier * 36, col, { ...o, width: 6 + tier * 3, flat: .8 }); shake(Math.max(1, tier), delay, b);
   if (tier >= 3) { if (!hp) cracks(b.x, b.y, 70 + tier * 34, col, { ...o, n: 4 + tier * 2, life: 700 + tier * 150, flat: .85 }); speed(b.x, b.y, col, { ...o, n: 14 + tier * 9, life: 300 + tier * 30 }); }
   if (tier >= 4) { flash(col, .24, 200, delay); ring(b.x, b.y, 380, '#ffffff', { delay: delay + 70, width: 16, flat: .8, life: 650 }); }
-  if (tier >= 5) { flash('#ffffff', .2, 130, delay); fire(b.x, b.y, r * 1.6, col, { delay: delay + 110, n: 16, life: 900 }); for (let i = 0; i < 7; i++) { const a = R() * TAU; bolt(b.x, b.y, b.x + Math.cos(a) * 320, b.y + Math.sin(a) * 230, col, { delay: delay + i * 36, width: 6 }); } }
+  if (tier >= 5) { flash('#ffffff', .2, 130, delay); fire(b.x, b.y, r * 1.35, col, { delay: delay + 90, n: 12, life: 620 }); for (let i = 0; i < 7; i++) { const a = R() * TAU; bolt(b.x, b.y, b.x + Math.cos(a) * 320, b.y + Math.sin(a) * 230, col, { delay: delay + i * 36, width: 6 }); } }
   if (hp) { sparks(b.x, b.y, 26 + hp * 30, COL.red[0], { ...o, speed: 500 + hp * 100, size: 5 }); ring(b.x, b.y, 150 + hp * 70, COL.red[0], { ...o, width: 11 + hp * 5 }); shake(Math.min(5, 2 + hp), delay, b); }
 }
 /* レベルが上がった。Lv3 はさらに派手 */
