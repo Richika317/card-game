@@ -641,3 +641,4 @@ else if (old && old.role === 'host') startHost(old);
 else if (old && old.role === 'guest') startGuest(old.code);
 if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();
+setTimeout(() => { for (const d of Object.values(CARDS)) if (d.img) new Image().src = d.img; }, 800);   // 出した瞬間に絵が抜けないように先に読む

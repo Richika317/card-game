@@ -153,6 +153,16 @@ export const CARDS = {
     onSummon: { tgt: h => no10(h, 'seal'), run: (h, t) => h.toHand(t) } },
 };
 
+/* カードの絵： images/cards/ID.webp がある物を並べる。「横 縦」は切り取る位置（空なら中央・上寄り）。
+   差し替える時は同じ名前で上書きするか、カードに img: '…' と直接書く */
+const ART = {
+  tok: '', c101: '50% 30%', c102: '30% 38%', b103: '50% 75%', b104: '50% 55%', b105: '',
+  c201: '', c202: '', b203: '50% 40%', c204: '', c205: '',
+  c301: '', c302: '50% 65%', b303: '50% 38%', b304: '50% 45%', b305: '50% 18%', b306: '50% 15%', b307: '50% 35%',
+  c401: '66% 50%', c501: '50% 50%', c601: '42% 50%', c901: '88% 50%', c902: '55% 50%', f04: '50% 50%', f10: '50% 50%',
+};
+for (const [id, pos] of Object.entries(ART)) { const d = CARDS[id]; d.img ||= `images/cards/${id}.webp`; if (pos) d.imgPos ||= pos; }
+
 const rep = o => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id));
 export const SAMPLE_DECKS = [
   { name: '群れとゾンビ', note: '軽いモンスターを並べて押す', cards: rep({ c101: 3, c102: 3, b103: 3, b104: 2, b105: 2, c201: 3, c202: 3, c204: 3, c205: 2, b203: 2, c301: 3, c302: 3, b303: 3, b305: 3, b306: 2, c401: 2, c501: 3, f04: 1, f09: 1, x03: 1 }) },
