@@ -2,6 +2,7 @@
    ルールの計算はホスト側の engine.js だけがやる。ゲストは「見てよい情報(view)」を受け取り、操作を送るだけ。 */
 import { CARDS, SAMPLE_DECKS, TYPE_NAME, FRAMES } from './cards.js';
 import { RULES } from './rules.js';
+import { MARKS, CARD_MARKS, marksHtml, glyph } from './marks.js';
 import { newGame, act, view, deckErrors } from './engine.js';
 import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
@@ -182,7 +183,7 @@ let toastT = 0; function toast(s) { st.toast = s; clearTimeout(toastT); toastT =
 
 /* ================= 部品 ================= */
 const costLabel = d => d.type === 'X' ? 'E' + d.ex : d.type === 'L' ? 'L' + d.over : d.type === 'T' ? '子' : d.type === 'F' ? 'F' : d.cost;
-const KW = { force: '強制勝利', immune: '効果を受けない', dbl: '直接2ダメージ', twice: '2回攻撃', noAtk: '攻撃不可' };
+const KW = { force: '強制勝利', immune: '効果を受けない', dbl: '直接2ダメージ', twice: '2回攻撃', noAtk: '攻撃できない', noBlk: 'ブロックできない' };
 /* カードの絵：画像を使わず、カードごとに決まる紋章をSVGで描く（色はコスト帯、形は種類とIDから決まる） */
 const HUE = { 0: 100, 1: 100, 2: 150, 3: 12, 4: 190, 5: 42, 6: 262, 7: 305, 8: 28, 9: 350, 10: 52 };
 const hue = d => d.type === 'X' ? 215 : d.type === 'L' ? 280 : HUE[d.cost] ?? 200;
@@ -206,10 +207,19 @@ function sigil(id) {
   return sigCache[id] = `<svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`;
 }
 /* 絵と枠：画像があれば画像、なければ紋章とCSSの枠 */
-const artOf = id => { const d = CARDS[id], f = FRAMES[d.type]; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')${d.imgPos ? ';background-position:' + esc(d.imgPos) : ''}"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
-function tile(c, cls = '', attr = '', sty = '') {
-  const d = CARDS[c.id], badge = c.js === 'B' ? '<i class="bd">黒</i>' : c.js === 'W' ? '<i class="bd">白</i>' : c.tr ? `<i class="bd">Lv:T${c.un ? '・下' + c.un : ''}</i>` : c.lv > 1 ? `<i class="bd">Lv${c.lv}</i>` : '';
-  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${c.kw ? '<i class="kw">' + c.kw.map(k => KW[k]).join(' ') + '</i>' : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? `<span class="pw l${c.js === 'B' ? 2 : c.js === 'W' ? 3 : c.tr ? 3 : c.lv || 1}">${c.pw}</span>` : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+/* small＝小さいカード。上の段にマークが並ぶので、絵の上の端から見せて顔をマークの下に出す */
+const artOf = (id, small) => { const d = CARDS[id], f = FRAMES[d.type], [px, py] = (d.imgPos || '50% 22%').split(' '), pos = small && parseFloat(py) <= 30 ? px + ' 0%' : d.imgPos; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')${pos ? ';background-position:' + esc(pos) : ''}"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
+/* 小さいカードの一番下：レベルごとのATKを左から Lv1・Lv2・Lv3 の順に並べる。いまのレベルだけ大きく明るく、数字は今のATK */
+function atkRow(c, d) {
+  const J = d.type === 'J', L = [[1, d.power, '']];
+  if (J) L.push([2, d.black.power, 'k'], [3, d.white.power, 'w']);
+  else { if (d.lv2) L.push([2, d.lv2.power ?? d.power, '']); const m = d.lv3 || d.lvT; if (m) L.push([3, m.power ?? d.power, '']); }
+  const lv = J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, one = L.length === 1;
+  return `<span class="atks n${L.length}">${L.map(([n, v, k]) => { const on = one || n === lv; return `<span class="${on ? 'pw on' : 'pw'} ${k}">${one ? '' : `<i class="pip">${k === 'k' ? '黒' : k === 'w' ? '白' : '<u></u>'.repeat(n)}</i>`}${on ? c.pw : v}</span>`; }).join('')}</span>`;
+}
+function tile(c, cls = '', attr = '', sty = '', field = c.z === 'field' || c.z === 'fz') {
+  const d = CARDS[c.id], badge = c.tr && c.un ? `<i class="bd">下${c.un}枚</i>` : '';
+  return `<button class="cd t${d.type}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id, true)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${marksHtml(c, d, field)}<span class="nm">${esc(d.name)}</span>${c.pw != null ? atkRow(c, d) : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 /* 大きいカード。全種類で同じ作り：
      見出し（ATK と Lv、レベルの無い種類は種類の名前）／絵（レベルのある種類は左右に Lv2・Lv3 の帯）／
@@ -224,7 +234,8 @@ function bigCard(id, c) {
   const sub = n => { const m = J ? (n === 2 ? d.black : d.white) : n === 3 && d.lvT ? d.lvT : d['lv' + n]; if (!m) return '―'; return cur(n) ? c.pw : (m.power != null ? m.power : d.power); };
   const trim = t => (t || '').replace(/^(Lv[:：]?[0-9T]+|ブラック|ホワイト)?(（[^）]*）|\([^)]*\))?[:：]?\s*ATK\d+(。|$)/, (m, l) => l && !/^(ブラック|ホワイト)/.test(l) ? l + '：' : '').replace(/^(Lv[:：]?[0-9T]+)：$/, '');   // 帯に出ているATKは説明に書かない
   const ps = a => a.map(trim).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join(''), now = c && c.kw ? `<p class="now">${c.kw.map(k => KW[k]).join('・')}</p>` : '';
-  const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
+  const no = n => sub(n) === '―' ? ' no' : '';
+  const bars = (l2, l3) => `<div class="bmid"><div class="b2${on(2)}${no(2)}"><span>${l2}</span><span><i>ATK</i>${sub(2)}</span></div>${artOf(id)}<div class="b3${on(3)}${no(3)}"><span><i>ATK</i>${sub(3)}</span><span>${l3}</span></div></div>`;
   const head = (lab, k = 1, o = on(1)) => `<div class="hd l${k}${o}"><span><i>ATK</i>${c && c.pw != null && (T === 'X' || T === 'L') ? c.pw : a1}</span><span>${lab}</span></div>`;
   const tag = (t, txt) => `<div class="btag"><b>${t}</b>${txt ? `<span>${esc(txt)}</span>` : ''}</div>`;
   const cell = (lab, v, cls = '') => `<div class="cell ${cls}${lab.length > 6 ? ' lg' : ''}"><small>${lab}</small><b>${v}</b></div>`;
@@ -250,7 +261,7 @@ function bigCard(id, c) {
     fx = `<div class="bfx">${ps([d.evo && d.evo + '。', d.text, d.lv2 && d.lv2.text, d.lv3 && d.lv3.text])}${now}</div>`;
     bot = cell('COST', T === 'T' ? '―' : d.cost);
   }
-  return `<div class="big t${T}" style="--h:${hue(d)}"><div class="bin"><div class="ztop">${top}</div>
+  return `<div class="big t${T}" style="--h:${hue(d)}"><div class="bin"><div class="ztop${/class="bmid"/.test(top) ? ' sd' : ''}">${top}${marksHtml(c || { id }, d, false, true)}</div>
     <div class="bn"><span>${esc(d.name)}</span><em>${TYPE_EN[T]}</em></div><div class="zfx${bot ? '' : ' tall'}">${fx}</div>${bot ? `<div class="zbot">${bot}</div>` : ''}</div></div>`;
 }
 function index(V) { const m = {}; if (V.fz) m[V.fz.i] = { ...V.fz, z: 'fz' }; for (const P of V.P) for (const z of ['hand', 'field', 'end', 'seal']) if (Array.isArray(P[z])) for (const c of P[z]) m[c.i] = { ...c, z }; for (const it of V.stack) m[it.c.i] = { ...it.c, z: 'stack' }; return m; }
@@ -319,7 +330,7 @@ function gameHtml() {
     const cs = P[z], t = cs[cs.length - 1], d = t && CARDS[t.id];
     return `<button class="pl ${z}${t ? ' has' : ''}${!st.busy && cs.some(c => can.has(c.i)) ? ' use' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? artOf(t.id) : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
   };
-  const zones = P => P.field.map(c => `<div class="zone">${tile(c, cls2(c))}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
+  const zones = P => P.field.map(c => `<div class="zone">${tile(c, cls2(c), '', '', true)}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
   const orbs = n => Array.from({ length: RULES.cost }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate"><div class="who">${esc(P.name)}</div><div class="hc" aria-label="手札">${IC.hand}<b class="num">${q === me ? M.hand.length : O.hand}</b></div></div>`;
   const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${RULES.cost}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
@@ -367,7 +378,7 @@ function gameHtml() {
     ${pile(O, op, 'deck')}${zones(O).replaceAll('class="zone', 'class="zone opp')}<span></span>
     <div class="duo opp">${pile(O, op, 'end')}${pile(O, op, 'seal')}</div>
     <div class="phx"><small>ターン</small><b class="num">${V.turnNo || 0}</b></div>
-    ${hpTile(O, op)}<div class="fzone">${V.fz ? tile(V.fz, cls2(V.fz)) : '<small>フィールド<br>カード</small>'}</div>${hpTile(M, me)}
+    ${hpTile(O, op)}<div class="fzone">${V.fz ? tile(V.fz, cls2(V.fz), '', '', true) : '<small>フィールド<br>カード</small>'}</div>${hpTile(M, me)}
     <div class="phx ${V.turn === me ? 'mine' : 'theirs'}"><small>${V.turn == null ? '' : V.turn === me ? '自分' : '相手'}</small><b>${phName}</b></div>
     <div class="duo me">${pile(M, me, 'end')}${pile(M, me, 'seal')}</div>
     <span></span>${zones(M).replaceAll('class="zone', 'class="zone me')}${pile(M, me, 'deck')}
@@ -441,6 +452,7 @@ function rulesHtml() {
   ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターを召喚したり、カードを使ったりする。', '<b>アタック</b>　1体につき1回攻撃できる。先攻の1ターン目は攻撃できない。', '<b>メイン2</b>　もう一度カードを使える。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。'])}
   ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
   ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。残しておいたコストで、相手のターンにも使える。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
+  <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
   ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
   ${sec('操作', ['手札のカードを盤へドラッグすると使う。', 'モンスターを相手へドラッグすると攻撃する。', 'カードを押すと、できることが上に出る。長押し（PCはマウスを乗せる）で詳しく見られる。', 'PCは、スペースで右の丸いボタン、Escでやめる。'])}
   ${sec('デッキ', [`${RULES.deckMin}〜${RULES.deckMax}枚。同じカードは3枚まで。`, 'エクス、リミット、コスト10のカードは同じものを1枚まで。', 'コスト10は合計3枚まで。そのうちモンスターは1枚まで。'])}

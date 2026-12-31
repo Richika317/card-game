@@ -151,11 +151,11 @@ function summons(S, p) {
 }
 export function canAttack(S, i) {
   const c = S.C[i], d = D(c.id);
-  if (!c.ok || c.tk.noAtk || (RULES.summonSick && c.sum === S.turnNo)) return false;
+  if (!c.ok || kw(S, i, 'noAtk') || (RULES.summonSick && c.sum === S.turnNo)) return false;
   if (d.canAtk && !d.canAtk(H(S, c.o, i))) return false;
   return c.atkT !== S.turnNo || (kw(S, i, 'twice') && c.atkN < 2);
 }
-const blockers = S => { const B = S.battle; return S.P[1 - B.p].field.filter(i => i !== B.t && S.C[i].ok && !(S.C[i].blkT === S.turnNo && S.C[i].blkN >= RULES.blocksPerTurn)); };
+const blockers = S => { const B = S.battle; return S.P[1 - B.p].field.filter(i => i !== B.t && S.C[i].ok && !kw(S, i, 'noBlk') && !(S.C[i].blkT === S.turnNo && S.C[i].blkN >= RULES.blocksPerTurn)); };
 function discOpts(S, p) { const P = S.P[p]; return { breaks: P.hand.filter(i => D(S.C[i].id).type === 'B' && D(S.C[i].id).cost <= P.cost), ex: P.hand.filter(i => D(S.C[i].id).type === 'X') }; }
 
 export function legal(S, p) {
@@ -371,7 +371,7 @@ function run(S) { checkWin(S); let g = 0; while (!S.prompt && S.winner == null) 
 export function view(S, p) {
   const cv = i => {
     const c = S.C[i], d = D(c.id), o = { i, id: c.id, o: c.o };
-    if (isMonType(d.type)) { o.pw = power(S, i); if (c.lv > 1) o.lv = c.lv; if (c.js) o.js = c.js; if (c.tr) o.tr = 1; if (c.under && c.under.length) o.un = c.under.length; const k = ['force', 'immune', 'dbl', 'twice', 'noAtk'].filter(x => kw(S, i, x)); if (k.length) o.kw = k; if (c.z === 'field' && c.atkT === S.turnNo && !canAttack(S, i)) o.done = 1; }
+    if (isMonType(d.type)) { o.pw = power(S, i); if (c.lv > 1) o.lv = c.lv; if (c.js) o.js = c.js; if (c.tr) o.tr = 1; if (c.under && c.under.length) o.un = c.under.length; const k = ['force', 'immune', 'dbl', 'twice', 'noAtk', 'noBlk'].filter(x => kw(S, i, x) || (x === 'noAtk' && c.z === 'field' && d.canAtk && !d.canAtk(H(S, c.o, i)))); if (k.length) o.kw = k; if (c.z === 'field' && c.atkT === S.turnNo && !canAttack(S, i)) o.done = 1; }
     return o;
   };
   const pr = S.prompt;

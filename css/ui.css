@@ -308,10 +308,10 @@ button.pl:active{filter:brightness(1.4)}
 .rules section{break-inside:avoid}
 .rules{columns:330px;column-gap:34px;padding:12px max(20px,var(--sl)) 30px}
 .rules h2{font-family:var(--serif);font-weight:800;font-size:18px;color:var(--gold);margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.rules .mkl dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;margin:8px 0}.rules .mkl dt{font-size:15px;line-height:1}.rules .mkl dd{font-size:14px;line-height:1.4}.rules .mkl .cr{font-size:11px;color:var(--dim)}.rules .mkl a{color:inherit}
 .rules ul{padding-left:1.1em}.rules li,.rules p{font-size:14px;line-height:1.65;margin:3px 0}.rules li::marker{color:var(--gold2)}.rules b{color:#fff}
 @media (prefers-reduced-motion:reduce){.cutin,.hurt,.fx{display:none}}
 
-.cd .kw{background:rgba(10,12,14,.86);color:#ffd9a0;box-shadow:0 0 0 1px rgba(217,184,119,.55)}
 
 /* 相手が使ったカード */
 .played{position:absolute;z-index:7;left:max(10px,var(--sl));top:50%;translate:0 -50%;pointer-events:none;display:grid;justify-items:center;gap:4px;animation:played 1.25s ease-out forwards}
@@ -331,3 +331,5 @@ button.pl:active{filter:brightness(1.4)}
 /* 板が開いている間も、メニューと記録は押せるようにする */
 .top>*{z-index:3}.top>.icb{position:relative;z-index:4}
 .game:has(.veil) .top>.icb{z-index:11}.game:has(.sheet.log) .top>.icb,.game:has(.sheet.box) .top>.icb{z-index:3}
+
+.cell2 .cnt{top:auto;bottom:30%;right:-1px}   /* マークと重ならないよう、絵の右下に置く */
