@@ -8,6 +8,7 @@ import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
 import { sfx, bgm, unlock, soundOn, volume, setVolume } from './sound.js';
 import * as FX from './fx.js';
+import { draw } from './dom.js';
 
 const $app = document.getElementById('app'), $stage = document.getElementById('stage');
 /* いつも横画面にする。スマホを縦に持っている時は全体を90度回す（css の html.rot）。
@@ -361,14 +362,14 @@ function index(V) { const m = {}; if (V.fz) m[V.fz.i] = { ...V.fz, z: 'fz' }; fo
 const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン', seal: '封印ゾーン', stack: '発動中', fz: 'フィールドカード置き場' };
 
 /* ================= 画面 ================= */
-let lastHtml = '';
+let lastHtml = '', drawn = null;   // drawn＝いま画面に出ている対戦
 function render() {
   bgm(scene());
   const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
   const keep = [...document.querySelectorAll('.scroll')].map(e => e.scrollTop);
   const html = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   if (html === lastHtml && $app.firstChild) return;   // 何も変わっていなければ描き直さない（押している途中のボタンや動きを消さないため）
-  lastHtml = html; $app.innerHTML = html;
+  lastHtml = html; draw($app, html, st.screen === 'game' && st.V && drawn === st.sess); drawn = st.screen === 'game' && st.V ? st.sess : null;
   document.querySelectorAll('.scroll').forEach((e, k) => { if (keep[k]) e.scrollTop = keep[k]; });
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
   fitText($app); if (st.screen === 'game') afterGame();
@@ -441,12 +442,12 @@ function gameHtml() {
     const cs = P[z], t = cs[cs.length - 1], d = t && CARDS[t.id];
     return `<button class="pl ${z}${t ? ' has' : ''}${!st.busy && cs.some(c => can.has(c.i)) ? ' use' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? artOf(t.id) : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
   };
-  const zones = P => P.field.map(c => `<div class="zone${FX.strength(c.id, c.tr) >= 4 || (c.lv || 1) >= 3 ? ' aur t' + CARDS[c.id].type : ''}"${entering[c.i] || leveled[c.i] ? ` style="--ed:${later(entering, c.i, 800) || '0ms'};--ld:${later(leveled, c.i, 1500) || '0ms'};--from:${(leveled[c.i] || {}).from || 0}deg"` : ''}>${tile(c, cls2(c), '', '', true)}${vsn[c.i] ? vsHtml(vsn[c.i]) : ''}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
+  const zones = P => P.field.map(c => `<div class="zone${FX.strength(c.id, c.tr) >= 4 || (c.lv || 1) >= 3 ? ' aur t' + CARDS[c.id].type : ''}"${entering[c.i] || leveled[c.i] ? ` data-k="${Math.round((entering[c.i] || {}).at || 0)}/${Math.round((leveled[c.i] || {}).at || 0)}" style="--ed:${later(entering, c.i, 800) || '0ms'};--ld:${later(leveled, c.i, 1500) || '0ms'};--from:${(leveled[c.i] || {}).from || 0}deg"` : ''}>${tile(c, cls2(c), '', '', true)}${vsn[c.i] ? vsHtml(vsn[c.i]) : ''}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
   const cmax = Math.max(M.cost, O.cost, V.fz && CARDS[V.fz.id].fz === 'cap15' ? 15 : RULES.cost), orbs = n => Array.from({ length: cmax }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate"><div class="who">${esc(P.name)}</div><div class="hc" aria-label="手札">${IC.hand}<b class="num">${q === me ? M.hand.length : O.hand}</b></div></div>`;
   const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${cmax}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
   /* まん中の2マスはHP。相手のHPのマスは直接攻撃の的にもなる */
-  const hpTile = (P, q) => `<button class="hpt ${q === me ? 'me' : 'opp'}${fx.dhp && fx.dhp[q] < 0 ? ' hit' : ''}${P.hp <= RULES.hp * .3 ? ' low' : ''}${tg && tg.has('P') && q === op ? ' tg' : ''}" style="--dd:${fx.dd || 0}ms" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="${esc(P.name)}のHP ${P.hp}"><small>${q === me ? '自分' : '相手'}</small>${fx.dd && fx.dhp && fx.dhp[q] < 0 ? `<b class="num was" aria-hidden="true">${P.hp - fx.dhp[q]}</b><b class="num nxt">${P.hp}</b>` : `<b class="num">${P.hp}</b>`}<span class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</span></button>`;
+  const hpTile = (P, q) => `<button class="hpt ${q === me ? 'me' : 'opp'}${fx.dhp && fx.dhp[q] < 0 ? ' hit' : ''}${P.hp <= RULES.hp * .3 ? ' low' : ''}${tg && tg.has('P') && q === op ? ' tg' : ''}"${fx.dhp && fx.dhp[q] ? ` data-k="${V.turnNo}.${V.log.length}"` : ''} style="--dd:${fx.dd || 0}ms" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="${esc(P.name)}のHP ${P.hp}"><small>${q === me ? '自分' : '相手'}</small>${fx.dd && fx.dhp && fx.dhp[q] < 0 ? `<b class="num was" aria-hidden="true">${P.hp - fx.dhp[q]}</b><b class="num nxt">${P.hp}</b>` : `<b class="num">${P.hp}</b>`}<span class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</span></button>`;
   const phName = Object.fromEntries(PH)[V.phase] || '準備';
   const top = V.stack[V.stack.length - 1], who = p => p === me ? '自分' : '相手';
   const itemTxt = it => `${who(it.p)}の${it.k === 'summon' ? '召喚' : it.k === 'break' ? 'ブレイク' : '効果'}《${esc(CARDS[it.c.id].name)}》${it.tgt != null && ix[it.tgt] ? '→《' + esc(CARDS[ix[it.tgt].id].name) + '》' : ''}`;
@@ -498,7 +499,7 @@ function gameHtml() {
   <footer class="bot">${plate(M, me)}<div class="hand${hn > 7 ? ' many' : ''}">${M.hand.map(fan).join('') || '<span class="hint">手札なし</span>'}</div></footer>
   <aside class="ctl">${costP(O, op)}<div class="bar">${bar}</div>${costP(M, me)}</aside>
   ${fx.banner ? `<div class="banner${V.turn === me ? '' : ' opp'}" aria-hidden="true"><span>${fx.banner}</span></div>` : ''}
-  ${fx.dhp && fx.dhp[me] < 0 ? `<div class="hurt" style="--dd:${fx.dd || 0}ms"></div>` : ''}
+  ${fx.dhp && fx.dhp[me] < 0 ? `<div class="hurt" data-k="${V.turnNo}.${V.log.length}" style="--dd:${fx.dd || 0}ms"></div>` : ''}
   ${sheetHtml(V, ix, L)}${order}${result}${st.gone && V.winner == null ? '<div class="gone" role="alert"><span>相手との通信が切れています。戻るのを待っています…</span><button class="btn ghost" data-do="leave">対戦をやめる</button></div>' : ''}</main>`;
 }
 const TURN_SVG = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="tg1" cx=".5" cy=".28" r=".8"><stop stop-color="#4f9bd6"/><stop offset=".5" stop-color="#1f5488"/><stop offset="1" stop-color="#0b2340"/></radialGradient><radialGradient id="tg0" cx=".5" cy=".3" r=".8"><stop stop-color="#4b4a47"/><stop offset="1" stop-color="#1d1d1d"/></radialGradient><linearGradient id="tg2" x2="0" y2="1"><stop stop-color="#f4dfae"/><stop offset=".5" stop-color="#a47c3e"/><stop offset="1" stop-color="#e0c078"/></linearGradient></defs>
@@ -816,4 +817,4 @@ else if (inv.length === 4 && !deckErrors(myDeck().cards).length) startGuest(inv)
 if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();
 setTimeout(() => { for (const d of Object.values(CARDS)) if (d.img) new Image().src = d.img; }, 800);   // 出した瞬間に絵が抜けないように先に読む
-if (new URLSearchParams(location.search).has('local')) window.__cg = { st, setView, FX };   // 画面の確認用（通信なしの時だけ）
+if (new URLSearchParams(location.search).has('local')) window.__cg = { st, setView, FX, html: () => lastHtml };   // 画面の確認用（通信なしの時だけ）
