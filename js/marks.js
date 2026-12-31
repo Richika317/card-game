@@ -70,6 +70,7 @@ export const CARD_MARKS = {
   f01: [['heal', 1]], f02: [['cost', 15]], f03: [['draw', '7枚']], f04: [['lv', 'Lv2']], f05: [['max', 3]], f06: [['noSum', '9〜']], f07: [['cost', '+1']], f08: [['brk', 'コスト+5']], f09: [['brk', '1回']], f10: [['seal']], f11: [['heal', '×2']],
 };
 const KEYS = ['force', 'immune', 'dbl', 'twice', 'noAtk', 'noBlk'];
+export const shape = k => MARKS[k] && G[MARKS[k].g];
 export const glyph = k => { const m = MARKS[k]; return `<svg viewBox="0 0 512 512" aria-hidden="true"><path d="${G[m.g]}"/>${m.x ? '<path class="sl" d="M80 80 432 432"/>' : ''}</svg>`; };
 /* c=画面のカード、field=場に出ているか、long=名前も書くか（大きいカード） */
 export function marksHtml(c, d, field, long) {

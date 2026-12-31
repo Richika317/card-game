@@ -377,7 +377,7 @@ export function view(S, p) {
     fz: S.fz != null ? cv(S.fz) : null, fieldMax: fieldMax(S),
     stack: S.stack.map(it => ({ k: it.k, p: it.p, c: cv(it.iid), tgt: it.tgt })),
     battle: S.battle && { ...S.battle },
-    prompt: pr && { p: pr.p, kind: pr.kind, ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
+    prompt: pr && { p: pr.p, kind: pr.kind, ...(pr.p === p && pr.kind === 'main' && S.phase === 'main1' && (S.turnNo > 1 || RULES.firstTurnAttack) ? { atk: S.P[p].field.filter(i => canAttack(S, i)) } : {}), ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
     log: S.log.slice(-60), ev: (S.ev || []).slice(),
   };
 }
