@@ -449,3 +449,6 @@ button.pl:active{filter:brightness(1.4)}
 
 /* フィールドカードで、支払うコストが変わっている時 */
 .cd .co.cu{color:#ffb3a6;border-color:#e2594c;background:#3a0f10}
+/* 背の低い画面（スマホ）では手札の下が画面の外に出る。名前が見えるように、絵を少し短くして中身を上へ寄せる（持ち上げた時は元の形） */
+.short .hand .cd:not(.sel,.peeking,.chosen)>:is(.atks,.ty){margin-bottom:39cqw} .short .hand.many .cd:not(.sel,.peeking,.chosen)>:is(.atks,.ty){margin-bottom:26cqw}
+.short .hand .cd:not(.sel,.peeking,.chosen){--y2:calc(var(--y,0px) * .45);transform:translateY(var(--y2)) rotate(var(--r,0deg))} .short .hand .cd.can:not(.sel,.peeking,.chosen){transform:translateY(calc(var(--y2) - 8px)) rotate(var(--r,0deg))}
