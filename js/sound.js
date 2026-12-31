@@ -43,7 +43,7 @@ export function bgm(name) { if (name === want) return; want = name; play(); }
 function play() {
   if (!bgmEl) return; if (!vol.bgm || document.hidden) { bgmEl.pause(); return; }
   if (now === want) { if (want && bgmEl.paused) bgmEl.play().catch(() => {}); return; }
-  if (swap) return; const go = () => { swap = 0; now = want; if (!now) { bgmEl.pause(); return; } fade(1, .01); bgmEl.src = url('bgm/' + now); bgmEl.play().catch(() => {}); };
+  if (swap) return; const go = () => { swap = 0; if (document.hidden) { now = null; return; } now = want; if (!now) { bgmEl.pause(); return; } fade(1, .01); bgmEl.src = url('bgm/' + now); bgmEl.play().catch(() => {}); };
   if (now && !bgmEl.paused) { fade(0, .9); swap = setTimeout(go, 950); } else go();
 }
 const own = { v: 1 }; let fadeT = 0;

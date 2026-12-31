@@ -146,6 +146,11 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   for (let k = 0; k < 400; k++) { const S = newGame([Array(60).fill('c501'), Array(60).fill('c501')], ['a', 'b'], k * 7919); act(S, 0, { a: 'mull', iids: [] }); act(S, 1, { a: 'mull', iids: [] }); const e = S.ev.find(e => e.k === 'coin'); n[e.w]++; if (k < 6) { eq('コイントスで決まった人が選ぶ', [S.prompt.kind, S.prompt.p], ['order', e.w]); act(S, e.w, { a: 'order', first: false }); eq('後攻を選ぶと相手から', S.turn, 1 - e.w); } }
   eq('コイントスはかたよらない ' + n, Math.abs(n[0] - 200) < 50, true);
 }
+{ // ターン終わりに捨てる時の支払い。《夜のお花畑》は「支払うすべてのカード」なので+1、《蒼の魔方陣》は「使用コスト」なのでそのまま
+  for (const [fz, left] of [[undefined, 9], ['f07', 8], ['f08', 9]]) { const [S, x] = scene({ fz, me: { hand: ['b103'] } }); act(S, 0, { a: 'endturn' }); for (let k = 0; k < 9 && S.prompt.kind !== 'enddisc'; k++) act(S, S.prompt.p, { a: 'pass' }); act(S, 0, { a: 'disc', iids: x.mehand }); eq('捨てる支払い ' + (fz ? CARDS[fz].name : 'なし'), [S.P[0].cost, S.C[x.mehand[0]].z], [left, 'end']); }
+  // 戦闘の結果（演出に渡す）
+  for (const [a, b, ko] of [['c501', 'c301', 2], ['c301', 'c901', 1], ['c501', 'c501', 3], ['c901', 'c302', 2]]) { const [S, x] = scene({ me: { field: [a] }, op: { field: [b] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('戦闘の結果 ' + a + b, S.ev.find(e => e.k === 'hit').ko, ko); }
+}
 for (const d of SAMPLE_DECKS) eq('サンプルデッキ ' + d.name, deckErrors(d.cards), []);
 for (const [id, d] of Object.entries(CARDS)) if (['M', 'X', 'L', 'J', 'R'].includes(d.type)) eq('ATKがある ' + d.name, d.power >= 0, true);
 console.log(`${ok}件 正しい / ${bad.length}件 まちがい`); bad.forEach(b => console.log(' ×', b)); process.exit(bad.length ? 1 : 0);

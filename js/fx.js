@@ -244,7 +244,7 @@ export function effect(k, tier, v, { src, to = [], hpMe, hpOp, deck, hand, end, 
 /* ブレイク・効果を使った瞬間の魔法陣 */
 export function cast(x, y, tier, type, delay = 0) { const [col] = COL[type] || COL.B; circle(x, y, 60 + tier * 26, col, { delay, life: 700 + tier * 110, n: tier >= 4 ? 8 : 6 }); if (tier >= 3) { ring(x, y, 120 + tier * 40, col, { delay, width: 6 + tier }); motes(x, y, tier * 9, col, { delay, w: 200, h: 90 }); } if (tier >= 5) { rays(x, y, 520, col, { delay }); flash(col, .3, 300, delay); } }
 export function finale(win) {
-  const [col] = win ? COL.gold : COL.dark, x = view.W / 2, y = view.H * .42; flash(win ? '#ffffff' : '#ff2030', .7, 420); shake(5);
+  const [col] = win ? COL.gold : COL.dark, x = view.W / 2, y = view.H * .42; flash(win ? '#ffffff' : '#c01224', win ? .7 : .42, 420); shake(5);
   if (win) { rays(x, y, Math.max(view.W, view.H), col, { n: 20, life: 3600, a: .3 }); for (let i = 0; i < 4; i++) sparks(rnd(.2, .8) * view.W, rnd(.2, .6) * view.H, 60, [col, '#ff9ad0', '#8fd0ff', '#ffffff'][i], { delay: 200 + i * 330, speed: 620, life: 1500, grav: 260 }); motes(x, view.H, 70, col, { w: view.W, h: 80, rise: view.H * .8, life: 3400, delay: 200, size: 6 }); ring(x, y, 900, col, { width: 30, life: 1100 }); }
   else { dim(.5, 2600); motes(x, view.H, 40, '#7d5cff', { w: view.W, h: 60, rise: view.H * .5, life: 2800, size: 4 }); for (let i = 0; i < 4; i++) bolt(x, y, rnd(0, 1) * view.W, rnd(0, 1) * view.H, '#ff4a5a', { delay: i * 60, width: 5 }); }
 }
