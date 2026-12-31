@@ -77,11 +77,13 @@ button.mode:active{filter:brightness(1.35)}
 /* ---- 対戦画面 ---- */
 .game{--barw:clamp(112px,calc(var(--vw) * 15),196px);--tilt:20deg;--handh:clamp(56px,calc(var(--vh) * 17),150px);--toph:clamp(34px,calc(var(--vh) * 9),64px);
   position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--toph) minmax(0,1fr) var(--handh);overflow:hidden;background:#090909;isolation:isolate}
-.table{position:relative;z-index:0;min-height:0;min-width:0;container-type:size;display:grid;place-items:center;perspective:1400px;perspective-origin:50% 10%}
-.board{--gap:clamp(4px,1.5cqh,11px);--zw:max(28px,min(calc((100cqw - 2 * var(--barw) - 40px - 6 * var(--gap)) / 7.4),calc((100cqh - 2 * var(--gap) - 8px) / 2.68 * 59 / 86)));
-  position:relative;display:grid;grid-template-columns:var(--zw) repeat(5,calc(var(--zw) * 1.08)) var(--zw);grid-template-rows:auto calc(var(--zw) * 86 / 59 * .62) auto;gap:var(--gap);padding:calc(var(--zw) * .1);transform:rotateX(var(--tilt));transform-style:preserve-3d}
-/* 床。まん中の 1092×600 が盤の大きさになるように広げる（tools/make_floor.py と対） */
-.board::before{content:"";position:absolute;inset:-50% -39.3%;background:url("../images/ui/floor.webp") 50%/100% 100%;pointer-events:none;transform:translateZ(-1px)}
+/* 盤は、右の柱（コストと丸いボタン）をよけた残りの、まん中に置く。横に倒したカードを大きく見せるため、マスは横長 */
+.game{--tl:max(18px,calc(var(--sl) + 8px));--tr:calc(var(--barw) + max(12px,var(--sr)))}
+.table{position:relative;z-index:0;min-height:0;min-width:0;padding:0 var(--tr) 0 var(--tl);container-type:size;display:grid;place-items:center;perspective:1400px;perspective-origin:calc(50% + (var(--tl) - var(--tr)) / 2) 10%}
+.board{--gap:clamp(4px,1.5cqh,11px);--zw:max(28px,min(calc((100cqw - 44px - 1.6cqw - 6 * var(--gap)) / 8.5),calc((100cqh - 2 * var(--gap) - 8px) / 2.68 * 59 / 86)));
+  position:relative;display:grid;grid-template-columns:var(--zw) repeat(5,calc(var(--zw) * 1.3)) var(--zw);grid-template-rows:auto calc(var(--zw) * 86 / 59 * .62) auto;gap:var(--gap);padding:calc(var(--zw) * .1);transform:rotateX(var(--tilt));transform-style:preserve-3d}
+/* 床。まん中の 1315×600 が盤の大きさになるように広げる（tools/make_floor.py と対） */
+.board::before{content:"";position:absolute;inset:-50% -32.66%;background:url("../images/ui/floor.webp") 50%/100% 100%;pointer-events:none;transform:translateZ(-1px)}
 .table::before{content:"";position:absolute;inset:-60% 0;background:url("../images/ui/floor.webp") 50% 0/cover;filter:brightness(.35)}
 .board>*{min-width:0;min-height:0;transform-style:preserve-3d}
 /* モンスターを置くマス */
@@ -169,8 +171,8 @@ button.pl:active{filter:brightness(1.4)}
 
 /* 手札 */
 .bot{position:relative;z-index:2;min-width:0}
-.bot .plate{position:absolute;left:max(8px,var(--sl));bottom:calc(8px + var(--sb))}
-.hand{height:100%;display:flex;justify-content:center;align-items:flex-start;padding:4px calc(var(--barw) + 18px) 0;min-width:0}
+.bot .plate{position:absolute;z-index:6;left:max(8px,var(--sl));bottom:calc(8px + var(--sb))}
+.hand{height:100%;display:flex;justify-content:center;align-items:flex-start;padding:4px calc(var(--barw) + 6px + var(--tr) - var(--tl)) 0 calc(var(--barw) + 6px);min-width:0}
 .hand .cd{flex:0 1 clamp(58px,calc(var(--handh) * 1.75 * 59 / 86),180px);min-width:30px;aspect-ratio:var(--card);margin-inline:-2px;transform-origin:50% 120%;transform:translateY(var(--y,0)) rotate(var(--r,0deg));transition:transform .15s;touch-action:none}
 .zone .cd{touch-action:none}
 .hand.many .cd{margin-inline:-12px}
@@ -419,25 +421,30 @@ button.pl:active{filter:brightness(1.4)}
 @keyframes was{to{opacity:0}} @keyframes nxt{0%{opacity:0;transform:scale(1.9)}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.hpt .was{display:none}}
 
-/* ---- 倒れたカード（Lv2＝右、Lv3＝左）。もとのカードを90度倒した形：
-     名前の帯はカードの下側なので、右に倒すと左の端、左に倒すと右の端に、横向きで来る。
-     そのレベルのATKの帯は上に来て、まっすぐ読める。絵は横倒しで、頭が倒した方を向く ---- */
-.zone .cd.ln{width:calc(var(--zw) * 1.14);height:calc(var(--zw) * .8)}
-.cd.ln{display:block;--ax:58.5%}
-.cd.l3{--ax:41.5%}
-.cd.ln>.art{position:absolute;left:var(--ax);top:47.4cqw;width:38cqw;height:75cqw;margin:0;translate:-50% -50%;rotate:90deg} .cd.l3>.art{rotate:-90deg}
-.cd.ln>.art.pic{background-size:auto 104%;background-position:50% 0!important}
-:is(.zone .cd,.cd.fx).ln .nm{position:absolute!important;left:11cqw;top:50%;width:63cqw;margin:0;padding:0 1cqw;translate:-50% -50%;rotate:90deg;line-height:14cqw;font-size:min(10.6cqw,calc(59cqw / var(--nl,6)))}
-:is(.zone .cd,.cd.fx).l3 .nm{left:89cqw;rotate:-90deg}
-:is(.zone .cd,.cd.fx).ln .atks{position:absolute!important;left:20.5cqw;right:3.6cqw;top:3.6cqw;display:block;height:23cqw;margin:0} :is(.zone .cd,.cd.fx).l3 .atks{left:3.6cqw;right:20.5cqw}
-:is(.zone .cd,.cd.fx).ln .pw{height:23cqw;font-size:22.5cqw;gap:1.4cqw;justify-content:center} :is(.zone .cd,.cd.fx).ln .pw i{font-size:8.4cqw} :is(.zone .cd,.cd.fx).ln .pw.lg{font-size:18.8cqw} :is(.zone .cd,.cd.fx).ln .pw.lg i{font-size:7cqw}
-:is(.zone .cd,.cd.fx).ln .ots{position:absolute;left:1cqw;top:41cqw;width:29cqw;display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-rows:none;grid-auto-rows:10cqw;gap:.8cqw} :is(.zone .cd,.cd.fx).l3 .ots{left:auto;right:1cqw}
-:is(.zone .cd,.cd.fx).ln .ot{font-size:9.6cqw;color:#e2dccd;background:rgba(10,11,16,.86)} :is(.zone .cd,.cd.fx).ln .ot.lg{font-size:8.4cqw} :is(.zone .cd,.cd.fx).ln .ot i{width:8cqw;height:8cqw;font-size:6.6cqw} :is(.zone .cd,.cd.fx).ln .ot.w{color:#17181d;background:#dfe1e8}
-.cd.ln .co{top:28cqw;left:21cqw;width:15.5cqw;height:15.5cqw;font-size:10.5cqw} .cd.l3 .co{left:auto;right:21cqw}
-.cd.ln .mks{top:29.4cqw;left:37.5cqw;right:4cqw;font-size:max(7px,8.6cqw)} .cd.l3 .mks{left:4cqw;right:37.5cqw;justify-content:flex-end}
-.cd.ln .bd{bottom:4cqw;right:5cqw} .cd.l3 .bd{right:auto;left:5cqw}
-.cd.ln.lvup::before{top:34cqw;font-size:11cqw;padding:2cqw 0}
-.zone:has(.ln) .vsn{top:68%}
+/* ---- 倒れたカード（Lv2＝右、Lv3＝左）。絵は横倒しで、頭が倒した方を向く。
+     カードの下側だった端に、レベルを大きく書いた札。ATK・名前・マークは、まっすぐ大きく出す。
+     ほかのレベルのATKは、これから上がる先だけ（全部は長押しで見られる） ---- */
+.zone .cd.ln{width:calc(var(--zw) * 1.34);height:calc(var(--zw) * .94)}
+.cd.ln{display:block;--ax:57.5%}
+.cd.l3{--ax:42.5%}
+.cd.ln>.art{position:absolute;left:var(--ax);top:40.6cqw;width:44cqw;height:77cqw;box-shadow:none;-webkit-mask-image:linear-gradient(#000 80%,transparent 93%);mask-image:linear-gradient(#000 80%,transparent 93%);margin:0;translate:-50% -50%;rotate:90deg;filter:brightness(1.18) saturate(1.08)} .cd.l3>.art{rotate:-90deg}
+.cd.ln>.art.pic{background-size:48cqw auto;background-repeat:no-repeat;background-position:50% 0!important}
+.cd .cap{display:none}
+.cd.ln .cap{position:absolute!important;left:3cqw;top:3.2cqw;bottom:3.2cqw;width:15.5cqw;display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;border-radius:1.6cqw;font-family:var(--cap);font-weight:800;line-height:.9;color:var(--mt);background:linear-gradient(180deg,#fff,var(--f3) 14%,var(--f1) 80%,color-mix(in srgb,var(--f1) 60%,var(--f2)));box-shadow:inset 0 0 0 max(.6px,.6cqw) rgba(255,255,255,.7)}
+.cd.l3 .cap{left:auto;right:3cqw}
+.cd.ln .cap::before{content:"";width:1px;height:17cqw} .cap span{display:grid;justify-items:center;gap:.6cqw} .cap small{font-size:8cqw} .cap b{font-size:20cqw} .cap b.kj{font-family:var(--serif);font-size:14cqw}
+.cd.jsB .cap{background:linear-gradient(180deg,#3a3b42,#0b0b0e);color:#fff} .cd.jsW .cap{background:linear-gradient(180deg,#fff,#c9ccd6);color:#17181d}
+.cd.ln .co{z-index:3!important;top:4.6cqw;left:3.9cqw;width:13.7cqw;height:13.7cqw;font-size:9.6cqw} .cd.l3 .co{left:auto;right:3.9cqw}
+:is(.zone .cd,.cd.fx).ln .atks{position:absolute!important;left:20cqw;right:3cqw;top:3.2cqw;display:block;height:22.5cqw;margin:0} :is(.zone .cd,.cd.fx).l3 .atks{left:3cqw;right:20cqw}
+:is(.zone .cd,.cd.fx).ln .pw{height:22.5cqw;font-size:26cqw;letter-spacing:-.01em;justify-content:center} :is(.zone .cd,.cd.fx).ln .pw i{display:none} :is(.zone .cd,.cd.fx).ln .pw.lg{font-size:24.5cqw;letter-spacing:-.03em}
+:is(.zone .cd,.cd.fx).ln .nm{position:absolute!important;left:20cqw;right:3cqw;bottom:3.2cqw;margin:0;padding:0 1cqw;line-height:12cqw;font-size:min(10.6cqw,calc(74cqw / var(--nl,6)));opacity:.96} :is(.zone .cd,.cd.fx).l3 .nm{left:3cqw;right:20cqw}
+:is(.zone .cd,.cd.fx).ln .ots{position:absolute;left:1cqw;top:23.8cqw;display:block;width:auto} :is(.zone .cd,.cd.fx).l3 .ots{left:auto;right:1cqw}
+:is(.zone .cd,.cd.fx).ln .ot{display:none;gap:1.2cqw;height:12cqw;padding:0 2cqw 0 1.2cqw;font-size:11cqw;letter-spacing:-.03em;color:#f3ecd9;background:rgba(8,9,14,.9);box-shadow:0 0 0 max(.5px,.5cqw) rgba(233,217,180,.45)}
+.cd.l2 .ot.n3,.cd.l3 .ot.k{display:flex!important} :is(.zone .cd,.cd.fx).ln .ot i{width:9.4cqw;height:9.4cqw;font-size:8cqw} :is(.zone .cd,.cd.fx).ln .ot.w{color:#17181d;background:#e6e8ee}
+.cd.ln .mks{top:40.4cqw;left:21cqw;right:auto;max-width:46cqw;font-size:max(7.5px,8.8cqw)} .cd.l3 .mks{left:auto;right:21cqw;justify-content:flex-end} .cd.l3:not(.jsW) .mks{top:28cqw}
+.cd.ln .bd{bottom:16.5cqw;left:21.5cqw;right:auto} .cd.l3 .bd{left:auto;right:21.5cqw}
+.cd.ln.lvup::before{top:32cqw;font-size:11cqw;padding:2cqw 0}
+.zone:has(.ln) .vsn{top:59%}
 /* 向きが変わる動き：いったん浮いて、ぐるっと回って置かれる */
 .zone .cd.turned{animation:turn .95s cubic-bezier(.45,.05,.3,1) var(--ld,0ms) backwards}
-@keyframes turn{0%{transform:translateZ(8px) rotate(var(--from)) scale(1.25)}22%{transform:translateZ(60px) rotate(var(--from)) scale(1.35);filter:brightness(1.9)}78%{transform:translateZ(60px) rotate(0) scale(1.14);filter:brightness(1.5)}100%{transform:translateZ(6px);filter:none}}
+@keyframes turn{0%{transform:translateZ(8px) rotate(var(--from)) scale(1.07)}22%{transform:translateZ(60px) rotate(var(--from)) scale(1.2);filter:brightness(1.9)}78%{transform:translateZ(60px) rotate(0) scale(1.14);filter:brightness(1.5)}100%{transform:translateZ(6px);filter:none}}

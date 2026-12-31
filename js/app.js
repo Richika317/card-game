@@ -298,7 +298,7 @@ function atkRow(c, d) {
   const lv = J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, now = L.find(x => x[0] === lv) || L[0], up = c.pw > now[1] ? ' up' : c.pw < now[1] ? ' dn' : '';
   const cur = tag => `<span class="pw ${now[3]}${up}${String(c.pw).length > 4 ? ' lg' : ''}">${tag || up ? `<i>${tag}${up ? (up === ' up' ? '▲' : '▼') : ''}</i>` : ''}${c.pw}</span>`;
   if (L.length === 1) return `<span class="atks n1">${cur('')}</span>`;
-  return `<span class="atks">${cur(/\d|T/.test(now[2]) ? 'Lv' + now[2] : now[2])}<span class="ots">${L.filter(x => x !== now).map(([, v, t, k]) => `<span class="ot ${k}${v > 9999 ? ' lg' : ''}"><i>${t}</i><b>${v}</b></span>`).join('')}</span></span>`;
+  return `<span class="atks">${cur(/\d|T/.test(now[2]) ? 'Lv' + now[2] : now[2])}<span class="ots">${L.filter(x => x !== now).map(([n, v, t, k]) => `<span class="ot n${n} ${k}${v > 9999 ? ' lg' : ''}"><i>${t}</i><b>${v}</b></span>`).join('')}</span></span>`;
 }
 /* 場のカードの向き。Lv1＝正面、Lv2（ジャッジメントのブラック）＝右に倒す、Lv3（Lv:T・ホワイト）＝左に倒す。
    倒すと、カードの左右の帯に書いてあるそのレベルのATKが上に来る（もとのカードの作り）。エクス・リミットは帯が無いので正面のまま */
@@ -306,7 +306,7 @@ const turnOf = c => { const d = CARDS[c.id]; if (d.type === 'J') return c.js ===
 const DEG = { 1: 0, 2: 90, 3: -90 };
 function tile(c, cls = '', attr = '', sty = '', field = c.z === 'field' || c.z === 'fz') {
   const d = CARDS[c.id], tn = field && d.type !== 'F' ? turnOf(c) : 1, badge = c.tr && c.un ? `<i class="bd">下${c.un}枚</i>` : '';
-  return `<button class="cd t${d.type}${tn > 1 ? ' ln l' + tn : ''}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id, true)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${marksHtml(c, d, field)}<span class="nm">${esc(d.name)}</span>${c.pw != null ? atkRow(c, d) : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  return `<button class="cd t${d.type}${tn > 1 ? ' ln l' + tn : ''}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id, true)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${marksHtml(c, d, field)}${tn > 1 ? `<span class="cap" aria-hidden="true"><span>${d.type === 'J' ? `<b class="kj">${tn === 2 ? '黒' : '白'}</b>` : `<small>Lv</small><b>${c.tr ? 'T' : tn}</b>`}</span></span>` : ''}<span class="nm">${esc(d.name)}</span>${c.pw != null ? atkRow(c, d) : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 /* 大きいカード。全種類で同じ作り：
      見出し（ATK と Lv、レベルの無い種類は種類の名前）／絵（レベルのある種類は左右に Lv2・Lv3 の帯）／

@@ -1,10 +1,10 @@
 """盤面の床の絵(images/ui/floor.webp)を作る。高さの絵を描いて、横からの光で凹凸を出す。
 実行： python3 tools/make_floor.py  （numpy, scipy, Pillow が要る）
-まん中の 1092×600 がカードを置く盤の範囲。css の .board::before の inset と対になっている。"""
+まん中の 1315×600 がカードを置く盤の範囲。css の .board::before の inset と対になっている。"""
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter as blur
-S=2; W,H=1950*S,1200*S; BW,BH=1092*S,600*S; cx,cy=W//2,H//2
+S=2; W,H=2174*S,1200*S; BW,BH=1315*S,600*S; cx,cy=W//2,H//2
 rng=np.random.default_rng(11)
 def noise(scales):
     out=np.zeros((H,W),np.float32)
