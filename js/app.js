@@ -373,7 +373,7 @@ const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン'
 /* ================= 画面 ================= */
 let lastHtml = '', drawn = null;   // drawn＝いま画面に出ている対戦
 function render() {
-  bgm(scene());
+  bgm(scene()); stayAwake(!!st.sess);
   const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
   const keep = [...document.querySelectorAll('.scroll')].map(e => e.scrollTop);
   const html = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
@@ -452,7 +452,7 @@ function gameHtml() {
     return `<button class="pl ${z}${t ? ' has' : ''}${!st.busy && cs.some(c => can.has(c.i)) ? ' use' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? artOf(t.id) : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
   };
   const zones = P => P.field.map(c => `<div class="zone${FX.strength(c.id, c.tr) >= 4 || (c.lv || 1) >= 3 ? ' aur t' + CARDS[c.id].type : ''}"${entering[c.i] || leveled[c.i] ? ` data-k="${Math.round((entering[c.i] || {}).at || 0)}/${Math.round((leveled[c.i] || {}).at || 0)}" style="--ed:${later(entering, c.i, 800) || '0ms'};--ld:${later(leveled, c.i, 1500) || '0ms'};--from:${(leveled[c.i] || {}).from || 0}deg"` : ''}>${tile(c, cls2(c), '', '', true)}${vsn[c.i] ? vsHtml(vsn[c.i]) : ''}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
-  const cmax = Math.max(M.cost, O.cost, V.fz && CARDS[V.fz.id].fz === 'cap15' ? 15 : RULES.cost), orbs = n => Array.from({ length: cmax }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  const cmax = Math.max(M.cost, O.cost) > RULES.cost || (V.fz && CARDS[V.fz.id].fz === 'cap15') ? 15 : RULES.cost, orbs = n => Array.from({ length: cmax }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate"><div class="who">${esc(P.name)}</div><div class="hc" aria-label="手札">${IC.hand}<b class="num">${q === me ? M.hand.length : O.hand}</b></div></div>`;
   const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${cmax}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
   /* まん中の2マスはHP。相手のHPのマスは直接攻撃の的にもなる */
@@ -544,6 +544,12 @@ function sheetHtml(V, ix, L) {
   }
   return '';
 }
+/* 対戦中は、相手を待つ間に画面が消えないようにする（スマホが眠ると通信が切れるため） */
+let awake = null;
+async function stayAwake(on) {
+  try { if (on && !awake && navigator.wakeLock && !document.hidden) { awake = 'wait'; awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); if (!st.sess) awake.release(); } else if (!on && awake && awake.release) awake.release(); } catch (e) { awake = null; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && st.sess) stayAwake(true); });
 /* 画面の座標 → 回転後の #stage の中の座標 */
 const loc = (x, y) => view0.rot ? [y / view0.k, (innerWidth - x) / view0.k] : [x / view0.k, y / view0.k];
 const box = el => { const r = el.getBoundingClientRect(), a = loc(r.left, r.top), b = loc(r.right, r.bottom); return { l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
