@@ -421,30 +421,27 @@ button.pl:active{filter:brightness(1.4)}
 @keyframes was{to{opacity:0}} @keyframes nxt{0%{opacity:0;transform:scale(1.9)}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.hpt .was{display:none}}
 
-/* ---- 倒れたカード（Lv2＝右、Lv3＝左）。絵は横倒しで、頭が倒した方を向く。
-     カードの下側だった端に、レベルを大きく書いた札。ATK・名前・マークは、まっすぐ大きく出す。
+/* ---- 倒れたカード（Lv2＝右、Lv3＝左）。上＝横に倒した絵を丸ごと（頭が倒した方を向く）、
+     下＝名前とATK。絵に重ねるのは、足元側のコストとマークだけ。
      ほかのレベルのATKは、これから上がる先だけ（全部は長押しで見られる） ---- */
-.zone .cd.ln{width:calc(var(--zw) * 1.34);height:calc(var(--zw) * .94)}
-.cd.ln{display:block;--ax:57.5%}
-.cd.l3{--ax:42.5%}
-.cd.ln>.art{position:absolute;left:var(--ax);top:40.6cqw;width:44cqw;height:77cqw;box-shadow:none;-webkit-mask-image:linear-gradient(#000 80%,transparent 93%);mask-image:linear-gradient(#000 80%,transparent 93%);margin:0;translate:-50% -50%;rotate:90deg;filter:brightness(1.18) saturate(1.08)} .cd.l3>.art{rotate:-90deg}
-.cd.ln>.art.pic{background-size:48cqw auto;background-repeat:no-repeat;background-position:50% 0!important}
-.cd .cap{display:none}
-.cd.ln .cap{position:absolute!important;left:3cqw;top:3.2cqw;bottom:3.2cqw;width:15.5cqw;display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;border-radius:1.6cqw;font-family:var(--cap);font-weight:800;line-height:.9;color:var(--mt);background:linear-gradient(180deg,#fff,var(--f3) 14%,var(--f1) 80%,color-mix(in srgb,var(--f1) 60%,var(--f2)));box-shadow:inset 0 0 0 max(.6px,.6cqw) rgba(255,255,255,.7)}
-.cd.l3 .cap{left:auto;right:3cqw}
-.cd.ln .cap::before{content:"";width:1px;height:17cqw} .cap span{display:grid;justify-items:center;gap:.6cqw} .cap small{font-size:8cqw} .cap b{font-size:20cqw} .cap b.kj{font-family:var(--serif);font-size:14cqw}
-.cd.jsB .cap{background:linear-gradient(180deg,#3a3b42,#0b0b0e);color:#fff} .cd.jsW .cap{background:linear-gradient(180deg,#fff,#c9ccd6);color:#17181d}
-.cd.ln .co{z-index:3!important;top:4.6cqw;left:3.9cqw;width:13.7cqw;height:13.7cqw;font-size:9.6cqw} .cd.l3 .co{left:auto;right:3.9cqw}
-:is(.zone .cd,.cd.fx).ln .atks{position:absolute!important;left:20cqw;right:3cqw;top:3.2cqw;display:block;height:22.5cqw;margin:0} :is(.zone .cd,.cd.fx).l3 .atks{left:3cqw;right:20cqw}
-:is(.zone .cd,.cd.fx).ln .pw{height:22.5cqw;font-size:26cqw;letter-spacing:-.01em;justify-content:center} :is(.zone .cd,.cd.fx).ln .pw i{display:none} :is(.zone .cd,.cd.fx).ln .pw.lg{font-size:24.5cqw;letter-spacing:-.03em}
-:is(.zone .cd,.cd.fx).ln .nm{position:absolute!important;left:20cqw;right:3cqw;bottom:3.2cqw;margin:0;padding:0 1cqw;line-height:12cqw;font-size:min(10.6cqw,calc(74cqw / var(--nl,6)));opacity:.96} :is(.zone .cd,.cd.fx).l3 .nm{left:3cqw;right:20cqw}
-:is(.zone .cd,.cd.fx).ln .ots{position:absolute;left:1cqw;top:23.8cqw;display:block;width:auto} :is(.zone .cd,.cd.fx).l3 .ots{left:auto;right:1cqw}
-:is(.zone .cd,.cd.fx).ln .ot{display:none;gap:1.2cqw;height:12cqw;padding:0 2cqw 0 1.2cqw;font-size:11cqw;letter-spacing:-.03em;color:#f3ecd9;background:rgba(8,9,14,.9);box-shadow:0 0 0 max(.5px,.5cqw) rgba(233,217,180,.45)}
-.cd.l2 .ot.n3,.cd.l3 .ot.k{display:flex!important} :is(.zone .cd,.cd.fx).ln .ot i{width:9.4cqw;height:9.4cqw;font-size:8cqw} :is(.zone .cd,.cd.fx).ln .ot.w{color:#17181d;background:#e6e8ee}
-.cd.ln .mks{top:40.4cqw;left:21cqw;right:auto;max-width:46cqw;font-size:max(7.5px,8.8cqw)} .cd.l3 .mks{left:auto;right:21cqw;justify-content:flex-end} .cd.l3:not(.jsW) .mks{top:28cqw}
-.cd.ln .bd{bottom:16.5cqw;left:21.5cqw;right:auto} .cd.l3 .bd{left:auto;right:21.5cqw}
-.cd.ln.lvup::before{top:32cqw;font-size:11cqw;padding:2cqw 0}
-.zone:has(.ln) .vsn{top:59%}
+.zone .cd.ln{width:calc(var(--zw) * 1.34);height:calc(var(--zw) * 1.436)}
+.cd.ln{display:block;background:none}
+.cd.ln:not(.can):not(.tg):not(.sel):not(.rdy):not(.inb){box-shadow:none}
+.cd.ln::after{inset:0 0 auto;height:69.5cqw;border-radius:4cqw;background:linear-gradient(135deg,var(--f3),var(--f1) 24%,var(--f2) 55%,var(--f1));box-shadow:0 0 0 max(.6px,.6cqw) #08090d}
+.cd.ln>.art{position:absolute;left:50%;top:34.75cqw;width:64.5cqw;height:95cqw;margin:0;translate:-50% -50%;rotate:90deg;border-radius:2.4cqw;filter:brightness(1.12);box-shadow:0 0 0 max(.6px,.7cqw) rgba(8,9,13,.85)} .cd.l3>.art{rotate:-90deg}
+.cd.ln>.art.pic{background-size:cover;background-position:50% 0!important}
+.cd.ln .co{top:4.5cqw;left:4.5cqw;width:16cqw;height:16cqw;font-size:11cqw} .cd.l3 .co{left:auto;right:4.5cqw}
+.cd.ln .mks{top:auto;bottom:41.5cqw;left:4.5cqw;right:auto;max-width:56cqw;font-size:max(8px,9.4cqw)} .cd.l3 .mks{left:auto;right:4.5cqw;justify-content:flex-end}
+:is(.zone .cd,.cd.fx).ln .atks{position:absolute!important;left:0;right:0;bottom:0;display:block;height:24cqw;margin:0}
+:is(.zone .cd,.cd.fx).ln .pw{height:24cqw;border-radius:1.8cqw;font-size:26cqw;gap:3cqw;letter-spacing:-.01em;justify-content:center;outline:max(.8px,.8cqw) solid #08090d} :is(.zone .cd,.cd.fx).ln .pw i{font-size:12.5cqw} :is(.zone .cd,.cd.fx).ln .pw.lg{font-size:24.5cqw;gap:2cqw;letter-spacing:-.03em} :is(.zone .cd,.cd.fx).ln .pw.lg i{font-size:11cqw}
+:is(.zone .cd,.cd.fx).ln .nm{position:absolute!important;left:0;right:0;bottom:24.6cqw;margin:0;padding:0 1.5cqw;line-height:12.2cqw;font-size:min(10.4cqw,calc(94cqw / var(--nl,6)));outline:max(.8px,.8cqw) solid #08090d}
+.cd.l2:has(.ot.n3) .nm,.cd.l3:has(.ot.k) .nm{text-align:left!important;padding-left:3cqw;font-size:min(10.4cqw,calc(56cqw / var(--nl,6)))!important}
+:is(.zone .cd,.cd.fx).ln .ots{position:absolute;right:1cqw;left:auto;top:-12cqw;z-index:3;display:block;width:auto}
+:is(.zone .cd,.cd.fx).ln .ot{display:none;gap:1cqw;height:10.8cqw;padding:0 1.6cqw 0 1cqw;font-size:10.4cqw;letter-spacing:-.03em;color:#f3ecd9;background:rgba(8,9,14,.92)}
+.cd.l2 .ot.n3,.cd.l3 .ot.k{display:flex!important} :is(.zone .cd,.cd.fx).ln .ot i{width:8.6cqw;height:8.6cqw;font-size:7.4cqw} :is(.zone .cd,.cd.fx).ln .ot.w{color:#17181d;background:#e6e8ee}
+.cd.ln .bd{bottom:41.5cqw;left:auto;right:4.5cqw} .cd.l3 .bd{right:auto;left:4.5cqw}
+.cd.ln.lvup::before{top:26cqw;font-size:12cqw;padding:2.4cqw 0}
+.zone:has(.ln) .vsn{top:31%}
 /* 向きが変わる動き：いったん浮いて、ぐるっと回って置かれる */
 .zone .cd.turned{animation:turn .95s cubic-bezier(.45,.05,.3,1) var(--ld,0ms) backwards}
-@keyframes turn{0%{transform:translateZ(8px) rotate(var(--from)) scale(1.07)}22%{transform:translateZ(60px) rotate(var(--from)) scale(1.2);filter:brightness(1.9)}78%{transform:translateZ(60px) rotate(0) scale(1.14);filter:brightness(1.5)}100%{transform:translateZ(6px);filter:none}}
+@keyframes turn{0%{transform:translateZ(8px) rotate(var(--from)) scale(.9)}22%{transform:translateZ(60px) rotate(var(--from)) scale(1.05);filter:brightness(1.9)}78%{transform:translateZ(60px) rotate(0) scale(1.14);filter:brightness(1.5)}100%{transform:translateZ(6px);filter:none}}
