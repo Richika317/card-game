@@ -296,10 +296,6 @@ button.pl:active{filter:brightness(1.4)}
 @keyframes fxb{100%{opacity:0;transform:translateY(var(--dy)) scale(.7)}}
 .drawn{animation:drawn .42s cubic-bezier(.2,.9,.3,1) backwards}
 @keyframes drawn{0%{transform:translate(38vmax,-20%) rotate(14deg);opacity:0}}
-.cutin{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;background:radial-gradient(60% 80% at 50% 50%,rgba(4,5,6,.2),rgba(4,5,6,.78));animation:cutbg 1.15s forwards}
-.cutin .big{margin:0;width:auto;height:min(calc(var(--vh) * 78),560px);animation:cut 1.15s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 0 2px #fff,0 0 70px 14px var(--a)}
-@keyframes cutbg{0%,100%{opacity:0}15%,78%{opacity:1}}
-@keyframes cut{0%{transform:scale(2.1);filter:brightness(4)}22%{transform:scale(1);filter:none}78%{transform:scale(1.04);opacity:1}100%{transform:scale(.4) translateY(20%);opacity:0}}
 .hurt{position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 calc(var(--vh) * 22) rgba(214,40,46,.85);animation:hurt .7s ease-out forwards}
 @keyframes hurt{100%{opacity:0}}
 .gone{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:11;display:flex;align-items:center;gap:14px;padding:12px 18px;background:#3a1417;border:1px solid #e2b48a;color:#fff;font-weight:700;white-space:nowrap}
@@ -310,7 +306,7 @@ button.pl:active{filter:brightness(1.4)}
 .rules h2{font-family:var(--serif);font-weight:800;font-size:18px;color:var(--gold);margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}
 .rules .mkl dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;margin:8px 0}.rules .mkl dt{font-size:15px;line-height:1}.rules .mkl dd{font-size:14px;line-height:1.4}.rules .mkl .cr{font-size:11px;color:var(--dim)}.rules .mkl a{color:inherit}
 .rules ul{padding-left:1.1em}.rules li,.rules p{font-size:14px;line-height:1.65;margin:3px 0}.rules li::marker{color:var(--gold2)}.rules b{color:#fff}
-@media (prefers-reduced-motion:reduce){.cutin,.hurt,.fx{display:none}}
+@media (prefers-reduced-motion:reduce){.hurt,.fx{display:none}}
 
 
 /* 相手が使ったカード */
@@ -326,10 +322,32 @@ button.pl:active{filter:brightness(1.4)}
 .zone .cd.pulse{animation:pulse .8s ease-out}
 @keyframes pulse{0%{filter:brightness(1)}25%{filter:brightness(2.1);box-shadow:0 0 0 3px #fff,0 0 26px 10px var(--a)}100%{filter:brightness(1)}}
 @media (prefers-reduced-motion:reduce){.played{animation:none}.strike{display:none}}
-.zone:has(.cd.enter){animation:zin .5s ease-out}
-@keyframes zin{0%{filter:brightness(1.9)}}
 /* 板が開いている間も、メニューと記録は押せるようにする */
 .top>*{z-index:3}.top>.icb{position:relative;z-index:4}
 .game:has(.veil) .top>.icb{z-index:11}.game:has(.sheet.log) .top>.icb,.game:has(.sheet.box) .top>.icb{z-index:3}
 
 .cell2 .cnt{top:auto;bottom:30%;right:-1px}   /* マークと重ならないよう、絵の右下に置く */
+
+/* ---- 演出（js/fx.js のキャンバスと、強いカードの登場シーン） ---- */
+.fxc{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
+.fxs,.fxb{animation-fill-mode:both}
+.strike.hv{z-index:8}
+.cine{position:absolute;inset:0;z-index:28;overflow:hidden;cursor:pointer;color:#fff;font-family:var(--serif);animation:cineo var(--cd) linear both}
+.cine .cbg{position:absolute;inset:-8%;background:linear-gradient(rgba(5,6,12,.3),rgba(5,6,12,.5)),var(--art) 50% 25%/cover;filter:blur(14px) saturate(1.3)}
+.cine .cart{position:absolute;top:-6%;bottom:-6%;left:50%;aspect-ratio:476/715;background:var(--art) 50%/cover;translate:-50% 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent);animation:cart5 var(--cd) cubic-bezier(.1,.8,.3,1) both}
+.cine .cnm{position:absolute;left:0;right:0;bottom:9%;display:grid;justify-items:center;padding:14px 0 12px;background:linear-gradient(90deg,transparent,rgba(5,6,12,.86) 22% 78%,transparent);animation:cnm var(--cd) both}
+.cine .cnm::before,.cine .cnm::after{content:"";position:absolute;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,var(--col),#fff,var(--col),transparent)} .cine .cnm::before{top:0} .cine .cnm::after{bottom:0}
+.cine small{font-family:var(--cap);font-weight:800;font-size:calc(var(--vh) * 3);letter-spacing:.5em;text-indent:.5em;color:var(--col)}
+.cine b{font-weight:800;font-size:calc(var(--vh) * 12);line-height:1.15;letter-spacing:.08em;text-shadow:0 0 22px var(--col),0 3px 6px #000}
+.cine span{font-family:var(--cap);font-weight:800;font-size:calc(var(--vh) * 5)}
+.cine .cbn{position:absolute;inset:0;overflow:hidden}
+.cine.c4{background:rgba(4,5,10,.62)} .cine.c4 .cbn{top:20%;bottom:20%;clip-path:polygon(0 9%,100% 0,100% 91%,0 100%);animation:band var(--cd) both}
+.cine.c4 .cart{top:-55%;bottom:-75%;left:67%;animation-name:cart4}
+.cine.c4 .cnm{right:auto;left:0;width:62%;bottom:26%;background:none;justify-items:start;padding-left:9%;animation-name:cnm4} .cine.c4 .cnm::before,.cine.c4 .cnm::after{display:none} .cine.c4 b{font-size:calc(var(--vh) * 10)}
+@keyframes cineo{0%{opacity:0}7%,88%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:scale(1.12);filter:brightness(4)}}
+@keyframes band{0%{transform:scaleY(0)}14%,86%{transform:none;filter:none}100%{transform:scaleY(0);filter:brightness(4)}}
+@keyframes cart5{0%{transform:scale(1.9);filter:brightness(5) saturate(0)}22%{transform:scale(1.16);filter:none}100%{transform:scale(1.02)}}
+@keyframes cart4{0%{transform:translateX(70%)}24%{transform:translateX(5%)}100%{transform:translateX(-4%)}}
+@keyframes cnm{0%,12%{opacity:0;transform:scale(1.7)}26%{opacity:1;transform:none}100%{opacity:1}}
+@keyframes cnm4{0%{opacity:0;transform:translateX(-60%)}24%{opacity:1;transform:none}100%{opacity:1;transform:translateX(4%)}}
+@media (prefers-reduced-motion:reduce){.cine{display:none}}

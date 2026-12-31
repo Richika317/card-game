@@ -128,14 +128,16 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   eq('変なデッキを断る', [deckErrors(Array(40).fill('constructor')).length > 0, deckErrors([1, 2, null]).length > 0], [true, true]);
   [S, x] = scene({ op: { hand: ['c1001'] } }); eq('相手の手札は見えない', JSON.stringify(view(S, 0)).includes('c1001'), false);
 }
-{ // レベル：攻撃して撃破すると1上がる
+{ // レベル：戦闘に勝つと1上がる
   let [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c301', 'c301', 'c301', 'c301'] }, phase: 'attack' }); const a = x.mefield[0], lv = () => [S.C[a].lv, power(S, a)];
   go(S, { a: 'attack', iid: a, tgt: x.opfield[0] }); eq('撃破でLv2', lv(), [2, CARDS.c501.lv2.power]);
   S.C[a].atkT = 0; go(S, { a: 'attack', iid: a, tgt: x.opfield[1] }); eq('撃破でLv3', lv(), [3, CARDS.c501.lv3.power]);
   S.C[a].atkT = 0; go(S, { a: 'attack', iid: a, tgt: x.opfield[2] }); eq('Lv3より上がらない', lv(), [3, CARDS.c501.lv3.power]);
-  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('相打ち', [S.P[0].field.length, S.C[x.mefield[0]].lv], [0, 1]);
+  [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('相打ち', [S.P[0].field.length, S.P[1].field.length, names(S, 0, 'end').length, names(S, 1, 'end').length], [0, 0, 1, 1]);
   [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c301'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); while (S.prompt.kind !== 'block') act(S, S.prompt.p, { a: 'pass' }); act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロックしてきた相手を撃破', S.C[x.mefield[0]].lv, 2);
-  for (const [id, n] of [['c501', 1], ['c602', 2]]) { [S, x] = scene({ me: { field: ['c301'] }, op: { field: [id] }, phase: 'attack' }); S.C[x.mefield[0]].tk.dieAfter = 1; S.C[x.opfield[0]].tp = 9000; go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('守って勝った ' + CARDS[id].name, S.C[x.opfield[0]].lv, n); }
+  [S, x] = scene({ me: { field: ['c301'] }, op: { field: ['c501'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); while (S.prompt.kind !== 'block') act(S, S.prompt.p, { a: 'pass' }); S.C[x.opfield[0]].tp = 5000; act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロックして勝つ', [S.P[0].field.length, S.C[x.opfield[0]].lv], [0, 2]);
+  [S, x] = scene({ me: { field: ['c501'], hand: ['b402'] }, op: {} }); S.C[x.mefield[0]].lv = 3; go(S, { a: 'play', iid: x.mehand[0], tgt: x.mefield[0] }); eq('場を離れるとLv1', [S.C[x.mefield[0]].z, S.C[x.mefield[0]].lv], ['hand', 1]);
+  for (const [id, n] of [['c501', 2], ['c602', 2]]) { [S, x] = scene({ me: { field: ['c301'] }, op: { field: [id] }, phase: 'attack' }); S.C[x.mefield[0]].tk.dieAfter = 1; S.C[x.opfield[0]].tp = 9000; go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('守って勝った ' + CARDS[id].name, S.C[x.opfield[0]].lv, n); }
   [S, x] = scene({ me: { field: ['c602'] }, op: { field: ['c301'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('見習い剣聖は攻撃で2つ上がらない', S.C[x.mefield[0]].lv, 2);
   for (const [id, d] of Object.entries(CARDS)) if (d.type === 'M') eq('Lv1〜Lv3がある ' + d.name, [d.power, d.lv2.power, d.lv3.power].every(n => n > 0), true);
 }

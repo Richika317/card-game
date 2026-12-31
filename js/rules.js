@@ -12,6 +12,6 @@ export const RULES = {
   blocksPerTurn: 1,        // 1体のモンスターが1ターンにブロックできる回数
   exFromField: true,       // エクス召喚の素材にフィールドのモンスターも使えるか（false: 手札のモンスターだけ）
   trueUnder: true,         // トゥルー召喚でデッキの上から取った T-COST 枚を、カードの下に重ねるか（false: エンドゾーンへ捨てる）
-  lvOnKill: true,          // 相手のモンスターに攻撃して撃破した（自分は残った）モンスターは、Lvが1上がる
+  lvOnWin: true,           // 戦闘に勝った（相手だけが倒れた）モンスターは、Lvが1上がる。攻撃した側もブロックした側も同じ
   tokenPower: 500,
 };

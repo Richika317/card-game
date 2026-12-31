@@ -219,14 +219,14 @@ export function act(S, p, A) {
     case 'play': {
       const d = D(S.C[A.iid].id); P.cost -= costOf(S, d); (S.brkT = S.brkT || {})[p] = S.turnNo; move(S, A.iid, 'limbo');
       log(S, pn(S, p) + 'はブレイクカード' + nm(S, A.iid) + 'を発動' + (A.tgt != null ? '（対象' + nm(S, A.tgt) + '）' : ''));
-      ev(S, { k: 'play', p, id: S.C[A.iid].id, tgt: A.tgt }); push({ k: 'break', p, iid: A.iid, tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
+      ev(S, { k: 'play', p, id: S.C[A.iid].id, i: A.iid, tgt: A.tgt }); push({ k: 'break', p, iid: A.iid, tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     }
     case 'field': {   // フィールドカードを出す。前のフィールドカードは持ち主のエンドゾーンへ
       if (S.fz != null) { const old = S.fz; S.fz = null; S.C[old].z = 'limbo'; log(S, nm(S, old) + 'はエンドゾーンへ'); move(S, old, 'end'); }
-      move(S, A.iid, 'fz'); S.fz = A.iid; ev(S, { k: 'play', p, id: S.C[A.iid].id }); log(S, pn(S, p) + 'はフィールドカード' + nm(S, A.iid) + 'を出した'); again(); break;
+      move(S, A.iid, 'fz'); S.fz = A.iid; ev(S, { k: 'play', p, id: S.C[A.iid].id, i: A.iid }); log(S, pn(S, p) + 'はフィールドカード' + nm(S, A.iid) + 'を出した'); again(); break;
     }
     case 'eff':
-      S.C[A.iid].useT = S.turnNo; ev(S, { k: 'eff', p, i: A.iid, tgt: A.tgt }); log(S, nm(S, A.iid) + 'の効果を発動');
+      S.C[A.iid].useT = S.turnNo; ev(S, { k: 'eff', p, i: A.iid, id: S.C[A.iid].id, tgt: A.tgt }); log(S, nm(S, A.iid) + 'の効果を発動');
       push({ k: 'eff', p, iid: A.iid, key: 'act', tgt: A.tgt }); again(); S.flow.push({ t: 'chain', p: o }); break;
     case 'summon': {
       const d = D(S.C[A.iid].id);
@@ -329,7 +329,7 @@ const STEP = {
       if (opts.length > 1) { S.prompt = { p: t.p, kind: 'target', tr: t, opts }; return; }
       it.tgt = opts[0]; it.tz = S.C[opts[0]].z;
     }
-    ev(S, { k: 'eff', p: t.p, i: t.iid }); log(S, nm(S, t.iid) + 'の効果が発動'); S.stack.push(it); S.flow.push({ t: 'chain', p: 1 - t.p });
+    ev(S, { k: 'eff', p: t.p, i: t.iid, id: S.C[t.iid].id, tgt: it.tgt }); log(S, nm(S, t.iid) + 'の効果が発動'); S.stack.push(it); S.flow.push({ t: 'chain', p: 1 - t.p });
   },
   block(S) {
     const B = S.battle; if (!B || S.C[B.a].z !== 'field') return;
@@ -350,8 +350,8 @@ const STEP = {
       log(S, nm(S, a) + '(' + pa + ') 対 ' + nm(S, d) + '(' + pd + ')' + (fa || fd ? '　強制勝利' : ''));
       if (dDies) destroy(S, d, { battle: true, foe: a });
       if (aDies) destroy(S, a, { battle: true, foe: d });
-      if (dDies && !aDies) { if (RULES.lvOnKill && S.C[a].z === 'field') lvUp(S, a); qTrig(S, a, 'onWin', { atk: true }); }
-      if (aDies && !dDies) qTrig(S, d, 'onWin', { atk: false });
+      const win = dDies && !aDies ? a : aDies && !dDies ? d : null;
+      if (win != null) { if (RULES.lvOnWin && S.C[win].z === 'field') lvUp(S, win); qTrig(S, win, 'onWin'); }
       qTrig(S, a, 'onBattle'); qTrig(S, d, 'onBattle');
     }
     if (S.C[a].z === 'field' && S.C[a].tk.dieAfter) destroy(S, a, {});

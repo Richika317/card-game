@@ -7,6 +7,7 @@ import { newGame, act, view, deckErrors } from './engine.js';
 import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
 import { sfx, unlock, soundOn, setSound } from './sound.js';
+import * as FX from './fx.js';
 
 const $app = document.getElementById('app'), $stage = document.getElementById('stage');
 /* いつも横画面にする。スマホを縦に持っている時は全体を90度回す（css の html.rot）。
@@ -18,7 +19,7 @@ function fit() {
   r.classList.toggle('rot', rot); r.classList.toggle('land', W >= H); r.classList.toggle('short', W >= H && H <= 480);
   r.style.setProperty('--vw', W / 100 + 'px'); r.style.setProperty('--vh', H / 100 + 'px');
 }
-fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
+fit(); FX.initFx($stage, $app, view0); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -116,11 +117,31 @@ function autoPass(V) {
   return { a: 'pass' };
 }
 /* 場を離れるカードの演出：描き直す前の位置に写しを置いて、行き先に合わせて消す */
-function leaving(pv, V) {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return [];
+function leaving(pv, V, when) {
+  if (FX.calm()) return [];
   const now = new Set(V.P.flatMap(P => P.field.map(c => c.i))), at = z => new Set(V.P.flatMap(P => P[z].map(c => c.i))), end = at('end'), seal = at('seal');
-  return pv.P.flatMap(P => P.field).filter(c => !now.has(c.i)).map(c => { const el = document.querySelector(`.zone .cd[data-c="${c.i}"]`); if (!el) return null; const g = el.cloneNode(true), b = box(el.parentNode); g.className = `cd t${CARDS[c.id].type} fx ${CARDS[c.id].type === 'T' || end.has(c.i) ? 'fxd' : seal.has(c.i) ? 'fxs' : 'fxb'}`; g.removeAttribute('data-c'); g.tabIndex = -1; Object.assign(g.style, { left: b.l + 'px', top: b.t + 'px', width: b.r - b.l + 'px', height: b.b - b.t + 'px' }); g.style.setProperty('--dy', (c.o === V.me ? 1 : -1) * view0.H * .5 + 'px'); return g; }).filter(Boolean);
+  return pv.P.flatMap(P => P.field).filter(c => !now.has(c.i)).map(c => {
+    const el = document.querySelector(`.zone .cd[data-c="${c.i}"]`); if (!el) return null;
+    const g = el.cloneNode(true), b = box(el.parentNode), d = when(c.i), die = CARDS[c.id].type === 'T' || end.has(c.i);
+    g.className = `cd t${CARDS[c.id].type} fx ${die ? 'fxh' : seal.has(c.i) ? 'fxs' : 'fxb'}`; g.removeAttribute('data-c'); g.tabIndex = -1;
+    Object.assign(g.style, { left: b.l + 'px', top: b.t + 'px', width: b.r - b.l + 'px', height: b.b - b.t + 'px', animationDelay: d + (seal.has(c.i) ? 420 : 0) + 'ms' }); g.style.setProperty('--dy', (c.o === V.me ? 1 : -1) * view0.H * .5 + 'px');
+    g.life = d + (die ? 40 : 1150); if (die) FX.shatter(b, c.id, FX.strength(c.id, c.tr), { delay: d }); return g;
+  }).filter(Boolean);
 }
+/* 強いカードの登場シーン。tier 4＝帯、5＝画面いっぱい。押すと飛ばせる */
+const CINE = { 4: 1150, 5: 1900 };
+function cine(c, tier) {
+  const d = CARDS[c.id], old = $stage.querySelector('.cine'); if (old) old.remove();
+  const el = document.createElement('div'), [col] = FX.COL[d.type] || FX.COL.M; el.className = `cine c${tier} t${d.type}`; el.style.cssText = `--art:url('${d.img ? new URL(d.img, location.href).href : ''}');--col:${col};--cd:${CINE[tier]}ms`;
+  el.innerHTML = `<div class="cbn"><div class="cbg"></div><div class="cart"></div><div class="cnm"><small>${TYPE_EN[d.type]}</small><b>${esc(d.name)}</b><span>ATK ${c.pw}</span></div></div>`; $stage.appendChild(el);
+  const t0 = performance.now(), end = () => { el.remove(); }, tm = setTimeout(end, CINE[tier]);
+  el.addEventListener('click', ev => { ev.stopPropagation(); clearTimeout(tm); const left = CINE[tier] - (performance.now() - t0); end(); FX.hurry(left); for (const k in entering) entering[k].at -= left; lastHtml = ''; render(); });
+  const W = view0.W, H = view0.H;
+  if (tier >= 5) { FX.rays(W * .5, H * -.1, W * 1.1, col, { n: 30, life: CINE[5], a: .3 }); for (let k = 0; k < 7; k++) { const x = (k % 2 ? .7 : .05) * W + Math.random() * W * .25; FX.bolt(x, -20, x + (Math.random() - .5) * 200, H * (.5 + Math.random() * .6), col, { delay: 120 + k * 190, width: 6 }); } FX.motes(W / 2, H, 60, col, { w: W, h: H * .4, rise: H * .9, life: CINE[5], size: 6 }); FX.flash('#ffffff', .8, 260); FX.flash(col, .5, 300, CINE[5] - 160); FX.shake(3, 60); }
+  else { FX.sparks(0, H * .5, 40, col, { ang: 0, spread: .5, speed: 1500, grav: 0, life: 900, h: H * .4 }); FX.motes(W / 2, H * .75, 26, col, { w: W, h: 60, rise: H * .4, life: CINE[4] }); FX.flash(col, .3, 260); }
+}
+const entering = {}, leveled = {};   // 登場・レベルアップの途中のカード（描き直しても続きから動く）
+const later = (m, i, len) => { const e = m[i]; if (!e) return null; const t = performance.now() - e.at; if (t > len) { delete m[i]; return null; } return Math.round(-t) + 'ms'; };
 /* 使われたカードを見せる（相手が使ったものだけ）。続けて使われたら順番に出す */
 let showQ = [], showing = false;
 function showPlayed(id) { showQ.push(id); if (!showing) nextPlayed(); }
@@ -128,24 +149,34 @@ function nextPlayed() {
   const id = showQ.shift(), old = $stage.querySelector('.played'); if (old) old.remove(); showing = id != null && st.screen === 'game'; if (!showing) { showQ = []; return; }
   const el = document.createElement('div'); el.className = 'played'; el.innerHTML = bigCard(id) + '<p>相手が使った</p>'; $stage.appendChild(el); fitText(el); setTimeout(nextPlayed, showQ.length ? 750 : 1250);
 }
+const FX_PW = i => { const c = st.V && st.V.P.flatMap(P => P.field).find(x => x.i === i); return c && c.pw; };
 /* 攻撃：カードの写しが相手へぶつかって戻る。描き直す前の位置で作る */
 function strike(e, V) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return null;
   const el = document.querySelector(`.zone .cd[data-c="${e.a}"]`), to = document.querySelector(e.t === 'P' ? (e.p === V.me ? '.hpt.opp' : '.hpt.me') : `.zone .cd[data-c="${e.t}"]`); if (!el || !to) return null;
   const a = box(el.parentNode), b = box(e.t === 'P' ? to : to.parentNode), g = el.cloneNode(true); g.className = el.className.replace(/\b(can|tg|sel|atk|enter|inb|done)\b/g, '') + ' fx strike'; g.removeAttribute('data-c'); g.tabIndex = -1;
-  Object.assign(g.style, { left: a.l + 'px', top: a.t + 'px', width: a.r - a.l + 'px', height: a.b - a.t + 'px' }); g.style.setProperty('--dx', b.x - a.x + 'px'); g.style.setProperty('--dy', (b.y - a.y) * .86 + 'px'); return g;
+  Object.assign(g.style, { left: a.l + 'px', top: a.t + 'px', width: a.r - a.l + 'px', height: a.b - a.t + 'px' }); g.style.setProperty('--dx', b.x - a.x + 'px'); g.style.setProperty('--dy', (b.y - a.y) * .86 + 'px'); g.tier = FX.atkTier(+(FX_PW(e.a) || 0)); const dur = [0, 440, 480, 540, 660, 780][g.tier]; g.style.animationDuration = dur + 'ms'; g.at = Math.round(dur * .48); g.life = dur + 60; g.to = b; if (g.tier >= 3) g.classList.add('hv'); return g;
 }
 function setView(V) {
   const key = JSON.stringify([V.g, V.turnNo, V.phase, V.prompt && [V.prompt.p, V.prompt.kind], V.stack.length, V.log.length, V.winner, V.ev.length ? V.ev[V.ev.length - 1].n : 0]);
   if (drag) endDrag();
-  const pv = st.V, out = pv && pv.g === V.g && st.screen === 'game' ? leaving(pv, V) : []; st.hold = 0;
+  const pv = st.V, out = []; st.hold = 0;
   const news = pv && pv.g === V.g && pv.ev ? V.ev.filter(e => e.n > (pv.ev.length ? pv.ev[pv.ev.length - 1].n : 0)) : [], hit = news.find(e => e.k === 'hit'), sg = hit && st.screen === 'game' ? strike(hit, V) : null;
-  if (sg) { out.push(sg); for (const g of out) if (g !== sg) g.style.animationDelay = '.2s'; }
+  const live = pv && pv.g === V.g && st.screen === 'game', P0 = live ? places(pv) : null;
+  /* 使われたカード・効果。まだ処理待ち（stack）なら魔法陣だけ、処理が終わった時に効果の演出を出す */
+  const casts = live ? (st.casts || []).filter(e => e.g === V.g) : [], fired = [];
+  if (live) for (const e of news) if (e.k === 'play' || e.k === 'eff') casts.push({ ...e, g: V.g, fresh: true });
+  st.casts = casts.filter(e => { const wait = V.stack.some(it => it.c.i === e.i); if (!wait) fired.push(e); const f = e.fresh; if (f && e.k === 'play') FX.cast(view0.W / 2, view0.H * .47, Math.max(1, FX.strength(e.id)), CARDS[e.id].type); e.fresh = wait ? false : f; return wait; });
+  const base = fired.some(e => e.fresh && e.k === 'play') ? 380 : 0, marks = e => (CARD_MARKS[e.id] || []).filter(([k]) => CARDS[e.id].type === 'B' || CARDS[e.id].type === 'F' || !['force', 'immune', 'dbl', 'twice', 'noAtk', 'revive'].includes(k));
+  const allKill = fired.some(e => marks(e).some(m => m[0] === 'kill' && m[1] === '全')), kill = fired.some(e => marks(e).some(m => m[0] === 'kill'));
+  if (live) out.push(...leaving(pv, V, i => sg ? sg.at : allKill ? base + 330 : kill ? base + 240 : base));
+  if (sg) out.push(sg);
   for (const e of news) if (e.k === 'play' && e.p !== V.me) { showPlayed(e.id); st.hold = 900; }
-  if (sg) st.hold = Math.max(st.hold, 350);
+  if (sg) st.hold = Math.max(st.hold, sg.life);
+  if (fired.length) st.hold = Math.max(st.hold, allKill ? 1500 : base + 500);
   const fld = W => new Set(W.P.flatMap(P => P.field.map(c => c.i)));
   if (pv && pv.g === V.g && (V.turnNo || news.length)) { const old = fld(pv), oldLv = {}; for (const P of pv.P) for (const c of P.field) oldLv[c.i] = c.lv || 1; st.fx = { lvup: new Set(V.P.flatMap(P => P.field).filter(c => oldLv[c.i] && (c.lv || 1) > oldLv[c.i]).map(c => c.i)), enter: new Set([...fld(V)].filter(i => !old.has(i))), dhp: V.P.map((P, q) => P.hp - pv.P[q].hp),
-    drawn: new Set(pv.P[V.me].hand.length < V.P[V.me].hand.length || pv.turnNo !== V.turnNo ? V.P[V.me].hand.map(c => c.i).filter(i => !pv.P[V.me].hand.some(c => c.i === i)) : []), cut: V.P.flatMap(P => P.field).find(c => !old.has(c.i) && (['X', 'L'].includes(CARDS[c.id].type) || c.tr || CARDS[c.id].cost >= 8)),
+    drawn: new Set(pv.P[V.me].hand.length < V.P[V.me].hand.length || pv.turnNo !== V.turnNo ? V.P[V.me].hand.map(c => c.i).filter(i => !pv.P[V.me].hand.some(c => c.i === i)) : []),
     banner: news.some(e => e.k === 'jk') ? (e => { const N = ['グー', 'チョキ', 'パー'], me = V.me; return N[e.h[me]] + ' 対 ' + N[e.h[1 - me]] + '　' + (e.w == null ? 'あいこ' : e.w === me ? '勝ち' : '負け'); })(news.find(e => e.k === 'jk')) : pv.turnNo !== V.turnNo ? (V.turn === V.me ? 'あなたのターン' : '相手のターン') : pv.phase !== V.phase && V.phase === 'attack' ? 'アタックフェイズ' : '' }; } else st.fx = null;
   if (pv && pv.g === V.g) {
     const me = V.me, old = fld(pv), now = fld(V), cnt = (W, z) => W.P.reduce((n, P) => n + P[z].length, 0), hand = W => Array.isArray(W.P[me].hand) ? W.P[me].hand.length : 0;
@@ -154,8 +185,6 @@ function setView(V) {
     else {
       if (V.fz && (!pv.fz || pv.fz.i !== V.fz.i)) sfx('seal');
       if (V.stack.length > pv.stack.length) sfx(V.stack[V.stack.length - 1].k === 'summon' ? 'place' : 'play');
-      if (st.fx && st.fx.enter.size) sfx('summon');
-      if (st.fx && st.fx.lvup && st.fx.lvup.size) sfx('draw', 200);
       if (V.battle && !pv.battle) sfx('attack');
       if (pv.battle && !V.battle && !V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('hit');
       if (V.P.some((P, q) => P.hp < pv.P[q].hp)) sfx('damage', 60);
@@ -164,8 +193,14 @@ function setView(V) {
       if (hand(V) > hand(pv)) sfx('draw', 150);
     }
   }
-  if (st.fx && st.fx.cut) st.hold = Math.max(st.hold, 1000);
   if (st.fx) { st.fx.act = new Set(news.filter(e => e.k === 'eff').map(e => e.i)); st.fx.hide = sg && hit.a; }
+  /* 登場とレベルアップの時刻を決める（描く前に決めて、カードの動きと合わせる） */
+  const T0 = performance.now(), come = [];
+  if (live && st.fx) {
+    let wait = sg ? sg.life : fired.length ? base + 200 : 0; const cs = V.P.flatMap(P => P.field).filter(c => st.fx.enter.has(c.i));
+    for (const c of cs) { const tier = FX.strength(c.id, c.tr), big = tier >= 4 && !FX.calm(); if (big) { const w = wait; setTimeout(() => cine(c, tier), w); sfx(tier >= 5 ? 'legend' : 'rise', w); wait += CINE[tier]; } entering[c.i] = { at: T0 + wait }; come.push([c, tier, wait + 330]); st.hold = Math.max(st.hold, wait + (tier >= 4 ? 900 : tier >= 3 ? 450 : 200)); }
+    for (const i of st.fx.lvup) leveled[i] = { at: T0 + (sg ? sg.at + 260 : base + 120) };
+  }
   if (typeof lastMove !== 'undefined' && Date.now() - lastMove > 400 && !peekHeld && peekId != null) hidePeek();
   st.V = V;
   if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null;
@@ -177,7 +212,34 @@ function setView(V) {
   const skip = !st.busy && autoPass(V), ss = st.sess;
   if (skip) { st.busy = true; st.pick = null; setTimeout(() => { if (st.sess !== ss || st.V !== V) return; st.busy = false; ss.send(skip); }, 30);   /* send() を通さない（開いている記録などを閉じないため） */ }
   render();
-  for (const g of out) { $stage.appendChild(g); setTimeout(() => g.remove(), 900); }
+  for (const g of out) { $stage.appendChild(g); setTimeout(() => g.remove(), g.life || 900); }
+  if (live) playFx(V, pv, P0, { sg, hit, fired, marks, base, come });
+}
+/* 盤の上の物の位置（いま描かれている画面から） */
+function places(V) {
+  const q = s => { const e = document.querySelector(s); return e ? box(e) : null; }, m = { hp: [], end: [], deck: [], hand: [] }, me = V.me;
+  for (const e of document.querySelectorAll('.zone .cd[data-c]')) m[e.dataset.c] = box(e.parentNode);
+  for (const p of [0, 1]) { const w = p === me ? 'me' : 'opp'; m.hp[p] = q('.hpt.' + w); m.end[p] = q(`.duo.${w} .pl.end`); m.hand[p] = p === me ? q('.hand') : q('.ohand'); m.deck[p] = [...document.querySelectorAll('.pl.deck')].map(box)[p === me ? 1 : 0]; }
+  return m;
+}
+function playFx(V, pv, P0, { sg, hit, fired, marks, base, come }) {
+  const P1 = places(V), at = i => P0[i] || P1[i], fallen = pv.P.flatMap(P => P.field).filter(c => !V.P.some(P => P.field.some(x => x.i === c.i))), lost = V.P.map((P, q) => Math.max(0, pv.P[q].hp - P.hp));
+  if (sg && sg.to) { FX.impact(hit.t === 'P' ? P0.hp[1 - hit.p] || sg.to : sg.to, sg.tier, sg.at, hit.t === 'P' ? lost[1 - hit.p] : 0); sfx(sg.tier >= 4 ? 'boom' : 'hit', sg.at); }
+  else if (hit && FX.calm() && P0[hit.t]) FX.ring(P0[hit.t].x, P0[hit.t].y, 70, '#ffd88a');
+  for (const e of fired) {
+    const d = CARDS[e.id], neg = V.log.slice(-10).some(l => l.includes(d.name) && l.includes('無効になった')), src = P1[e.i] || P0[e.i] || P1.hp[e.p]; if (neg || !src) continue;
+    const tier = Math.max(1, FX.strength(e.id)), foes = fallen.filter(c => c.i !== e.i).map(c => P0[c.i]).filter(Boolean);
+    if (d.type === 'F') FX.effect('field', 3, '', { src }, 0);
+    else for (const [k, v] of marks(e)) {
+      if (d.type !== 'B' && k === 'atk' && !d.onAttack) continue;
+      const to = k === 'self' ? [at(e.i)] : e.tgt != null && at(e.tgt) ? [at(e.tgt)] : k === 'atk' ? [src] : foes, all = foes.slice(); all.dark = d.type !== 'B';
+      FX.effect(k, tier, v, { src, to: to.filter(Boolean), all, hpMe: P1.hp[e.p], hpOp: P1.hp[1 - e.p], deck: P1.deck[e.p], hand: P1.hand[e.p], end: P1.end[e.p], ohand: P1.hand[1 - e.p] }, base);
+      if (k === 'kill' && v === '全') sfx(d.type === 'B' ? 'thunder' : 'boom', base + 240); else if (['heal', 'seal', 'guard'].includes(k)) sfx(k === 'guard' ? 'heal' : k, base);
+    }
+  }
+  for (const [c, tier, t] of come) { const b = P1[c.i]; if (b) { const P = pv.P.find(P => P.end.some(x => x.i === c.i)); if (P && P1.end[pv.P.indexOf(P)]) FX.effect('grave', 2, '', { end: P1.end[pv.P.indexOf(P)], hand: b }, Math.max(0, t - 500)); FX.land(b, tier, CARDS[c.id].type, t); sfx(tier >= 4 ? 'boom' : tier >= 1 ? 'summon' : 'place', t); } }
+  for (const P of V.P) for (const c of P.field) if (st.fx && st.fx.lvup.has(c.i) && P1[c.i]) { const t = Math.max(0, leveled[c.i].at - performance.now()); FX.levelUp(P1[c.i], c.lv || 1, t); sfx('level', t); }
+  if (V.winner != null && pv.winner == null && V.winner !== 2) setTimeout(() => FX.finale(V.winner === V.me), sg ? sg.at + 250 : 200);
 }
 const send = A => { if (st.busy) return; st.fx = null; st.sel = null; st.pick = null; st.sheet = null; st.sess.send(A); };
 let toastT = 0; function toast(s) { st.toast = s; clearTimeout(toastT); toastT = setTimeout(() => { st.toast = ''; render(); }, 2600); render(); }
@@ -325,15 +387,15 @@ function gameHtml() {
   const can = new Set(L.filter(x => x.iid != null).map(x => x.iid));
   const tg = st.pick && st.pick.type === 'tgt' ? new Set(st.pick.tgts) : null;
   const cls = c => (st.sel === c.i || (tg && st.pick.A.iid === c.i) ? 'sel ' : '') + (tg ? (tg.has(c.i) ? 'tg' : '') : can.has(c.i) && !st.busy ? 'can' : '') + (c.done ? ' done' : '') + (V.battle && (V.battle.a === c.i || V.battle.t === c.i || V.battle.b === c.i) ? ' inb' : '');
-  const fx = st.fx || {}, ent = fx.enter || new Set();
-  const cls2 = c => cls(c) + (ent.has(c.i) ? ' enter' : '') + (fx.lvup && fx.lvup.has(c.i) ? ' lvup' : '') + (fx.act && fx.act.has(c.i) ? ' pulse' : '') + (fx.hide === c.i ? ' away' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
+  const fx = st.fx || {};
+  const cls2 = c => cls(c) + (entering[c.i] && later(entering, c.i, 800) ? ' enter e' + FX.strength(c.id, c.tr) : '') + (leveled[c.i] && later(leveled, c.i, 1500) ? ' lvup' : '') + (fx.act && fx.act.has(c.i) ? ' pulse' : '') + (fx.hide === c.i ? ' away' : '') + (V.battle && V.battle.a === c.i ? ' atk' : '');
   /* 盤の上の山：デッキ・エンドゾーン・封印ゾーン・フィールドカード置き場（遊戯王の盤と同じく、モンスターゾーンの左右に置く） */
   const pile = (P, q, z) => {
     if (z === 'deck') return `<span class="pl deck" style="--n:${P.deck}" aria-label="デッキ ${P.deck}枚"><b class="num">${P.deck}</b><small>デッキ</small></span>`;
     const cs = P[z], t = cs[cs.length - 1], d = t && CARDS[t.id];
     return `<button class="pl ${z}${t ? ' has' : ''}${!st.busy && cs.some(c => can.has(c.i)) ? ' use' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? artOf(t.id) : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
   };
-  const zones = P => P.field.map(c => `<div class="zone">${tile(c, cls2(c), '', '', true)}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
+  const zones = P => P.field.map(c => `<div class="zone"${entering[c.i] || leveled[c.i] ? ` style="--ed:${later(entering, c.i, 800) || '0ms'};--ld:${later(leveled, c.i, 1500) || '0ms'}"` : ''}>${tile(c, cls2(c), '', '', true)}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
   const orbs = n => Array.from({ length: RULES.cost }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate"><div class="who">${esc(P.name)}</div><div class="hc" aria-label="手札">${IC.hand}<b class="num">${q === me ? M.hand.length : O.hand}</b></div></div>`;
   const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${RULES.cost}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
@@ -389,7 +451,7 @@ function gameHtml() {
   <footer class="bot">${plate(M, me)}<div class="hand${hn > 7 ? ' many' : ''}">${M.hand.map(fan).join('') || '<span class="hint">手札なし</span>'}</div></footer>
   <aside class="ctl">${costP(O, op)}<div class="bar">${bar}</div>${costP(M, me)}</aside>
   ${fx.banner ? `<div class="banner${V.turn === me ? '' : ' opp'}" aria-hidden="true"><span>${fx.banner}</span></div>` : ''}
-  ${fx.cut ? `<div class="cutin" aria-hidden="true">${bigCard(fx.cut.id, fx.cut)}</div>` : ''}${fx.dhp && fx.dhp[me] < 0 ? '<div class="hurt"></div>' : ''}
+  ${fx.dhp && fx.dhp[me] < 0 ? '<div class="hurt"></div>' : ''}
   ${sheetHtml(V, ix, L)}${order}${result}${st.gone && V.winner == null ? '<div class="gone" role="alert"><span>相手との通信が切れています。戻るのを待っています…</span><button class="btn ghost" data-do="leave">対戦をやめる</button></div>' : ''}</main>`;
 }
 const TURN_SVG = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="tg1" cx=".5" cy=".28" r=".8"><stop stop-color="#4f9bd6"/><stop offset=".5" stop-color="#1f5488"/><stop offset="1" stop-color="#0b2340"/></radialGradient><radialGradient id="tg0" cx=".5" cy=".3" r=".8"><stop stop-color="#4b4a47"/><stop offset="1" stop-color="#1d1d1d"/></radialGradient><linearGradient id="tg2" x2="0" y2="1"><stop stop-color="#f4dfae"/><stop offset=".5" stop-color="#a47c3e"/><stop offset="1" stop-color="#e0c078"/></linearGradient></defs>
@@ -453,7 +515,7 @@ function rulesHtml() {
   return `<main class="dbld" style="grid-template-rows:auto minmax(0,1fr) auto"><header class="dh"><h2 class="gt">あそびかた</h2></header><div class="scroll"><div class="rules">
   ${sec('勝ち負け', [`HPは${RULES.hp}。相手のHPを0にすると勝ち。`, 'デッキが無くなった人は負け。'])}
   ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターを召喚したり、カードを使ったりする。', '<b>アタック</b>　1体につき1回攻撃できる。先攻の1ターン目は攻撃できない。', '<b>メイン2</b>　もう一度カードを使える。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。'])}
-  ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', '<b>相手のモンスターに攻撃して撃破すると、そのモンスターのLvが1上がる</b>（Lv3まで）。Lvが変わるとATKも変わる。場を離れるとLv1に戻る。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
+  ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', '<b>戦闘に勝つと、そのモンスターのLvが1上がる</b>（Lv3まで）。攻撃しても、ブロックしても上がる。相打ちでは上がらない。Lvが変わるとATKも変わる。場を離れるとLv1に戻る。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
   ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。残しておいたコストで、相手のターンにも使える。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
   <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
   ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
@@ -657,3 +719,4 @@ else if (old && old.role === 'guest') startGuest(old.code);
 if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();
 setTimeout(() => { for (const d of Object.values(CARDS)) if (d.img) new Image().src = d.img; }, 800);   // 出した瞬間に絵が抜けないように先に読む
+if (new URLSearchParams(location.search).has('local')) window.__cg = { st, setView, FX };   // 画面の確認用（通信なしの時だけ）

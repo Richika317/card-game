@@ -26,6 +26,13 @@ const SYNTH = {
   bounce: () => { noise(800, 4200, .16, 1.6, .22); },
   turn: () => { tone(523, 523, .14, 'triangle', .16); tone(784, 784, .22, 'triangle', .16, .11); },
   phase: () => tone(660, 990, .12, 'triangle', .1),
+  /* 強いカードの登場・着地・必殺の音 */
+  rise: () => { noise(300, 6000, .75, 1.2, .22); tone(110, 440, .8, 'sawtooth', .07); tone(330, 660, .8, 'triangle', .1, .1); },
+  legend: () => { tone(55, 55, 1.6, 'sawtooth', .12); noise(200, 7000, 1.3, 1, .24); [262, 330, 392, 523, 659].forEach((f, i) => { tone(f, f, 1.5 - i * .16, 'triangle', .1, i * .14); tone(f * 2, f * 2, 1 - i * .1, 'sine', .04, i * .14); }); tone(80, 30, .6, 'sine', .5, .05); },
+  boom: () => { tone(110, 26, .75, 'sine', .7); tone(70, 22, .9, 'triangle', .4); noise(1800, 60, .6, .6, .55, 0, 'lowpass'); noise(5000, 900, .18, .8, .3); },
+  thunder: () => [0, .16, .3, .52].forEach((a, i) => { noise(7000, 300, .1, .5, .5, a); noise(900, 50, .7, .5, .5, a + .03, 'lowpass'); tone(90 - i * 8, 28, .6, 'sawtooth', .16, a); }),
+  level: () => { [523, 784, 1047, 1568].forEach((f, i) => tone(f, f, .34, 'triangle', .14, i * .07)); noise(1500, 8000, .4, 1.4, .12); },
+  heal: () => [659, 880, 1175].forEach((f, i) => tone(f, f * 1.01, .4, 'sine', .13, i * .09)),
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .3, 'triangle', .18, i * .11)),
   lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, f * .97, .4, 'sawtooth', .1, i * .16)),
 };
