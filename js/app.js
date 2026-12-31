@@ -248,7 +248,7 @@ function playFx(V, pv, P0, { sg, hit, fired, marks, base, come }) {
       if (k === 'kill' && v === '全') sfx(d.type === 'B' ? 'thunder' : 'heavy', base + 240); else if (['heal', 'seal', 'guard'].includes(k)) sfx(k === 'guard' ? 'heal' : k, base);
     }
   }
-  for (const [c, tier, t] of come) { const b = P1[c.i]; if (b) { const P = pv.P.find(P => P.end.some(x => x.i === c.i)); if (P && P1.end[pv.P.indexOf(P)]) FX.effect('grave', 2, '', { end: P1.end[pv.P.indexOf(P)], hand: b }, Math.max(0, t - 500)); FX.land(b, tier, CARDS[c.id].type, t); sfx(tier >= 4 && !FX.calm() ? 'place' : tier >= 1 ? 'summon' : 'place', t); } }
+  for (const [c, tier, t] of come) { const b = P1[c.i]; if (b) { const P = pv.P.find(P => P.end.some(x => x.i === c.i)); if (P && P1.end[pv.P.indexOf(P)]) FX.effect('grave', 2, '', { end: P1.end[pv.P.indexOf(P)], hand: b }, Math.max(0, t - 500)); FX.land(b, tier, CARDS[c.id].type, t); if (tier) sfx('summon' + 'ABCDE'[tier - 1], t - 180); else sfx('place', t); } }
   for (const P of V.P) for (const c of P.field) if (st.fx && st.fx.lvup.has(c.i) && P1[c.i]) { const t = Math.max(0, leveled[c.i].at - performance.now()); FX.levelUp(P1[c.i], c.lv || 1, t); sfx('level', t); }
   if (V.winner != null && pv.winner == null && V.winner !== 2) setTimeout(() => FX.finale(V.winner === V.me), sg ? sg.at + 250 : 200);
 }
