@@ -21,7 +21,9 @@ const nm = (S, i) => '《' + D(S.C[i].id).name + '》';
 const pn = (S, p) => S.P[p].name;
 /* フィールドカード：場に1枚だけ。効果はお互いに適用される。fz(S) はいま出ているフィールドカードの効果の名前 */
 const fz = S => (S.fz != null ? D(S.C[S.fz].id).fz : null);
-const costOf = (S, d) => (d.cost || 0) + (fz(S) === 'plus1' ? 1 : 0) + (fz(S) === 'brk5' && d.type === 'B' ? 5 : 0);
+/* いま支払うコスト。f＝フィールドカードの効果の名前。disc＝エンドフェイズに捨てる時（「使用コスト」が増える効果はかからない） */
+export const costNow = (f, d, disc) => (d.cost || 0) + (f === 'plus1' ? 1 : 0) + (f === 'brk5' && d.type === 'B' && !disc ? 5 : 0);
+const costOf = (S, d, disc) => costNow(fz(S), d, disc);
 const fieldMax = S => (fz(S) === 'max3' ? 3 : RULES.fieldMax);
 
 /* ---- カードの状態を読む ---- */
@@ -159,7 +161,7 @@ export function canAttack(S, i) {
   return c.atkT !== S.turnNo || (kw(S, i, 'twice') && c.atkN < 2);
 }
 const blockers = S => { const B = S.battle; return S.P[1 - B.p].field.filter(i => i !== B.t && S.C[i].ok && !kw(S, i, 'noBlk') && !(S.C[i].blkT === S.turnNo && S.C[i].blkN >= RULES.blocksPerTurn)); };
-function discOpts(S, p) { const P = S.P[p]; return { breaks: P.hand.filter(i => D(S.C[i].id).type === 'B' && D(S.C[i].id).cost <= P.cost), ex: P.hand.filter(i => D(S.C[i].id).type === 'X') }; }
+function discOpts(S, p) { const P = S.P[p]; return { breaks: P.hand.filter(i => D(S.C[i].id).type === 'B' && costOf(S, D(S.C[i].id), true) <= P.cost), ex: P.hand.filter(i => D(S.C[i].id).type === 'X') }; }
 
 export function legal(S, p) {
   const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return [];
@@ -204,7 +206,7 @@ export function act(S, p, A) {
     const ids = A.iids || []; if (!uniq(ids)) return '捨てるカードが正しくありません';
     const ex = ids.filter(i => m.ex.includes(i)), br = ids.filter(i => m.breaks.includes(i));
     if (ex.length + br.length !== ids.length || (ex.length && br.length) || ex.length > 1) return 'ブレイクカード数枚か、エクスカード1枚のどちらかです';
-    if (br.reduce((s, i) => s + D(S.C[i].id).cost, 0) > P.cost) return 'コストが足りません';
+    if (br.reduce((s, i) => s + costOf(S, D(S.C[i].id), true), 0) > P.cost) return 'コストが足りません';
   }
 
   S.prompt = null;
@@ -258,7 +260,7 @@ export function act(S, p, A) {
     case 'endturn': S.flow.push({ t: 'endphase' }); break;
     case 'disc': {
       const ids = A.iids || [];
-      for (const i of ids) { const d = D(S.C[i].id); if (d.type === 'B') P.cost -= d.cost; log(S, pn(S, p) + 'は' + nm(S, i) + 'をエンドゾーンへ捨てた'); move(S, i, 'end'); }
+      for (const i of ids) { const d = D(S.C[i].id); if (d.type === 'B') P.cost -= costOf(S, d, true); log(S, pn(S, p) + 'は' + nm(S, i) + 'をエンドゾーンへ捨てた'); move(S, i, 'end'); }
       break;
     }
   }

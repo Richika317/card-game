@@ -3,7 +3,7 @@
 import { CARDS, SAMPLE_DECKS, TYPE_NAME, FRAMES } from './cards.js';
 import { RULES } from './rules.js';
 import { MARKS, CARD_MARKS, marksHtml, glyph } from './marks.js';
-import { newGame, act, view, deckErrors } from './engine.js';
+import { newGame, act, view, deckErrors, costNow } from './engine.js';
 import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
 import { sfx, bgm, unlock, soundOn, volume, setVolume } from './sound.js';
@@ -267,6 +267,7 @@ const send = A => { if (st.busy) return; st.want = null; st.fx = null; st.sel = 
 let toastT = 0; function toast(s) { st.toast = s; clearTimeout(toastT); toastT = setTimeout(() => { st.toast = ''; render(); }, 2600); render(); }
 
 /* ================= 部品 ================= */
+const pay = (V, d, disc) => costNow(V.fz && CARDS[V.fz.id].fz, d, disc);   // フィールドカードで変わったあとの、いま支払うコスト
 const costLabel = d => d.type === 'X' ? 'E' + d.ex : d.type === 'L' ? 'L' + d.over : d.type === 'T' ? '子' : d.type === 'F' ? 'F' : d.cost;
 const KW = { force: '強制勝利', immune: '効果を受けない', dbl: '直接2ダメージ', twice: '2回攻撃', noAtk: '攻撃できない', noBlk: 'ブロックできない' };
 /* カードの絵：画像を使わず、カードごとに決まる紋章をSVGで描く（色はコスト帯、形は種類とIDから決まる） */
@@ -310,8 +311,8 @@ const turnOf = c => { const d = CARDS[c.id]; if (d.type === 'J') return c.js ===
 const DEG = { 1: 0, 2: 90, 3: -90 };
 /* board＝盤の上に置く時だけ true。選ぶ画面や一覧の中では、Lvが上がっていても正面のまま並べる */
 function tile(c, cls = '', attr = '', sty = '', board = false) {
-  const field = board || c.z === 'field' || c.z === 'fz', d = CARDS[c.id], tn = board && d.type !== 'F' ? turnOf(c) : 1, badge = c.tr && c.un ? `<i class="bd">下${c.un}枚</i>` : '';
-  return `<button class="cd t${d.type}${tn > 1 ? ' ln l' + tn : ''}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id, true)}${d.type === 'F' ? '' : `<b class="co">${costLabel(d)}</b>`}${badge}${marksHtml(c, d, field)}<span class="nm">${esc(d.name)}</span>${c.pw != null ? atkRow(c, d) : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
+  const field = board || c.z === 'field' || c.z === 'fz', d = CARDS[c.id], pc = c.z === 'hand' && st.V && 'MBJR'.includes(d.type) ? pay(st.V, d) : d.cost, up = pc !== d.cost ? pc : 0, tn = board && d.type !== 'F' ? turnOf(c) : 1, badge = c.tr && c.un ? `<i class="bd">下${c.un}枚</i>` : '';
+  return `<button class="cd t${d.type}${tn > 1 ? ' ln l' + tn : ''}${c.js ? ' js' + c.js : ''} ${cls}" data-c="${c.i}" data-id="${c.id}" style="--h:${hue(d)};--nl:${Math.max(6, d.name.length)};${sty}" ${attr}>${artOf(c.id, true)}${d.type === 'F' ? '' : `<b class="co${up ? ' cu' : ''}">${up || costLabel(d)}</b>`}${badge}${marksHtml(c, d, field)}<span class="nm">${esc(d.name)}</span>${c.pw != null ? atkRow(c, d) : `<span class="ty">${TYPE_NAME[d.type]}</span>`}</button>`;
 }
 /* 大きいカード。全種類で同じ作り：
      見出し（ATK と Lv、レベルの無い種類は種類の名前）／絵（レベルのある種類は左右に Lv2・Lv3 の帯）／
@@ -410,7 +411,7 @@ function scene() {
 
 function lobbyHtml() {
   const s = st.sess, box = (l, r, say, btn, msg) => `<main class="home lobby"><div class="frame9"><p class="hint">部屋番号</p><div class="code">${s.code}</div><div class="vs"><span>${esc(l)}</span><i>VS</i><span>${r}</span></div><p>${say}</p>${msg || ''}<div class="row2"><button class="btn ghost" data-do="leave">${s.role === 'host' ? '部屋を閉じる' : '部屋を出る'}</button>${btn}</div></div></main>`;
-  if (s.role === 'host') return box(myName(), s.gHere ? esc(s.gName) : '<em class="wait">待っています…</em>', s.gHere ? `<b>${esc(s.gName)}</b> が入りました。` : 'この番号を相手に伝えてください。', s.gHere ? '<button class="btn" data-do="begin">対戦を始める</button>' : '', s.gHere && !(s.gDeck && !deckErrors(s.gDeck).length) ? '<p class="err">相手のデッキがルールに合っていません。</p>' : '');
+  if (s.role === 'host') return box(myName(), s.gHere ? esc(s.gName) : '<em class="wait">待っています…</em>', s.gHere ? `<b>${esc(s.gName)}</b> が入りました。` : 'この番号を相手に伝えてください。', s.gHere ? '<button class="btn" data-do="begin">対戦を始める</button>' : '<button class="btn" data-do="invite">招待リンクを送る</button>', s.gHere && !(s.gDeck && !deckErrors(s.gDeck).length) ? '<p class="err">相手のデッキがルールに合っていません。</p>' : '');
   return box(myName(), s.host ? esc(s.host.name || 'ホスト') : '―', s.full ? 'この部屋はもう2人そろっています。' : s.host ? 'ホストが対戦を始めるのを待っています…' : 'この番号の部屋が見つかりません。ホストが部屋を開いているか確かめてください。', '');
 }
 
@@ -441,9 +442,9 @@ function gameHtml() {
     return `<button class="pl ${z}${t ? ' has' : ''}${!st.busy && cs.some(c => can.has(c.i)) ? ' use' : ''}" data-zone="${q}:${z}" style="--n:${cs.length}${d ? ';--h:' + hue(d) : ''}" aria-label="${ZN[z]} ${cs.length}枚">${z === 'end' && t ? artOf(t.id) : ''}<b class="num">${cs.length}</b><small>${z === 'end' ? 'エンド' : '封印'}</small></button>`;
   };
   const zones = P => P.field.map(c => `<div class="zone${FX.strength(c.id, c.tr) >= 4 || (c.lv || 1) >= 3 ? ' aur t' + CARDS[c.id].type : ''}"${entering[c.i] || leveled[c.i] ? ` style="--ed:${later(entering, c.i, 800) || '0ms'};--ld:${later(leveled, c.i, 1500) || '0ms'};--from:${(leveled[c.i] || {}).from || 0}deg"` : ''}>${tile(c, cls2(c), '', '', true)}${vsn[c.i] ? vsHtml(vsn[c.i]) : ''}</div>`).join('') + Array.from({ length: Math.max(0, RULES.fieldMax - P.field.length) }, (_, k) => `<div class="zone${P.field.length + k >= (V.fieldMax || 5) ? ' off' : ''}"></div>`).join('');
-  const orbs = n => Array.from({ length: RULES.cost }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  const cmax = Math.max(M.cost, O.cost, V.fz && CARDS[V.fz.id].fz === 'cap15' ? 15 : RULES.cost), orbs = n => Array.from({ length: cmax }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   const plate = (P, q) => `<div class="plate"><div class="who">${esc(P.name)}</div><div class="hc" aria-label="手札">${IC.hand}<b class="num">${q === me ? M.hand.length : O.hand}</b></div></div>`;
-  const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${RULES.cost}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
+  const costP = (P, q) => { const o = `<div class="orbs">${orbs(P.cost)}</div>`, n = `<div><small>COST</small><b class="num">${P.cost}</b><i>/${cmax}</i></div>`; return `<div class="cp ${q === me ? 'me' : 'opp'}" aria-label="${esc(P.name)}のコスト ${P.cost}">${q === me ? n + o : o + n}</div>`; };
   /* まん中の2マスはHP。相手のHPのマスは直接攻撃の的にもなる */
   const hpTile = (P, q) => `<button class="hpt ${q === me ? 'me' : 'opp'}${fx.dhp && fx.dhp[q] < 0 ? ' hit' : ''}${P.hp <= RULES.hp * .3 ? ' low' : ''}${tg && tg.has('P') && q === op ? ' tg' : ''}" style="--dd:${fx.dd || 0}ms" ${q === op ? 'data-c="P"' : 'tabindex="-1"'} aria-label="${esc(P.name)}のHP ${P.hp}"><small>${q === me ? '自分' : '相手'}</small>${fx.dd && fx.dhp && fx.dhp[q] < 0 ? `<b class="num was" aria-hidden="true">${P.hp - fx.dhp[q]}</b><b class="num nxt">${P.hp}</b>` : `<b class="num">${P.hp}</b>`}<span class="hpbar">${Array.from({ length: RULES.hp }, (_, i) => `<i class="${i < P.hp ? 'on' : ''}"></i>`).join('')}</span></button>`;
   const phName = Object.fromEntries(PH)[V.phase] || '準備';
@@ -462,7 +463,7 @@ function gameHtml() {
   else if (pr.kind === 'block') say = `《${esc(CARDS[ix[V.battle.a].id].name)}》${V.battle.t === 'P' ? 'の直接攻撃' : 'が《' + esc(CARDS[ix[V.battle.t].id].name) + '》に攻撃'}。${L.some(x => x.a === 'block' && x.iid != null) ? 'ブロックできます' : 'カードを使えます'}`;
   else if (pr.kind === 'order') say = '先攻か後攻を選ぶ';
   else if (pr.kind === 'mull') say = '引き直すカードを選ぶ（1度だけ）';
-  else if (dis) { const n = dis.chosen.length, k = dis.chosen.reduce((s, i) => s + (CARDS[ix[i].id].type === 'B' ? CARDS[ix[i].id].cost : 0), 0); say = n ? `${n}枚を捨てる（コスト${k}を払う）` : '捨てたいブレイクかエクスがあれば選ぶ'; }
+  else if (dis) { const n = dis.chosen.length, k = dis.chosen.reduce((s, i) => s + (CARDS[ix[i].id].type === 'B' ? pay(V, CARDS[ix[i].id], true) : 0), 0); say = n ? `${n}枚を捨てる（コスト${k}を払う）` : '捨てたいブレイクかエクスがあれば選ぶ'; }
   else if (pr.kind === 'target') say = '効果の対象を選ぶ';
   /* 右の丸いボタン。いま押すと何が起きるかだけを書く */
   const turnB = (act, a, b) => `<button class="turn" ${act}>${TURN_SVG}<span>${a}<br>${b}</span></button>`;
@@ -478,7 +479,7 @@ function gameHtml() {
   }
   const order = !st.coin && !st.sheet && V.winner == null && mine && !st.busy && pr.kind === 'order' ? '<div class="veil"></div><div class="sheet"><h2>先攻か後攻を選ぶ</h2><div class="row2"><button class="btn" data-act="first">先攻</button><button class="btn red" data-act="second">後攻</button></div></div>' : '';
   const result = V.winner != null ? `<div style="--rd:${fx.dd ? fx.dd + 750 : 0}ms" class="result ${V.winner === 2 ? 'draw' : V.winner === me ? 'win' : 'lose'}"><b>${V.winner === 2 ? '引き分け' : V.winner === me ? '勝利' : '敗北'}</b>${V.P.some(P => P.hp <= 0) ? '' : `<p class="hint">${V.winner === 2 ? 'お互いの' : V.winner === me ? '相手の' : 'あなたの'}デッキがなくなりました</p>`}<div class="row2"><button class="btn ghost" data-do="leave">ホームへ</button>${st.sess.rematch ? '<button class="btn" data-do="rematch">もう一度</button>' : ''}</div>${st.sess.role === 'guest' ? '<p class="hint">もう一度遊ぶ時は、部屋を作った人が始めます。</p>' : ''}</div>` : '';
-  const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; const dp = dis && dis.from.includes(c.i), dc = dp && dis.chosen.includes(c.i); return tile(c, (dis ? (dc ? 'chosen' : dp ? 'can' : 'done') : cls(c)) + (fx.drawn && fx.drawn.has(c.i) ? ' drawn' : ''), dp ? 'data-multi="1" data-mark="捨てる"' : '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
+  const hn = M.hand.length, fan = (c, k) => { const t = hn > 1 ? k / (hn - 1) * 2 - 1 : 0; const dp = dis && dis.from.includes(c.i), dc = dp && dis.chosen.includes(c.i); return tile({ ...c, z: 'hand' }, (dis ? (dc ? 'chosen' : dp ? 'can' : 'done') : cls(c)) + (fx.drawn && fx.drawn.has(c.i) ? ' drawn' : ''), dp ? 'data-multi="1" data-mark="捨てる"' : '', hn <= 7 ? `--r:${(t * 3.2 * Math.min(hn, 5) / 2).toFixed(1)}deg;--y:${(t * t * 9).toFixed(1)}px` : ''); };
   /* 盤：7列×3段。上段＝相手（デッキ・モンスター5・フィールド）、中段＝両者のエンド/封印と HP、下段＝自分 */
   return `<main class="game${V.turn === me ? ' myturn' : ''}">
   <header class="top"><button class="icb" data-do="menu" aria-label="メニュー">${IC.menu}</button><button class="icb" data-do="log" aria-label="対戦の記録">${IC.log}</button><button class="icb conf" data-do="conf" aria-label="対応の確認 ${st.conf}"><small>確認</small><b>${{ on: 'ON', auto: 'AUTO', off: 'OFF' }[st.conf]}</b></button>
@@ -528,7 +529,7 @@ function sheetHtml(V, ix, L) {
   }
   if (st.sel != null && ix[st.sel]) {   // 選んだカード：左にカードを大きく出し、命令はカードのすぐ上に出す（置き場所は afterGame が決める）
     const c = ix[st.sel], d = CARDS[c.id], acts = st.busy ? [] : L.filter(x => x.iid === c.i);
-    const lab = x => x.a === 'summon' ? (x.tru ? ['トゥルー召喚', `デッキの上から${x.tcost}枚`] : x.need ? ['エクス召喚', '素材を選ぶ'] : x.over ? ['リミット召喚', '封印する札を選ぶ'] : ['召喚', `コスト${d.cost}`]) : x.a === 'play' ? ['発動', `コスト${d.cost}`] : x.a === 'eff' ? ['効果', '使う'] : x.a === 'attack' ? ['攻撃', '相手を選ぶ'] : x.a === 'field' ? ['出す', 'フィールドへ'] : ['ブロック', 'このカードで'];
+    const lab = x => x.a === 'summon' ? (x.tru ? ['トゥルー召喚', `デッキの上から${x.tcost}枚`] : x.need ? ['エクス召喚', '素材を選ぶ'] : x.over ? ['リミット召喚', '封印する札を選ぶ'] : ['召喚', `コスト${pay(V, d)}`]) : x.a === 'play' ? ['発動', `コスト${pay(V, d)}`] : x.a === 'eff' ? ['効果', '使う'] : x.a === 'attack' ? ['攻撃', '相手を選ぶ'] : x.a === 'field' ? ['出す', 'フィールドへ'] : ['ブロック', 'このカードで'];
     return `<div class="info">${bigCard(c.id, c)}<button class="icb" data-do="close" aria-label="閉じる">${IC.close}</button></div>${acts.length ? `<div class="cmds">${acts.map((x, k) => `<button class="cmd${x.a === 'attack' ? ' atk' : ''}" data-go="${k}">${lab(x)[0]}<small>${lab(x)[1]}</small></button>`).join('')}</div>` : ''}`;
   }
   return '';
@@ -616,7 +617,7 @@ $app.addEventListener('click', ev => {
       else {
         if (pk.kind === 'lim' && pk.chosen.length >= pk.m.over) pk.chosen.shift();                    // 決まった枚数だけ。多く押したら先に選んだ物と入れかえる
         if (pk.kind === 'disc') {                                                                     // ブレイク数枚か、エクス1枚のどちらか
-          const H = index(V), ty = j => CARDS[H[j].id].type, co = j => CARDS[H[j].id].cost || 0;
+          const H = index(V), ty = j => CARDS[H[j].id].type, co = j => pay(V, CARDS[H[j].id], true);
           pk.chosen = ty(i) === 'X' ? [] : pk.chosen.filter(j => ty(j) !== 'X');
           if (ty(i) === 'B' && pk.chosen.reduce((n, j) => n + co(j), co(i)) > V.P[V.me].cost) { toast('捨てるコストが足りません'); return; }
         }
@@ -646,6 +647,8 @@ $app.addEventListener('click', ev => {
     case 'menu': st.sheet = 'menu'; return render();
     case 'leave': return leave();
     case 'rematch': return st.sess.rematch();
+    case 'invite': { const u = new URL(location.href); u.search = isLocal() ? '?local' : ''; u.hash = ''; u.searchParams.set('room', st.sess.code); const url = u.href.replace('local=', 'local'), copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('招待リンクをコピーしました。相手に送ってください'), () => toast('コピーできませんでした。部屋番号を伝えてください'));
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: 'カードゲームの対戦', text: '部屋番号 ' + st.sess.code, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy(); return; }
     case 'begin': return st.sess.begin();
     case 'cpu': return startCpu();
     case 'host': return startHost();
@@ -801,10 +804,14 @@ $app.addEventListener('input', ev => {
   if (t.id === 'dname') st.edit.name = t.value;
   if (t.id === 'deckSel') { st.deckSel = t.value; store.set('cg_deckSel', st.deckSel); render(); }
 });
+/* 招待リンク（?room=部屋番号）から来た時：番号を入れて、そのまま部屋に入る。読みこみ直しで入り直さないように、URLからは消す */
+const q0 = new URLSearchParams(location.search), inv = (q0.get('room') || '').replace(/\D/g, '').slice(0, 4);
+if (q0.has('room')) { q0.delete('room'); history.replaceState(null, '', location.pathname + (q0.size ? '?' + q0.toString().replace(/=(&|$)/g, '$1') : '')); st.joinCode = inv; }
 const old = loadMatch();
 if (old && old.role === 'cpu' && old.S && old.S.winner == null) startCpu(old);
 else if (old && old.role === 'host') startHost(old);
 else if (old && old.role === 'guest') startGuest(old.code);
+else if (inv.length === 4 && !deckErrors(myDeck().cards).length) startGuest(inv);
 if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();
 setTimeout(() => { for (const d of Object.values(CARDS)) if (d.img) new Image().src = d.img; }, 800);   // 出した瞬間に絵が抜けないように先に読む
