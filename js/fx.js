@@ -176,10 +176,10 @@ export function shot(a, b, col, { delay = 0, life = 260, size: s = 16 } = {}) {
   const sp = sprite(col); add(life, p => { for (let i = 0; i < 12; i++) { const k = p * p - i * .03; if (k < 0) break; const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 40, z = s * (1 - i / 12) * 2; c.globalAlpha = 1 - i / 12; c.drawImage(sp, x - z, y - z, z * 2, z * 2); } }, delay);
 }
 /* 絵がくだけ散る */
-export function shatter(b, id, tier = 1, { delay = 0, dx = 0, dy = 0 } = {}) {
-  const im = pic(id), w = b.r - b.l, h = b.b - b.t, nx = 4 + Math.min(3, tier), ny = nx + 1, P = [];
+export function shatter(b, id, tier = 1, { delay = 0, dx = 0, dy = 0, turn = 0 } = {}) {   // turn＝倒れているカードの角度
+  const W = b.r - b.l, H = b.b - b.t, im = pic(id), w = turn ? H : W, h = turn ? W : H, ra = turn * Math.PI / 180, cs = Math.cos(ra), sn = Math.sin(ra), nx = 4 + Math.min(3, tier), ny = nx + 1, P = [];
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const ox = (i + .5) / nx - .5, oy = (j + .5) / ny - .5; P.push({ i, j, ox, oy, vx: ox * rnd(200, 520) + dx * rnd(.3, 1), vy: oy * rnd(200, 420) - rnd(20, 160) + dy * rnd(.3, 1), a: rnd(-9, 9) }); }
-  if (im) add(850, (p, t) => { c.globalAlpha = p < .5 ? 1 : (1 - p) * 2; for (const q of P) { const e = (1 - Math.exp(-2.5 * t)) / 2.5, pw = w / nx, ph = h / ny; c.save(); c.translate(b.x + q.ox * w + q.vx * e, b.y + q.oy * h + q.vy * e + 520 * t * t); c.rotate(q.a * t); c.scale(1 - p * .5, (1 - p * .5) * Math.cos(q.a * t * 1.4)); c.drawImage(im, q.i * im.naturalWidth / nx, q.j * im.naturalHeight * .72 / ny, im.naturalWidth / nx, im.naturalHeight * .72 / ny, -pw / 2, -ph / 2, pw, ph); c.restore(); } }, delay, true);
+  if (im) add(850, (p, t) => { c.globalAlpha = p < .5 ? 1 : (1 - p) * 2; for (const q of P) { const e = (1 - Math.exp(-2.5 * t)) / 2.5, pw = w / nx, ph = h / ny; c.save(); c.translate(b.x + q.ox * w * cs - q.oy * h * sn + q.vx * e, b.y + q.ox * w * sn + q.oy * h * cs + q.vy * e + 520 * t * t); c.rotate(ra + q.a * t); c.scale(1 - p * .5, (1 - p * .5) * Math.cos(q.a * t * 1.4)); c.drawImage(im, q.i * im.naturalWidth / nx, q.j * im.naturalHeight * .72 / ny, im.naturalWidth / nx, im.naturalHeight * .72 / ny, -pw / 2, -ph / 2, pw, ph); c.restore(); } }, delay, true);
   fire(b.x, b.y, w * (.5 + tier * .07), COL.fire[0], { delay, n: 8 + tier * 2, life: 560 + tier * 60 }); motes(b.x, b.y, 10 + tier * 5, COL.fire[0], { delay: delay + 120, w, h, rise: 150, life: 1200, size: 3.4 }); sparks(b.x, b.y, 18 + tier * 14, COL.fire[0], { speed: 300 + tier * 100, size: 3 + tier * .7, delay }); ring(b.x, b.y, 50 + tier * 28, COL.fire[0], { width: 4 + tier * 2, delay });
 }
 export function shake(n, delay = 0, at) {   // n=1〜5。at＝寄っていく場所

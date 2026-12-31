@@ -21,10 +21,15 @@ def step(pg):
             pg.query_selector_all('.sheet [data-multi]')[k].click()
         b=q('[data-do=multiok]:not([disabled])')
         (b or q('.sheet [data-do=close]')).click(); return 'mats'
+    if q('.bar [data-do=multiok]'):   # ターン終わりの捨て札は、手札の上で選ぶ
+        c=pg.query_selector_all('.hand .cd.can')
+        if c and random.random()<.3: random.choice(c).click()
+        q('.bar [data-do=multiok]').click(); return 'disc'
     can=pg.query_selector_all('.game .cd.can')
     if can and random.random()<.85:
         random.choice(can).click(); go=pg.query_selector_all('.cmds [data-go]')
         if go: random.choice(go).click(); return 'card'
+        if not q('.info'): return 'aim'   # 攻撃は、モンスターを押すとすぐ相手を選ぶ
         q('.info [data-do=close]').click()
     for a in ('next','pass','noblock'):
         b=q(f'.bar [data-act={a}]')
