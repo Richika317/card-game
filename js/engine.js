@@ -316,7 +316,7 @@ const STEP = {
     let k = S.trig.findIndex(t => t.p === S.turn); if (k < 0) k = 0;
     const t = S.trig.splice(k, 1)[0]; S.flow.push({ t: 'trig' });
     const c = S.C[t.iid]; if (c.z !== t.z) return;
-    const e = t.key === 'onJudge' ? (mode(S, t.iid) || {}).onJudge : D(c.id)[t.key]; if (!e) return;
+    const e = t.key === 'onJudge' ? (mode(S, t.iid) || {}).onJudge : D(c.id)[t.key]; if (!e || (e.when && !e.when(H(S, t.p, t.iid), t.x))) return;   // 条件に合わない時は、発動もしない
     const it = { k: 'eff', p: t.p, iid: t.iid, key: t.key, x: t.x, sz: c.z };
     if (e.tgt) {
       const opts = tgOk(S, t.iid, e.tgt(H(S, t.p, t.iid), t.x)); if (!opts.length) return;

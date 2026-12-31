@@ -31,10 +31,10 @@ export const CARDS = {
 
   // コスト2：ゾンビ
   c201: { name: 'ゾンビ兵', race: 'アンデッド', type: 'M', cost: 2, power: 2000, revive: true, evo: 'エンドゾーンから召喚するとLv2になる', text: 'エンドゾーンからも召喚できる。',
-    onSummon: { run: (h, t, x) => { if (x.from === 'end' && h.card(h.me).lv < 2) h.lvUp(h.me); } },
+    onSummon: { when: (h, x) => x.from === 'end' && h.card(h.me).lv < 2, run: h => { if (h.card(h.me).lv < 2) h.lvUp(h.me); } },
     lv2: { force: true, text: 'Lv2から：戦闘で強制勝利する。' }, lv3: { force: true } },
   c202: { name: '骨犬', race: 'アンデッド', type: 'M', cost: 2, power: 2500, text: '戦闘で負けた時、手札に戻る。',
-    onDead: { run: (h, t, x) => { if (x.battle) h.toHand(h.me); } } },
+    onDead: { when: (h, x) => x.battle, run: h => h.toHand(h.me) } },
   b203: { name: '墓あらし', type: 'B', cost: 2, text: '自分のエンドゾーンのコスト7以下のモンスター1体を手札に加える。', ai: 'dev',
     play: { tgt: h => h.zone('end').filter(i => isMon(h.def(i)) && h.def(i).cost <= 7), run: (h, t) => h.toHand(t) } },
   c204: { name: '腐肉あさり', race: 'アンデッド', type: 'M', cost: 2, power: 1000, text: '自分のエンドゾーンのモンスター2枚につきATK+1000。',
@@ -47,7 +47,7 @@ export const CARDS = {
   c301: { name: '特攻兵', race: '戦士', type: 'M', cost: 3, power: 3000, aiAtk: 3000, text: '攻撃する時ATK+3000。その戦闘のあとエンドゾーンへ送られる。',
     onAttack: { run: h => { h.pump(h.me, 3000); h.flag(h.me, 'dieAfter'); } } },
   c302: { name: '爆弾岩', race: '岩石', type: 'M', cost: 3, power: 2000, text: '戦闘で負けた時、戦った相手モンスターを破壊する。',
-    onDead: { run: (h, t, x) => { if (x.battle && x.foe != null) h.destroy(x.foe); } } },
+    onDead: { when: (h, x) => x.battle && x.foe != null && h.card(x.foe).z === 'field', run: (h, t, x) => h.destroy(x.foe) } },
   b303: { name: '撃ち落とし', type: 'B', cost: 3, text: 'ATK5000以下の相手モンスター1体を破壊する。', ai: 'removal',
     play: { tgt: h => h.theirs().filter(i => h.pow(i) <= 5000), run: (h, t) => h.destroy(t) } },
   b304: { name: '召喚破り', type: 'B', cost: 3, text: '相手がコスト7以下のモンスターを召喚した時に使える。その召喚を無効にしてエンドゾーンへ送る。', ai: 'counter',
@@ -82,7 +82,7 @@ export const CARDS = {
 
   // コスト6：Lv2が強い
   c601: { name: '月の射手', race: 'エルフ', type: 'M', cost: 6, power: 5000, evo: '相手のリセットフェイズにLvが1上がる', text: '起動(1ターンに1度)：このカードのLvを1下げて、相手モンスター1体をエンドゾーンへ送る。', ai: 'actRemoval',
-    onOppReset: { run: h => h.lvUp(h.me) },
+    onOppReset: { when: h => h.card(h.me).lv < 3, run: h => h.lvUp(h.me) },
     act: { when: h => h.card(h.me).lv >= 2, tgt: h => h.theirs(), run: (h, t) => { h.lvDown(h.me); h.destroy(t); } } },
   c602: { name: '見習い剣聖', race: '戦士', type: 'M', cost: 6, power: 6000, text: '',
     lv2: { twice: true, text: 'Lv2から：1ターンに2回攻撃できる。' }, lv3: { twice: true } },
