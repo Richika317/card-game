@@ -28,6 +28,8 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `js/engine.js` | ルールの処理（フェイズ、召喚、戦闘、あと出し先処理など） |
 | `js/ai.js` | CPUの考え（先を試して選ぶ。相手の手札はのぞかない） |
 | `js/app.js` | 画面と、対戦の進め方（CPU戦／部屋を作る／部屋に入る） |
+| `js/dom.js` | 画面の描き直し（変わった所だけを入れかえる） |
+| `js/fx.js` `js/marks.js` | 対戦の演出と、効果のマーク |
 | `js/net.js` | 通信 |
 | `js/sound.js` | 音を鳴らす所（場面ごとのBGM、効果音、音量） |
 | `audio/` | BGMと効果音。出どころと作者は `audio/README.md` |
@@ -47,6 +49,8 @@ GitHub Pages で公開すると、そのままURLで遊べます（Settings → 
 | `test/cards.mjs` | カード全種が書いてあるとおりに動くかの確認 |
 | `test/sim.mjs` | 数百試合を自動で回して、止まったり壊れたりしないかの確認 |
 | `test/screens.py` `test/online.py` | 画面と、2人対戦の通し確認（Playwright が要る） |
+| `test/net.py` `test/lobby.py` `test/race.py` | 通信の遅れ・切断・出入りの確認（Firebase のまねをする小さなサーバーを使う） |
+| `test/monkey.py` | 画面をでたらめに触り続けて、エラー・はみ出し・描き直しのずれを探す |
 
 ## オンライン対戦のしくみ
 
