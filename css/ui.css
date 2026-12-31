@@ -455,3 +455,6 @@ button.pl:active{filter:brightness(1.4)}
 /* 背の低い画面（スマホ）では手札の下が画面の外に出る。名前が見えるように、絵を少し短くして中身を上へ寄せる（持ち上げた時は元の形） */
 .short .hand .cd:not(.sel,.peeking,.chosen)>:is(.atks,.ty){margin-bottom:39cqw} .short .hand.many .cd:not(.sel,.peeking,.chosen)>:is(.atks,.ty){margin-bottom:26cqw}
 .short .hand .cd:not(.sel,.peeking,.chosen){--y2:calc(var(--y,0px) * .45);transform:translateY(var(--y2)) rotate(var(--r,0deg))} .short .hand .cd.can:not(.sel,.peeking,.chosen){transform:translateY(calc(var(--y2) - 8px)) rotate(var(--r,0deg))}
+
+/* スクロールの棒を画面の色に合わせる */
+:root{color-scheme:dark} .scroll,.loglist,.pick{scrollbar-width:thin;scrollbar-color:#6b5836 transparent}
