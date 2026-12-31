@@ -209,7 +209,7 @@ export function impact(b, tier, delay = 0, hp = 0) {
   if (tier >= 3 || hp) spot(b.x, b.y, 90 + tier * 34, .28 + tier * .09, 420 + tier * 120, Math.max(0, delay - 120));
   fire(b.x, b.y, r, col, { ...o, n: 7 + tier * 2, life: 460 + tier * 90, smoke: tier >= 2 }); for (let i = 0; i < Math.max(2, tier); i++) slash(b.x, b.y, 150 + tier * 62, [-.75, .8, -.1, 1.45, .35][i] + rnd(-.1, .1), i % 2 ? '#ffffff' : col, { delay: delay + i * 48, width: 14 + tier * 7 });
   sparks(b.x, b.y, 14 + tier * 17, col, { ...o, speed: 320 + tier * 150, size: 2.8 + tier * .8 }); ring(b.x, b.y, 60 + tier * 36, col, { ...o, width: 6 + tier * 3, flat: .8 }); shake(Math.max(1, tier), delay, b);
-  if (tier >= 3) { cracks(b.x, b.y, 70 + tier * 34, col, { ...o, n: 4 + tier * 2, life: 700 + tier * 150, flat: .85 }); speed(b.x, b.y, col, { ...o, n: 14 + tier * 9, life: 300 + tier * 30 }); }
+  if (tier >= 3) { if (!hp) cracks(b.x, b.y, 70 + tier * 34, col, { ...o, n: 4 + tier * 2, life: 700 + tier * 150, flat: .85 }); speed(b.x, b.y, col, { ...o, n: 14 + tier * 9, life: 300 + tier * 30 }); }
   if (tier >= 4) { flash(col, .24, 200, delay); ring(b.x, b.y, 380, '#ffffff', { delay: delay + 70, width: 16, flat: .8, life: 650 }); }
   if (tier >= 5) { flash('#ffffff', .2, 130, delay); fire(b.x, b.y, r * 1.6, col, { delay: delay + 110, n: 16, life: 900 }); for (let i = 0; i < 7; i++) { const a = R() * TAU; bolt(b.x, b.y, b.x + Math.cos(a) * 320, b.y + Math.sin(a) * 230, col, { delay: delay + i * 36, width: 6 }); } }
   if (hp) { sparks(b.x, b.y, 26 + hp * 30, COL.red[0], { ...o, speed: 500 + hp * 100, size: 5 }); ring(b.x, b.y, 150 + hp * 70, COL.red[0], { ...o, width: 11 + hp * 5 }); shake(Math.min(5, 2 + hp), delay, b); }
