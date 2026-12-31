@@ -242,7 +242,7 @@ function playFx(V, pv, P0, { sg, hit, fired, marks, base, come }) {
   /* HPの増減は、光や煙に隠れないよう、いちばん上に大きく出す */
   V.P.forEach((P, q) => { const d = P.hp - pv.P[q].hp, b = P1.hp[q]; if (d && b) FX.word(b.x + (b.r - b.l) * .5, b.y - 16 * u, (d > 0 ? '+' : '') + d, d > 0 ? '#8dffb0' : '#ff5648', { size: 58 * u, life: 1500, num: true, delay: sg ? sg.at + 60 : base + 160 }); });
   if (sg && sg.to) {
-    const me = P0[hit.a], gone = i => fallen.some(c => c.i === i), a = gone(hit.a), b = hit.t !== 'P' && gone(hit.t), col = ['#ffd88a', '#ffd88a', '#ffd88a', '#ffa23d', '#ff6a2e', '#ff3b2e'][sg.tier]; if (me) FX.trail(me, sg.to, 26 + sg.tier * 16, col, { delay: Math.max(0, sg.at - 120) });
+    const me = P0[hit.a], a = hit.ko & 1, b = hit.ko & 2, col = ['#ffd88a', '#ffd88a', '#ffd88a', '#ffa23d', '#ff6a2e', '#ff3b2e'][sg.tier]; if (me) FX.trail(me, sg.to, 26 + sg.tier * 16, col, { delay: Math.max(0, sg.at - 120) });
     if (a && b) word({ x: (me.x + sg.to.x) / 2, y: (me.y + sg.to.y) / 2 }, '相打ち', '#ffffff', { delay: sg.at + 90, big: 1 }); else if (b) word(sg.to, '撃破', '#ffd98a', { delay: sg.at + 90, big: 1 }); else if (a) word(me, '返り討ち', '#ff9d92', { delay: sg.at + 90, big: 1 });
     FX.impact(hit.t === 'P' ? P0.hp[1 - hit.p] || sg.to : sg.to, sg.tier, sg.at, hit.t === 'P' ? lost[1 - hit.p] : 0); if (sg.tier >= 4) sfx(sg.tier >= 5 ? 'boom' : 'heavy', sg.at); else if (!lost.some(n => n)) sfx('hit', sg.at); }
   else if (hit && FX.calm() && P0[hit.t]) FX.ring(P0[hit.t].x, P0[hit.t].y, 70, '#ffd88a');
@@ -522,7 +522,7 @@ function sheetHtml(V, ix, L) {
       ex: ['エクス召喚の素材', `合計コスト ${sum} / ${pk.m && pk.m.need}。手札・フィールドのモンスターをエンドゾーンへ送ります。`],
       tru: ['トゥルー召喚', `合計コスト ${sum} / ${pk.m && pk.m.need}。自分フィールドのカードを重ねて、その上に出します。`], lim: ['リミット召喚', `エンドゾーンのエクスカードを ${pk.m && pk.m.over} 枚封印します（いま ${pk.chosen.length} 枚）。`] }[pk.kind];
     const okB = pk.kind === 'mull' ? `<button class="btn" data-do="multiok">${ch.size ? ch.size + '枚引き直す' : 'このまま始める'}</button>`
-      : `<button class="btn" data-do="multiok"${(pk.kind === 'ex' || pk.kind === 'tru' ? sum >= pk.m.need && V.P[me].field.length - pk.chosen.filter(i => ix[i].z === 'field').length < (V.fieldMax || 5) : ch.size === pk.m.over) ? '' : ' disabled'}>召喚する</button><button class="btn ghost" data-do="close">やめる</button>`;
+      : `<button class="btn" data-do="multiok"${(pk.kind === 'ex' || pk.kind === 'tru' ? sum >= pk.m.need && V.P[me].field.length - pk.chosen.filter(i => ix[i].z === 'field').length < (V.fieldMax || 5) : ch.size === pk.m.over) ? '' : ' disabled'}>召喚する</button>${pk.kind === 'ex' && !ch.size ? '<button class="btn" data-do="auto">おまかせで選ぶ</button>' : ''}<button class="btn ghost" data-do="close">やめる</button>`;
     const mark = pk.kind === 'mull' ? '引き直す' : pk.kind === 'lim' ? '封印する' : '素材';
     return wrap(`<h2>${head[0]}</h2><p class="hint">${head[1]}</p><div class="pick scroll${pk.from.length < 6 ? ' few' : pk.from.length < 8 ? ' mid' : ''}">${pk.from.map(i => { const t = tile(ix[i], ch.has(i) ? 'chosen' : '', `data-multi="1" data-mark="${mark}"`); return pk.kind === 'ex' ? `<div class="own">${t}${ZN[ix[i].z]}</div>` : t; }).join('')}</div><div class="row2">${okB}</div>`, pk.kind === 'ex' || pk.kind === 'lim' || pk.kind === 'tru');
   }
@@ -640,6 +640,7 @@ $app.addEventListener('click', ev => {
   switch (t.dataset.do) {
     case 'close': if (st.pick && (st.pick.forced || st.pick.kind === 'mull' || st.pick.kind === 'disc') && !st.sheet && st.sel == null) return; if (st.sheet || st.sel != null) { st.sheet = null; st.sel = null; } else st.pick = null; return render();
     case 'multiok': { const pk = st.pick; if (pk.kind === 'mull') return send({ a: 'mull', iids: pk.chosen }); if (pk.kind === 'disc') return send({ a: 'disc', iids: pk.chosen }); return send({ a: 'summon', iid: pk.m.iid, mats: pk.chosen, ...(pk.m.tru ? { tru: true } : {}) }); }
+    case 'auto': st.pick.chosen = cheapest(V, st.pick.m); return render();
     case 'log': st.sheet = 'log'; return render();
     case 'sound': st.sheet = 'sound'; return render();
     case 'menu': st.sheet = 'menu'; return render();
@@ -674,6 +675,13 @@ function goAttack(i, to) { if (st.busy) return; st.fx = st.sel = st.pick = st.sh
 function wantAttack(V) {
   const w = st.want, pr = V.prompt; if (!w) return; if (V.turnNo !== w.n || V.turn !== V.me || V.winner != null || V.battle) { st.want = null; return; }
   if (!pr || pr.p !== V.me || pr.kind !== 'main') return; st.want = null; const x = (pr.legal || []).find(x => x.a === 'attack' && x.iid === w.i); if (V.phase === 'attack' && x) return x.tgts.includes(w.to) ? { ...x, to: w.to } : (st.pick = { type: 'tgt', A: { a: 'attack', iid: x.iid }, tgts: x.tgts }, undefined);
+}
+/* エクス召喚の素材のおまかせ：足りる組み合わせのうち、失う物がいちばん小さいものを選ぶ（場のモンスターはATK、手札はコストで重さを見る） */
+function cheapest(V, m) {
+  const ix = index(V), c = m.mats.map(i => ix[i]).filter(c => CARDS[c.id].cost > 0).sort((a, b) => CARDS[b.id].cost - CARDS[a.id].cost).slice(0, 14), n = V.P[V.me].field.length, max = V.fieldMax || 5; let best = null, low = 1e9;
+  const w = c.map(x => x.z === 'field' ? x.pw + 600 : CARDS[x.id].cost * 450 + 300);
+  for (let b = 1; b < 1 << c.length; b++) { let s = 0, t = 0, f = 0; for (let k = 0; k < c.length; k++) if (b >> k & 1) { s += CARDS[c[k].id].cost; t += w[k]; if (c[k].z === 'field') f++; } if (s >= m.need && t < low && n - f < max) { low = t; best = b; } }
+  return best ? c.filter((_, k) => best >> k & 1).map(x => x.i) : [];
 }
 /* 1枚のカードの行動。素材や対象が要るものは、先にそれを選ぶ。to＝ドラッグで直接落とした相手 */
 function doAct(x, to) {

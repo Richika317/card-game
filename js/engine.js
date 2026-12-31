@@ -340,6 +340,7 @@ const STEP = {
       const pa = power(S, a), pd = power(S, d), fa = kw(S, a, 'force'), fd = kw(S, d, 'force');
       const aDies = fd || (!fa && pd >= pa), dDies = fa || (!fd && pa >= pd);
       log(S, nm(S, a) + '(' + pa + ') 対 ' + nm(S, d) + '(' + pd + ')' + (fa || fd ? '　強制勝利' : ''));
+      S.ev[S.ev.length - 1].ko = (aDies ? 1 : 0) + (dDies ? 2 : 0);   // 演出用：戦闘で倒れたほう（1＝攻撃した側、2＝受けた側、3＝相打ち）
       if (dDies) destroy(S, d, { battle: true, foe: a });
       if (aDies) destroy(S, a, { battle: true, foe: d });
       const win = dDies && !aDies ? a : aDies && !dDies ? d : null;
