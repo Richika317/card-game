@@ -232,7 +232,7 @@ function setView(V) {
   }
   const wa = !st.busy && wantAttack(V), skip = wa ? { a: 'attack', iid: wa.iid, tgt: wa.to } : !st.busy && autoPass(V), ss = st.sess;
   if (skip) {   // 演出の途中で次へ進まないように、少し待ってから送る。send() を通さない（開いている記録などを閉じないため）
-    const w = 30 + (pv && !wa ? Math.min(st.hold, 3600) : 0); st.busy = true; st.pick = null; st.autoAt = performance.now() + w;
+    const w = 30 + (pv && !wa && !FX.calm() ? Math.min(st.hold, 3600) : 0); st.busy = true; st.pick = null; st.autoAt = performance.now() + w;
     st.auto = setTimeout(st.autoGo = () => { st.auto = 0; if (st.sess !== ss) return; st.busy = false; ss.send(skip); }, w);
   }
   render();

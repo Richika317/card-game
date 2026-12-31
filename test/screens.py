@@ -31,7 +31,7 @@ with sync_playwright() as p:
         if name!='PC' and q('.hand .cd'):
             c=pg.evaluate("()=>{const r=document.querySelector('.hand .cd').getBoundingClientRect();return [Math.max(r.x,0)+10,r.y+r.height/2]}"); cdp=ctx.new_cdp_session(pg)
             cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':c[0]+20,'y':c[1]}]}); pg.wait_for_timeout(500); ok('長押しで詳細',pg.evaluate("!document.querySelector('.peek').hidden")); cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(450); ok('離すと消える',pg.evaluate("document.querySelector('.peek').hidden"))
-        for n in range(1600):   # 最後まで遊ぶ
+        for n in range(3200):   # 最後まで遊ぶ
             if q('.result'): break
             for s in ('.sheet [data-do=multiok]:not([disabled])','.sheet [data-multi]:not(.chosen)','.sheet:not(:has(.tg)) [data-do=close]','[data-act=first]','.sheet .tg','.board .tg','.game:has(.hand .cd.chosen) .turn:not([disabled])','.cmds [data-go]','.info [data-do=close]','.hand .cd.can','.zone.me .cd.can','.turn:not([disabled])','.sheet [data-do=close]'):
                 e=q(s)
