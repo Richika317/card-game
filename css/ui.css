@@ -284,7 +284,7 @@ button.pl:active{filter:brightness(1.4)}
 .bar:has(.btn){margin-bottom:3px}
 
 /* CPUの強さ */
-.cpurow{display:grid;gap:5px}
+.cpurow{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .lvs{display:flex;justify-content:flex-end;gap:0}
 .lvs button{min-width:86px;min-height:32px;padding:0 10px;border:1px solid var(--line);margin-left:-1px;background:rgba(8,10,12,.75);color:var(--dim);font-family:var(--serif);font-weight:800;font-size:13px}
 .lvs .on{color:#17130b;background:var(--gold);border-color:var(--gold)}
@@ -540,3 +540,8 @@ button.pl:active{filter:brightness(1.4)}
 .dkb{display:flex;align-items:center;gap:8px;margin-top:4px} .dkb .btn{width:auto;min-height:40px;padding:0 6px;font-size:14px} .mv{display:flex;gap:4px;margin-left:auto} .mv button{width:40px;height:40px;border:1px solid var(--gold2);background:rgba(8,10,14,.8);color:var(--gold);font-size:14px} .mv button:disabled{opacity:.3}
 .dk.new{justify-content:center;border-style:dashed;cursor:pointer;font:inherit;color:#fff} .dk.new::before{background:rgba(90,167,224,.08)} .dk.new:hover{border-color:#ffd88a}
 .srt{display:flex} .srt button{min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap} .pane h2 .srt{margin-left:auto} .pane h2 .srt button{min-height:30px;min-width:0;padding:0 8px;font-size:12px} .pane h2:has(.srt){display:flex;align-items:center;gap:8px}
+
+/* ---- CPU同士の対戦を見る ---- */
+.cpu2{display:flex;align-items:center;justify-content:space-between;gap:10px} .cpu2 .lvs button{white-space:nowrap;min-width:0;padding:0 clamp(5px,calc(var(--vw) * 1.5 - 4px),22px)} .game.watch .conf{display:none} .cpu2 .btn{width:auto;min-height:36px;padding:0 4px;font-size:13px;white-space:nowrap}
+.wside{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:10px} .wside b{font-family:var(--serif);font-size:17px} .wside .fld{width:100%}
+.ohand.see{pointer-events:auto;cursor:pointer;border:0;background:none;padding-top:0;padding-bottom:10px;align-items:flex-start}
