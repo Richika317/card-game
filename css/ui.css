@@ -529,7 +529,7 @@ button.pl:active{filter:brightness(1.4)}
 .vsp>*{animation:vsin .5s cubic-bezier(.1,.9,.3,1) .32s both} .vsp>:nth-child(2){animation-delay:.42s} .vsp>:nth-child(3){animation-delay:.52s} .me .vsp>*{--fx:-60px} .opp .vsp>*{--fx:60px}
 .vsv{position:absolute;left:50%;top:50%;translate:-50% -50%;font-family:var(--cap);font-weight:800;font-size:calc(var(--vh) * 34);line-height:1;letter-spacing:-.04em;color:#fff4d8;text-shadow:0 0 26px #ffb84a,0 0 4px #7a4200,0 6px 0 #5a3408;animation:vsv .42s cubic-bezier(.2,1.4,.4,1) .62s both}
 @keyframes vso{0%{opacity:0}4%,91%{opacity:1}100%{opacity:0}} @keyframes vsl{from{transform:translateX(-60%)}} @keyframes vsr{from{transform:translateX(60%)}} @keyframes vsin{from{transform:translateX(var(--fx));opacity:0}} @keyframes vsv{from{transform:scale(4);opacity:0}}
-.plate:has(.ic){grid-template-columns:auto minmax(0,1fr) auto}
+.plate:has(.ic){grid-template-columns:auto minmax(0,1fr) auto} .plate:has(.ic){gap:6px;padding:3px 7px} .plate:has(.ic) .who{font-size:clamp(11px,calc(var(--vh) * 2.8),17px)} .top .plate:has(.ic){width:calc(var(--barw) * 1.3)} .bot .plate:has(.ic){width:calc(var(--barw) * 1.12)}
 
 /* ---- デッキ一覧 ---- */
 .decks{grid-template-rows:auto minmax(0,1fr) auto} .dks{padding:6px max(16px,var(--sr)) 14px max(16px,var(--sl));overflow-y:auto} .dks h3{margin:10px 0 8px;font-family:var(--serif);font-size:15px;color:var(--gold)}

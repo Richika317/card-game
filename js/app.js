@@ -103,7 +103,7 @@ async function startHost(old, lock) {
       if (!taken) break; room.close(); room = null;
     }
     if (!room) throw new Error('空いている部屋が見つかりませんでした');
-    const s = st.sess = { role: 'host', code, room, S: null, g: 0, ack: 0, guest: null, gName: '', gDeck: null, gHere: false, vs: old && old.vs, lock: !!(old ? old.lock : lock), rooms: old ? old.rooms : st.screen === 'rooms', ...(old ? { S: old.S, g: old.g, ack: old.ack, guest: old.guest, gName: old.gName, gDeck: old.gDeck } : {}) };
+    const s = st.sess = { role: 'host', code, room, S: null, g: 0, ack: 0, guest: null, gName: '', gDeck: null, gHere: false, vs: old && old.vs, lock: !!(old ? old.lock : lock), rooms: old ? old.rooms : st.screen === 'rooms', ...(old ? { resumed: true, S: old.S, g: old.g, ack: old.ack, guest: old.guest, gName: old.gName, gDeck: old.gDeck } : {}) };
     const publish = () => { room.set({ role: 'host', name: myName(), g: s.g, guest: s.guest, prof: myProf(), ready: !!s.ready, deckName: myDeck().name, view: s.S ? { ...view(s.S, 1), ack: s.ack, g: s.g, vs: s.vs } : null }); saveMatch(); post(s); if (s.S) { st.gone = !s.gHere; setView({ ...view(s.S, 0), g: s.g, vs: s.vs }); } else render(); };
     s.send = A => { const e = act(s.S, 0, A); if (e) toast(e); publish(); };
     /* 対戦ルーム：2人とも「準備OK」になったら、対戦を始める */
@@ -127,17 +127,18 @@ async function startHost(old, lock) {
   st.making = false;
 }
 
-async function startGuest(code, rooms = st.screen === 'rooms', seen = 0) {
+async function startGuest(code, rooms = st.screen === 'rooms', seen = null) {
   if (!/^\d{4}$/.test(code)) return toast('部屋番号は4けたの数字です');
   st.msg = '部屋に入っています…'; render();
   try {
-    const room = await openRoom(code), s = st.sess = { role: 'guest', code, room, rooms, host: null, full: false, sent: 0, seen, ready: false };   // seen＝見終わって、対戦ルームに戻った対戦の番号
+    const room = await openRoom(code), s = st.sess = { role: 'guest', code, room, rooms, host: null, full: false, sent: 0, seen, ready: false, resumed: seen != null }; s.seen = seen || 0;   // seen＝見終わって、対戦ルームに戻った対戦の番号
     const tell = () => room.set({ role: 'guest', name: myName(), deck: myDeck().cards, deckName: myDeck().name, prof: myProf(), ready: s.ready }); tell(); saveMatch();
     s.send = A => { const V = st.V; s.sent = V.ack + 1; st.busy = true; room.set({ act: { g: V.g, n: s.sent, A } }); render(); };
     s.setReady = on => { s.ready = on; tell(); render(); };
     s.toRoom = () => { s.seen = st.V ? st.V.g : s.seen; clearStage(); s.ready = false; st.gone = false; st.screen = 'lobby'; tell(); saveMatch(); render(); };
     st.msg = ''; st.screen = 'lobby';
-    room.on(peers => {
+    room.on((peers, loaded) => {
+      if (loaded) s.loaded = true;
       if (st.sess !== s) return;
       const h = Object.values(peers).find(p => p.role === 'host'); s.host = h || null; s.full = !!(h && h.guest && h.guest !== room.id);
       if (h && h.view && !s.full && h.view.g !== s.seen) { if (s.ready) { s.ready = false; tell(); } st.gone = false; if (!st.V || h.view.g !== st.V.g || h.view.ack >= s.sent) st.busy = false; if (h.view.g !== (st.V && st.V.g)) s.sent = 0; st.screen = 'game'; setView(h.view); }
@@ -563,9 +564,9 @@ function scene() {
 
 /* 対戦ルーム：部屋に入ると、対戦する盤の前に2人がすわる。デッキを選んで、2人とも準備OKになると始まる */
 function lobbyHtml() {
-  const s = st.sess, host = s.role === 'host', h = s.host, lost = !host && !h, full = s.full, op = host ? (s.gHere ? { name: s.gName, prof: s.gProf, deck: s.gDeckName, ready: s.gReady, bad: !(s.gDeck && !deckErrors(s.gDeck).length) } : null) : h && !full ? { name: String(h.name || 'ホスト').slice(0, 12), prof: h.prof, deck: String(h.deckName || ''), ready: h.ready, watch: !!h.view } : null;
-  const seat = (who, p) => `<div class="seat ${who}${p && p.ready ? ' ok' : ''}">${p ? plateHtml(p.name, p.prof, deckLabel(p.deck)) + `<em class="rs">${p.ready ? '準備OK' : p.watch ? '結果を見ています' : '準備中'}</em>` : `<div class="empty"><b>${host ? '相手を待っています…' : full ? '満席' : '相手がいません'}</b>${host ? '<button class="btn" data-do="invite">招待リンクを送る</button>' : ''}</div>`}</div>`;
-  const say = full ? 'この部屋はもう2人そろっています。' : lost ? 'この番号の部屋が見つかりません。部屋が開いているか確かめてください。' : !op ? (s.lock ? '部屋番号を相手に伝えてください' : '部屋リストから、だれでも入れます') : op.bad ? '相手のデッキがルールに合っていません' : s.ready ? (op.ready ? '対戦を始めます' : '相手の準備を待っています') : op.ready ? '相手は準備OKです' : 'デッキを選んで、準備OKを押す';
+  const s = st.sess, host = s.role === 'host', h = s.host, wait = !host && !h && !s.loaded, lost = !host && !h, full = s.full, op = host ? (s.gHere ? { name: s.gName, prof: s.gProf, deck: s.gDeckName, ready: s.gReady, bad: !(s.gDeck && !deckErrors(s.gDeck).length) } : null) : h && !full ? { name: String(h.name || 'ホスト').slice(0, 12), prof: h.prof, deck: String(h.deckName || ''), ready: h.ready, watch: !!h.view } : null;
+  const seat = (who, p) => `<div class="seat ${who}${p && p.ready ? ' ok' : ''}">${p ? plateHtml(p.name, p.prof, deckLabel(p.deck)) + `<em class="rs">${p.ready ? '準備OK' : p.watch ? '結果を見ています' : '準備中'}</em>` : `<div class="empty"><b>${host ? '相手を待っています…' : full ? '満席' : wait ? '部屋に入っています…' : '相手がいません'}</b>${host ? '<button class="btn" data-do="invite">招待リンクを送る</button>' : ''}</div>`}</div>`;
+  const say = full ? 'この部屋はもう2人そろっています。' : wait ? '部屋に入っています…' : lost ? 'この番号の部屋が見つかりません。部屋が開いているか確かめてください。' : !op ? (s.lock ? '部屋番号を相手に伝えてください' : '部屋リストから、だれでも入れます') : op.bad ? '相手のデッキがルールに合っていません' : s.ready ? (op.ready ? '対戦を始めます' : '相手の準備を待っています') : op.ready ? '相手は準備OKです' : 'デッキを選んで、準備OKを押す';
   const zs = w => `<div class="zone ${w}"></div>`.repeat(5), deck = '<span class="pl deck" style="--n:40"></span>', off = !op || op.bad;
   return `<main class="game lobby">
   <header class="top"><button class="btn ghost out" data-do="leave">${host ? '部屋を閉じる' : '部屋を出る'}</button><div class="msg"><div class="say" role="status">${say}</div></div></header>
