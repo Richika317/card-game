@@ -26,18 +26,18 @@ const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem
 
 const st = {
   screen: 'home', name: store.get('cg_name', ''), decks: store.get('cg_decks', []), deckSel: store.get('cg_deckSel', 's0'),
-  sess: null, V: null, sel: null, pick: null, sheet: null, busy: false, msg: '', edit: null, joinCode: '', cpu: store.get('cg_cpu', 'normal'), conf: store.get('cg_conf', 'auto'), gone: false,
+  sess: null, V: null, sel: null, pick: null, sheet: null, busy: false, msg: '', edit: null, joinCode: '', key: '', rooms: null, cpu: store.get('cg_cpu', 'normal'), conf: store.get('cg_conf', 'auto'), gone: false,
 };
 /* 対戦の途中を、このタブに覚えておく。読みこみ直したり、スマホがページを捨てたりしても続きから遊べる */
 const SAVE = 'cg_match';
-function saveMatch() { const s = st.sess; try { if (!s) return sessionStorage.removeItem(SAVE); sessionStorage.setItem(SAVE, JSON.stringify({ t: Date.now(), role: s.role, code: s.code, S: s.S, g: s.g, ack: s.ack, guest: s.guest, gName: s.gName, gDeck: s.gDeck, level: s.level })); } catch (e) {} }
+function saveMatch() { const s = st.sess; try { if (!s) return sessionStorage.removeItem(SAVE); sessionStorage.setItem(SAVE, JSON.stringify({ t: Date.now(), role: s.role, code: s.code, S: s.S, g: s.g, ack: s.ack, lock: s.lock, rooms: s.rooms, guest: s.guest, gName: s.gName, gDeck: s.gDeck, level: s.level })); } catch (e) {} }
 function loadMatch() { try { const m = JSON.parse(sessionStorage.getItem(SAVE)); return m && Date.now() - m.t < 3 * 3600e3 && !(m.S && m.S.v !== 2) ? m : null; } catch (e) { return null; } }
 const allDecks = () => [...SAMPLE_DECKS.map((d, i) => ({ key: 's' + i, ...d, sample: true })), ...st.decks.map((d, i) => ({ key: 'u' + i, ...d }))];
 const myDeck = () => (allDecks().find(d => d.key === st.deckSel) || allDecks()[0]);
 const myName = () => st.name.trim().slice(0, 12) || 'プレイヤー';
 
 /* ================= 対戦の進め方 ================= */
-function leave() { st.coin = false; $stage.querySelectorAll('.toss,.cine,.played,.fx,.arrow,.dragcard').forEach(e => e.remove()); FX.clearFx(); st.casts = []; st.want = null; if (st.sess && st.sess.room) st.sess.room.close(); clearTimeout(st.auto); st.auto = 0; st.sess = null; st.V = null; st.gone = false; st.screen = 'home'; st.pick = st.sel = st.sheet = null; st.busy = false; saveMatch(); render(); }
+function leave() { st.coin = false; $stage.querySelectorAll('.toss,.cine,.played,.fx,.arrow,.dragcard').forEach(e => e.remove()); FX.clearFx(); st.casts = []; st.want = null; const back = st.sess && st.sess.rooms && !st.V; if (st.sess && st.sess.room) st.sess.room.close(); if (st.sess && st.sess.list) st.sess.list.close(); clearTimeout(st.auto); st.auto = 0; st.sess = null; st.V = null; st.gone = false; st.screen = back ? 'rooms' : 'home'; st.pick = st.sel = st.sheet = null; st.busy = false; saveMatch(); render(); }
 
 function startCpu(old) {
   const s = st.sess = { role: 'cpu', level: old ? old.level : st.cpu };
@@ -53,7 +53,36 @@ function startCpu(old) {
   if (old) { s.S = old.S; pump(); } else begin();
 }
 
-async function startHost(old) {
+/* ================= 部屋リスト =================
+   「list」という名前の部屋に、部屋を作った人が1行ずつ札を出す。見る人は読むだけ。作った人がいなくなると札も消える。
+   鍵をかけた部屋は、札に部屋番号を書かない。番号を教えてもらった人だけが入れる。 */
+async function postRoom(s) {
+  try { const list = await openRoom('list'); if (st.sess !== s) return list.close(); s.list = list; s.posted = ''; post(s); } catch (e) { console.warn('部屋リストに出せませんでした', e.code || e.message); }
+}
+function post(s) {
+  if (!s.list) return; const r = { name: myName(), lock: !!s.lock, code: s.lock ? '' : s.code, busy: !!(s.S || s.gHere) }, k = JSON.stringify(r); if (k !== s.posted) { s.posted = k; s.list.set({ r }); }
+}
+let board = null;   // 部屋リストを見ている間のつながり
+async function watchRooms(on) {
+  if (!on) { if (board) { if (board.room) board.room.close(); board = null; } return; }
+  if (board) return; const b = board = { room: null }; st.rooms = null; st.roomErr = '';
+  try {
+    const room = await openRoom('list'); if (board !== b) return room.close(); b.room = room;
+    const show = (peers, loaded, err) => { if (board !== b) return; st.roomErr = err || ''; if (!loaded) return; st.rooms = Object.entries(peers).filter(([, p]) => p.r && typeof p.r === 'object' && (p.r.lock || /^\d{4}$/.test(p.r.code))).map(([id, { r }]) => ({ id, name: String(r.name || 'ホスト').slice(0, 12), lock: !!r.lock, code: r.lock ? '' : r.code, busy: !!r.busy })).sort((x, y) => x.busy - y.busy || x.lock - y.lock || (x.id < y.id ? -1 : 1)); render(); };
+    if (room.online) room.on(show); else setTimeout(() => { if (board === b) room.on(show); }, 150);
+  } catch (e) { if (board !== b) return; st.roomErr = e.code || e.message; st.rooms = []; render(); }
+}
+/* 鍵のかかった部屋：入れた番号の部屋に、その人がいるかを先に確かめる。ちがう番号で、知らない人の部屋に入らないように */
+async function openLocked(id, code) {
+  if (!/^\d{4}$/.test(code)) return toast('部屋番号は4けたの数字です'); if (st.checking) return;
+  st.checking = true; let room = null, hit = false;
+  try { room = await openRoom(code); hit = await new Promise(r => { room.on((p, loaded) => { if (p[id] && p[id].role === 'host') r(true); else if (room.online && loaded) setTimeout(() => r(false), 600); }); setTimeout(() => r(false), room.online ? 5000 : 400); }); } catch (e) { toast('部屋に入れませんでした：' + (e.code || e.message)); }
+  st.checking = false; if (room) room.close(); if (st.screen !== 'rooms') return;
+  if (hit) { st.sheet = null; st.key = ''; startGuest(code); } else if (room) toast('番号がちがいます');
+}
+
+async function startHost(old, lock) {
+  if (st.making) return; st.making = true;
   st.msg = '部屋を作っています…'; render();
   try {
     let room, code;
@@ -64,8 +93,8 @@ async function startHost(old) {
       if (!taken) break; room.close(); room = null;
     }
     if (!room) throw new Error('空いている部屋が見つかりませんでした');
-    const s = st.sess = { role: 'host', code, room, S: null, g: 0, ack: 0, guest: null, gName: '', gDeck: null, gHere: false, ...(old ? { S: old.S, g: old.g, ack: old.ack, guest: old.guest, gName: old.gName, gDeck: old.gDeck } : {}) };
-    const publish = () => { room.set({ role: 'host', name: myName(), g: s.g, guest: s.guest, view: s.S ? { ...view(s.S, 1), ack: s.ack, g: s.g } : null }); saveMatch(); if (s.S) { st.gone = !s.gHere; setView(view(s.S, 0)); } else render(); };
+    const s = st.sess = { role: 'host', code, room, S: null, g: 0, ack: 0, guest: null, gName: '', gDeck: null, gHere: false, lock: !!(old ? old.lock : lock), rooms: old ? old.rooms : st.screen === 'rooms', ...(old ? { S: old.S, g: old.g, ack: old.ack, guest: old.guest, gName: old.gName, gDeck: old.gDeck } : {}) };
+    const publish = () => { room.set({ role: 'host', name: myName(), g: s.g, guest: s.guest, view: s.S ? { ...view(s.S, 1), ack: s.ack, g: s.g } : null }); saveMatch(); post(s); if (s.S) { st.gone = !s.gHere; setView(view(s.S, 0)); } else render(); };
     s.send = A => { const e = act(s.S, 0, A); if (e) toast(e); publish(); };
     s.begin = () => { if (!s.gDeck || deckErrors(s.gDeck).length) return toast('相手のデッキがルールに合っていません'); s.g++; s.ack = 0; s.S = newGame([myDeck().cards, s.gDeck], [myName(), s.gName], Date.now() & 0xfffffff); st.screen = 'game'; publish(); };
     s.rematch = s.begin; if (s.S) st.screen = 'game'; else st.screen = 'lobby'; st.msg = '';
@@ -79,14 +108,16 @@ async function startHost(old) {
         if (s.S && g.act && g.act.g === s.g && g.act.n === s.ack + 1) { try { act(s.S, 1, g.act.A && typeof g.act.A === 'object' ? g.act.A : {}); } catch (e) { console.error(e); } s.ack = g.act.n; } }
       publish();
     });
+    postRoom(s);
   } catch (e) { st.msg = ''; st.sess = null; saveMatch(); st.screen = 'home'; toast('部屋を作れませんでした：' + (e.code || e.message)); render(); }
+  st.making = false;
 }
 
-async function startGuest(code) {
+async function startGuest(code, rooms = st.screen === 'rooms') {
   if (!/^\d{4}$/.test(code)) return toast('部屋番号は4けたの数字です');
   st.msg = '部屋に入っています…'; render();
   try {
-    const room = await openRoom(code), s = st.sess = { role: 'guest', code, room, host: null, full: false, sent: 0 };
+    const room = await openRoom(code), s = st.sess = { role: 'guest', code, room, rooms, host: null, full: false, sent: 0 };
     room.set({ role: 'guest', name: myName(), deck: myDeck().cards }); saveMatch();
     s.send = A => { const V = st.V; s.sent = V.ack + 1; st.busy = true; room.set({ act: { g: V.g, n: s.sent, A } }); render(); };
     st.msg = ''; st.screen = 'lobby';
@@ -371,14 +402,15 @@ function index(V) { const m = {}; if (V.fz) m[V.fz.i] = { ...V.fz, z: 'fz' }; fo
 const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン', seal: '封印ゾーン', stack: '発動中', fz: 'フィールドカード置き場' };
 
 /* ================= 画面 ================= */
-let lastHtml = '', drawn = null;   // drawn＝いま画面に出ている対戦
+let lastHtml = '', drawn = null;   // drawn＝いま画面に出ている対戦、または部屋リスト
 function render() {
-  bgm(scene()); stayAwake(!!st.sess);
-  const f = { home: homeHtml, lobby: lobbyHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
+  bgm(scene()); stayAwake(!!st.sess); watchRooms(st.screen === 'rooms');
+  const f = { home: homeHtml, lobby: lobbyHtml, rooms: roomsHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
   const keep = [...document.querySelectorAll('.scroll')].map(e => e.scrollTop);
   const html = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   if (html === lastHtml && $app.firstChild) return;   // 何も変わっていなければ描き直さない（押している途中のボタンや動きを消さないため）
-  lastHtml = html; draw($app, html, st.screen === 'game' && st.V && drawn === st.sess); drawn = st.screen === 'game' && st.V ? st.sess : null;
+  const now = st.screen === 'rooms' ? 'rooms' : st.screen === 'game' && st.V ? st.sess : null;   // 同じ画面の続きなら、変わった所だけを描き直す（部屋リストでは、番号を打っている途中の欄も残る）
+  lastHtml = html; draw($app, html, now && drawn === now); drawn = now;
   document.querySelectorAll('.scroll').forEach((e, k) => { if (keep[k]) e.scrollTop = keep[k]; });
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
   fitText($app); if (st.screen === 'game') afterGame();
@@ -394,6 +426,8 @@ const IC = {
   log: '<svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8 11h8M8 14h8M8 17h5"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>',
   hand: '<svg viewBox="0 0 14 18"><path d="M1.5 1.5h11v15h-11z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11M12 15v3"/></svg>',
+  open: '<svg viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.6-1.7M12 15v3"/></svg>',
   snd: on => `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`,
 };
 const navHtml = cur => `<nav class="hnav">${[['dback', 'home', 'ホーム'], ['deck', 'deck', 'デッキ'], ['gallery', 'cards', 'カード一覧'], ['rules', 'book', 'あそびかた']].map(([a, i, t]) => `<button data-do="${a}" class="${cur === i ? 'on' : ''}"${cur === i ? ' aria-current="page"' : ''}>${IC[i]}${t}</button>`).join('')}</nav>`;
@@ -408,9 +442,21 @@ function homeHtml() {
   <section class="modes"><h1>カードゲーム<small>(仮)</small></h1>
    ${errs.length ? `<p class="err">このデッキは使えません：${esc(errs[0])}</p>` : ''}
    <div class="cpurow"><button class="mode" data-do="cpu"${dis}><span><b>CPUと対戦</b></span><svg class="sw" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 4l22 22M34 4 12 26M4 24l12 12M24 36l12-12M8 32l-4 4M32 32l4 4"/></svg></button><div class="lvs" role="radiogroup" aria-label="CPUの強さ">${[['easy', 'よわい'], ['normal', 'ふつう'], ['hard', 'つよい']].map(([k, t]) => `<button data-lv="${k}" role="radio" aria-checked="${st.cpu === k}" class="${st.cpu === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-   <div class="mode room"><b>友だちと対戦</b><div class="join"><button class="btn" data-do="host"${dis}>部屋を作る</button><div><input id="code" class="fld" inputmode="numeric" maxlength="4" placeholder="部屋番号" aria-label="部屋番号" value="${esc(st.joinCode)}"><button class="btn" data-do="join"${dis}>入る</button></div></div>
+   <div class="mode room"><b>オンライン対戦</b><div class="join"><button class="btn" data-do="host"${dis}>部屋を作る</button><button class="btn" data-do="rooms"${dis}>部屋リスト</button></div>
    ${st.msg ? `<p class="hint">${esc(st.msg)}</p>` : isLocal() ? '<p class="hint">通信なしのテスト用。同じブラウザの別タブ同士で対戦できます。</p>' : ''}</div></section>
-  ${navHtml('home')}${st.sheet === 'sound' ? `<div class="veil" data-do="close"></div><div class="sheet frame9 box" role="dialog"><h2>音の大きさ</h2>${volHtml()}<button class="btn" data-do="close">閉じる</button></div>` : ''}</main>`;
+  ${navHtml('home')}${st.sheet === 'sound' ? `<div class="veil" data-do="close"></div><div class="sheet frame9 box" role="dialog"><h2>音の大きさ</h2>${volHtml()}<button class="btn" data-do="close">閉じる</button></div>` : roomSheet()}</main>`;
+}
+/* 部屋を作る時の鍵の選択と、鍵のかかった部屋に入る時の番号 */
+function roomSheet() {
+  if (st.sheet === 'mkroom') return `<div class="veil" data-do="close"></div><div class="sheet frame9 mk" role="dialog"><h2>部屋を作る</h2><div class="locks"><button data-do="mk"><i>${IC.open}</i><b>鍵なし</b><span>だれでも、部屋リストから入れる</span></button><button data-do="mklock"><i>${IC.lock}</i><b>鍵あり</b><span>部屋番号を知っている人だけ入れる</span></button></div><button class="btn ghost" data-do="close">やめる</button></div>`;
+  if (st.sheet && st.sheet.ask) return `<div class="veil" data-do="close"></div><div class="sheet frame9 box" role="dialog"><h2>${esc(st.sheet.name)}の部屋</h2><p class="hint">鍵がかかっています。部屋番号を入れてください。</p><input id="key" class="fld num4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="部屋番号" aria-label="部屋番号" value="${esc(st.key)}"><button class="btn" data-do="unlock">入る</button><button class="btn ghost" data-do="close">やめる</button></div>`;
+  return '';
+}
+function roomsHtml() {
+  const L = st.rooms, free = (L || []).filter(r => !r.busy).length, bad = deckErrors(myDeck().cards);
+  const row = r => `<button class="rm${r.busy ? ' busy' : ''}" data-room="${esc(r.id)}"${r.busy ? ' disabled' : ''}><i class="lk${r.lock ? ' on' : ''}">${r.lock ? IC.lock : IC.open}</i><b>${esc(r.name)}</b><span>${r.lock ? '鍵あり' : '鍵なし'}</span><em>${r.busy ? '対戦中' : '入る'}</em></button>`;
+  return `<main class="dbld rooms"><header class="dh"><h2 class="gt">部屋リスト</h2><span class="hint cnt2">${L ? `入れる部屋 ${free}` : ''}</span><span class="sp"></span><label class="byno"><input id="code" class="fld num4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="部屋番号" aria-label="部屋番号" value="${esc(st.joinCode)}"><button class="btn" data-do="join">入る</button></label><button class="btn" data-do="host">部屋を作る</button></header>
+  <div class="scroll rlist">${st.roomErr ? `<p class="err">部屋リストを読めませんでした（${esc(st.roomErr)}）。電波を確かめて、開き直してください。</p>` : !L ? '<p class="none">部屋を探しています…</p>' : L.length ? L.map(row).join('') : '<p class="none">いま開いている部屋はありません。<br>「部屋を作る」で、相手を待てます。</p>'}${bad.length ? `<p class="err">選んでいるデッキは使えません：${esc(bad[0])}</p>` : ''}${st.msg ? `<p class="none">${esc(st.msg)}</p>` : ''}</div>${navHtml('')}${roomSheet()}</main>`;
 }
 const volHtml = () => `<div class="vols">${[['bgm', 'BGM'], ['se', '効果音']].map(([k, t]) => `<label>${t}<input type="range" min="0" max="10" step="1" data-vol="${k}" value="${volume(k)}" style="--v:${volume(k)}"></label>`).join('')}</div>`;
 /* 場面に合うBGM。どちらかのHPが残り少なくなったら、終盤の曲に変えて最後まで続ける */
@@ -420,8 +466,8 @@ function scene() {
 }
 
 function lobbyHtml() {
-  const s = st.sess, box = (l, r, say, btn, msg) => `<main class="home lobby"><div class="frame9"><p class="hint">部屋番号</p><div class="code">${s.code}</div><div class="vs"><span>${esc(l)}</span><i>VS</i><span>${r}</span></div><p>${say}</p>${msg || ''}<div class="row2"><button class="btn ghost" data-do="leave">${s.role === 'host' ? '部屋を閉じる' : '部屋を出る'}</button>${btn}</div></div></main>`;
-  if (s.role === 'host') return box(myName(), s.gHere ? esc(s.gName) : '<em class="wait">待っています…</em>', s.gHere ? `<b>${esc(s.gName)}</b> が入りました。` : 'この番号を相手に伝えてください。', s.gHere ? '<button class="btn" data-do="begin">対戦を始める</button>' : '<button class="btn" data-do="invite">招待リンクを送る</button>', s.gHere && !(s.gDeck && !deckErrors(s.gDeck).length) ? '<p class="err">相手のデッキがルールに合っていません。</p>' : '');
+  const s = st.sess, box = (l, r, say, btn, msg) => `<main class="home lobby"><div class="frame9"><p class="hint lkd">${s.role === 'host' ? (s.lock ? `${IC.lock}鍵あり` : `${IC.open}鍵なし`) + '　' : ''}部屋番号</p><div class="code">${s.code}</div><div class="vs"><span>${esc(l)}</span><i>VS</i><span>${r}</span></div><p>${say}</p>${msg || ''}<div class="row2"><button class="btn ghost" data-do="leave">${s.role === 'host' ? '部屋を閉じる' : '部屋を出る'}</button>${btn}</div></div></main>`;
+  if (s.role === 'host') return box(myName(), s.gHere ? esc(s.gName) : '<em class="wait">待っています…</em>', s.gHere ? `<b>${esc(s.gName)}</b> が入りました。` : s.lock ? '部屋番号を知っている人だけが入れます。番号を相手に伝えてください。' : '部屋リストから、だれでも入れます。', s.gHere ? '<button class="btn" data-do="begin">対戦を始める</button>' : '<button class="btn" data-do="invite">招待リンクを送る</button>', s.gHere && !(s.gDeck && !deckErrors(s.gDeck).length) ? '<p class="err">相手のデッキがルールに合っていません。</p>' : '');
   return box(myName(), s.host ? esc(s.host.name || 'ホスト') : '―', s.full ? 'この部屋はもう2人そろっています。' : s.host ? 'ホストが対戦を始めるのを待っています…' : 'この番号の部屋が見つかりません。ホストが部屋を開いているか確かめてください。', '');
 }
 
@@ -586,7 +632,7 @@ function rulesHtml() {
   <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
   ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
   ${sec('操作', ['手札のカードを盤へドラッグすると使う。', 'モンスターを相手へドラッグすると攻撃する。', 'カードを押すと、できることが上に出る。もう一度押すと、それを使う。', '攻撃は、モンスターを押して相手を押すだけでもできる（メインフェイズからでも、そのままアタックフェイズへ進む）。', '長押し（PCはマウスを乗せる）で詳しく見られる。', 'PCは、スペースで右の丸いボタン、Escでやめる。'])}
-  ${sec('友だちと対戦', ['「部屋を作る」を押し、出てきた4けたの番号か招待リンクを相手に送る。', '相手がリンクを開くか、番号を入れて「入る」を押すと、部屋を作った人が対戦を始められる。', '途中で通信が切れたり、画面を読みこみ直したりしても、続きから遊べる。'])}
+  ${sec('オンライン対戦', ['「部屋を作る」を押し、鍵をかけるかを選ぶ。<b>鍵なし</b>は、部屋リストからだれでも入れる。<b>鍵あり</b>は、4けたの部屋番号を知っている人だけが入れる。', '友だちと遊ぶ時は、部屋番号か招待リンクを送る。', '相手が入ったら、部屋を作った人が対戦を始める。', '途中で通信が切れたり、画面を読みこみ直したりしても、続きから遊べる。'])}
   ${sec('デッキ', [`${RULES.deckMin}〜${RULES.deckMax}枚。同じカードは3枚まで。`, 'エクス、リミット、コスト10のカードは同じものを1枚まで。', 'コスト10は合計3枚まで。そのうちモンスターは1枚まで。'])}
   <section><p class="cr">BGM：Emma_MA「QaziJamJam」「Determined Pursuit」、Joth「Fantasy Orchestral Theme」　効果音：Kenney、rubberduck、StarNinjas、artisticdude ほか（CC0。くわしくは audio/README.md）</p></section>
   </div></div>${navHtml('book')}</main>`;
@@ -655,6 +701,10 @@ $app.addEventListener('click', ev => {
     }
     st.sel = st.sel === i ? null : i; if (st.sheet) st.sheet = null; return render();
   }
+  if (t.dataset.room) {
+    const r = (st.rooms || []).find(r => r.id === t.dataset.room); if (!r || r.busy) return; if (deckErrors(myDeck().cards).length) return toast('選んでいるデッキは使えません');
+    if (!r.lock) return startGuest(r.code); st.sheet = { ask: r.id, name: r.name }; st.key = ''; render(); const e = document.querySelector('#key'); if (e) e.focus(); return;
+  }
   switch (t.dataset.do) {
     case 'close': if (st.pick && (st.pick.forced || st.pick.kind === 'mull' || st.pick.kind === 'disc') && !st.sheet && st.sel == null) return; if (st.sheet || st.sel != null) { st.sheet = null; st.sel = null; } else st.pick = null; return render();
     case 'multiok': { const pk = st.pick; if (pk.kind === 'mull') return send({ a: 'mull', iids: pk.chosen }); if (pk.kind === 'disc') return send({ a: 'disc', iids: pk.chosen }); return send({ a: 'summon', iid: pk.m.iid, mats: pk.chosen, ...(pk.m.tru ? { tru: true } : {}) }); }
@@ -668,8 +718,11 @@ $app.addEventListener('click', ev => {
       if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: 'カードゲームの対戦', text: '部屋番号 ' + st.sess.code, url }).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy(); return; }
     case 'begin': return st.sess.begin();
     case 'cpu': return startCpu();
-    case 'host': return startHost();
-    case 'join': return startGuest(st.joinCode.trim());
+    case 'host': if (deckErrors(myDeck().cards).length) return toast('選んでいるデッキは使えません'); st.sheet = 'mkroom'; return render();
+    case 'mk': case 'mklock': st.sheet = null; return startHost(null, t.dataset.do === 'mklock');
+    case 'rooms': st.screen = 'rooms'; return render();
+    case 'unlock': return openLocked(st.sheet.ask, st.key);
+    case 'join': if (deckErrors(myDeck().cards).length) return toast('選んでいるデッキは使えません'); return startGuest(st.joinCode.trim());
     case 'deck': { const d = myDeck(); st.edit = d.sample ? { name: d.name + 'の改造', cards: d.cards.slice(), idx: null } : { name: d.name, cards: d.cards.slice(), idx: +d.key.slice(1) }; st.edit.was = edKey(); st.screen = 'deck'; return render(); }
     case 'dback': if (st.edit && st.edit.was !== edKey() && !sure2('dback')) return toast('保存していません。もう一度押すと、変えた所を捨てて戻ります'); st.screen = 'home'; st.edit = null; return render();
     case 'gallery': st.screen = 'gallery'; return render();
@@ -818,16 +871,18 @@ $app.addEventListener('input', ev => {
   if (t.dataset.vol) { setVolume(t.dataset.vol, +t.value); t.style.setProperty('--v', t.value); if (t.dataset.vol === 'se') sfx('place'); return; }
   if (t.id === 'name') { st.name = t.value; store.set('cg_name', st.name); }
   if (t.id === 'code') st.joinCode = t.value.replace(/\D/g, '');
+  if (t.id === 'key') st.key = t.value.replace(/\D/g, '');
   if (t.id === 'dname') st.edit.name = t.value;
   if (t.id === 'deckSel') { st.deckSel = t.value; store.set('cg_deckSel', st.deckSel); render(); }
 });
+$app.addEventListener('keydown', ev => { if (ev.key !== 'Enter' || ev.isComposing) return; const b = { code: 'join', key: 'unlock' }[ev.target.id]; if (b) document.querySelector(`[data-do=${b}]`).click(); });
 /* 招待リンク（?room=部屋番号）から来た時：番号を入れて、そのまま部屋に入る。読みこみ直しで入り直さないように、URLからは消す */
 const q0 = new URLSearchParams(location.search), inv = (q0.get('room') || '').replace(/\D/g, '').slice(0, 4);
 if (q0.has('room')) { q0.delete('room'); history.replaceState(null, '', location.pathname + (q0.size ? '?' + q0.toString().replace(/=(&|$)/g, '$1') : '')); st.joinCode = inv; }
 const old = loadMatch();
 if (old && old.role === 'cpu' && old.S && old.S.winner == null) startCpu(old);
 else if (old && old.role === 'host') startHost(old);
-else if (old && old.role === 'guest') startGuest(old.code);
+else if (old && old.role === 'guest') startGuest(old.code, old.rooms);
 else if (inv.length === 4 && !deckErrors(myDeck().cards).length) startGuest(inv);
 if (new URLSearchParams(location.search).has('cards')) st.screen = 'gallery';   // URLに ?cards を付けるとカード一覧から開く
 render();

@@ -10,9 +10,9 @@ const dec = v => { const o = {}; for (const k in v || {}) { if (/_\d+$/.test(k))
 function tabId() { let t = ''; try { t = sessionStorage.getItem('cg_tab') || Math.random().toString(36).slice(2, 6); sessionStorage.setItem('cg_tab', t); } catch (e) { t = Math.random().toString(36).slice(2, 6); } return t; }
 function localRoom(code) {
   const id = 'tab' + tabId(), ch = new BroadcastChannel('cg_' + code), peers = {}; let cur = {}, cb = () => {};
-  ch.onmessage = e => { const m = e.data; if (m.hello) ch.postMessage({ id, v: cur }); if (m.id) { if (m.gone) delete peers[m.id]; else peers[m.id] = dec(m.v); cb({ ...peers }); } };
+  ch.onmessage = e => { const m = e.data; if (m.hello) ch.postMessage({ id, v: cur }); if (m.id) { if (m.gone) delete peers[m.id]; else peers[m.id] = dec(m.v); cb({ ...peers }, true); } };
   ch.postMessage({ hello: 1 }); addEventListener('pagehide', () => ch.postMessage({ id, gone: 1 }));
-  return { id, online: false, set(o) { Object.assign(cur, enc(o)); ch.postMessage({ id, v: cur }); }, on(f) { cb = f; f({ ...peers }); }, close() { ch.postMessage({ id, gone: 1 }); ch.close(); } };
+  return { id, online: false, set(o) { Object.assign(cur, enc(o)); ch.postMessage({ id, v: cur }); }, on(f) { cb = f; f({ ...peers }, true); }, close() { ch.postMessage({ id, gone: 1 }); ch.close(); } };
 }
 
 export const isLocal = () => !window.FB_CONFIG || !window.firebase || new URLSearchParams(location.search).has('local');
@@ -25,9 +25,11 @@ export async function openRoom(code) {
   const tab = tabId();
   // 自分のID。タブごとに分ける（同じブラウザの2タブでも対戦できる。読みこみ直しても同じIDのまま）
   const db = app.database(), id = user.uid + '_cg' + tab, room = db.ref('live/cg_' + code), mine = room.child(id), conn = db.ref('.info/connected');
-  let cur = {}, cb = () => {}, peers = {};
-  conn.on('value', s => { if (!s.val()) return; mine.onDisconnect().remove(); if (Object.keys(cur).length) mine.update(cur); });
-  room.on('value', s => { const v = s.val() || {}; peers = {}; for (const k in v) if (k !== id) peers[k] = dec(v[k]); cb(peers); }, e => console.warn('部屋を読めませんでした', e.code || e.message));
-  return { id, online: true, set(o) { const e = enc(o); Object.assign(cur, e); return mine.update(e).catch(er => console.warn('送信できませんでした', er.code || er.message)); },
-    on(f) { cb = f; f(peers); }, close() { room.off(); conn.off(); mine.onDisconnect().cancel(); return mine.remove().catch(() => {}); } };
+  let cur = {}, cb = () => {}, peers = {}, loaded = false, err = null;   // loaded＝最初の読みこみが終わったか
+  // 対戦の部屋と部屋リストの、2つに同時につなぐ事がある。やめる時は、自分が付けた見はりだけを外す
+  const onConn = s => { if (!s.val() || !Object.keys(cur).length) return; mine.onDisconnect().remove(); mine.update(cur); };
+  conn.on('value', onConn);
+  const onRoom = room.on('value', s => { const v = s.val() || {}; peers = {}; for (const k in v) if (k !== id) peers[k] = dec(v[k]); loaded = true; cb(peers, loaded); }, e => { err = e.code || e.message; console.warn('部屋を読めませんでした', err); cb(peers, true, err); });
+  return { id, online: true, set(o) { if (!Object.keys(cur).length) mine.onDisconnect().remove(); const e = enc(o); Object.assign(cur, e); return mine.update(e).catch(er => console.warn('送信できませんでした', er.code || er.message)); },
+    on(f) { cb = f; f(peers, loaded, err); }, close() { cb = () => {}; room.off('value', onRoom); conn.off('value', onConn); if (!Object.keys(cur).length) return; mine.onDisconnect().cancel(); return mine.remove().catch(() => {}); } };
 }

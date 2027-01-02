@@ -10,14 +10,29 @@ with sync_playwright() as p:
     def page(n):
         pg=ctx.new_page(); pg.on('pageerror',lambda e:er.append(n+str(e))); pg.goto(U); pg.fill('#name',n); return pg
     has=lambda pg,s:pg.query_selector(s) is not None
-    def join(pg,c): pg.fill('#code',c); pg.click('[data-do=join]'); pg.wait_for_timeout(400)
-    H=page('ホスト'); H.click('[data-do=host]'); H.wait_for_selector('.code'); c=H.inner_text('.code'); H.reload(); H.wait_for_timeout(400); ok('待っている間に読みこみ直しても同じ部屋',has(H,'.code') and H.inner_text('.code')==c)
+    def mk(pg,lock=False): pg.click('[data-do=host]'); pg.click('[data-do=mklock]' if lock else '[data-do=mk]'); pg.wait_for_selector('.code'); return pg.inner_text('.code')
+    def join(pg,c):
+        if not has(pg,'#code'): pg.click('[data-do=rooms]')
+        pg.fill('#code',c); pg.click('[data-do=join]'); pg.wait_for_timeout(400)
+    H=page('ホスト'); c=mk(H); H.reload(); H.wait_for_timeout(400); ok('待っている間に読みこみ直しても同じ部屋',has(H,'.code') and H.inner_text('.code')==c)
     X=page('まちがい'); join(X,'0000' if c!='0000' else '1111'); ok('無い部屋','見つかりません' in X.inner_text('.lobby')); X.click('[data-do=leave]')
     G=page('ゲスト'); join(G,c); ok('入ると始められる',has(H,'[data-do=begin]')); G.reload(); G.wait_for_timeout(500); ok('ゲストが読みこみ直してもそのまま',has(H,'[data-do=begin]') and '待っています' in G.inner_text('.lobby'))
     G.click('[data-do=leave]'); G.wait_for_timeout(300); ok('出ると待ちに戻る',not has(H,'[data-do=begin]')); join(G,c); ok('入り直せる',has(H,'[data-do=begin]'))
     join(X,c); ok('3人目は入れない','もう2人' in X.inner_text('.lobby')); H.click('[data-do=begin]'); H.wait_for_timeout(500); ok('対戦が始まる',has(H,'.board') and has(G,'.board') and not has(X,'.board')); X.click('[data-do=leave]')
-    G.evaluate("document.querySelector('[data-do=menu]').click()"); G.evaluate("document.querySelector('.sheet [data-do=leave]').click()"); G.wait_for_timeout(400); ok('相手が出たら知らせる',has(H,'.gone')); G.select_option('#deckSel','s1'); join(G,c); ok('同じ対戦に戻れる',has(G,'.board') and not has(H,'.gone'))
+    G.evaluate("document.querySelector('[data-do=menu]').click()"); G.evaluate("document.querySelector('.sheet [data-do=leave]').click()"); G.wait_for_timeout(400); ok('相手が出たら知らせる',has(H,'.gone')); join(G,c); ok('同じ対戦に戻れる',has(G,'.board') and not has(H,'.gone'))
     H.evaluate("document.querySelector('[data-do=menu]').click()"); H.evaluate("document.querySelector('.sheet [data-do=leave]').click()"); G.wait_for_timeout(500); ok('部屋を作った人が出たら知らせる',has(G,'.gone')); G.click('.gone [data-do=leave]'); ok('ホームに戻る',has(G,'.home') and not has(G,'.lobby')); G.reload(); G.wait_for_timeout(300); ok('もう再開しない',not has(G,'.board') and not has(G,'.lobby'))
-    H.click('[data-do=host]'); H.wait_for_selector('.code'); c2=H.inner_text('.code'); G.goto(U+'&room='+c2); G.wait_for_timeout(700); ok('招待リンクで入る',has(H,'[data-do=begin]')); H.click('[data-do=begin]'); H.wait_for_timeout(400); ok('新しい対戦',has(G,'.board') and 'もう再開' not in G.inner_text('body'))
+    c2=mk(H); G.goto(U+'&room='+c2); G.wait_for_timeout(700); ok('招待リンクで入る',has(H,'[data-do=begin]')); H.click('[data-do=begin]'); H.wait_for_timeout(400); ok('新しい対戦',has(G,'.board') and 'もう再開' not in G.inner_text('body'))
+    for x in (H,G): x.evaluate("document.querySelector('[data-do=menu]').click()"); x.evaluate("document.querySelector('.sheet [data-do=leave]').click()"); x.wait_for_timeout(200)
+    # 部屋リストと鍵
+    txt=lambda pg:pg.inner_text('.rlist'); home=lambda pg:pg.click('[data-do=dback]') if has(pg,'.rooms') else None
+    for x in (H,G,X): home(x)
+    X.click('[data-do=rooms]'); X.wait_for_timeout(400); ok('部屋が無い時の案内','いま開いている部屋はありません' in txt(X))
+    a=mk(H); X.wait_for_timeout(300); ok('作った部屋がすぐ出る',X.locator('.rm').count()==1 and 'ホスト' in txt(X) and '鍵なし' in txt(X))
+    b2=mk(G,True); X.wait_for_timeout(300); ok('鍵ありも出る',X.locator('.rm').count()==2 and '鍵あり' in txt(X)); ok('鍵ありの番号は、どこにも出ていない',b2 not in X.content() and b2 not in X.evaluate("JSON.stringify(__cg.st.rooms)"))
+    X.screenshot(path='/tmp/rooms.png'); X.click('.rm:has(.lk.on)'); X.fill('#key','1000' if b2!='1000' else '1001'); X.click('[data-do=unlock]'); X.wait_for_timeout(700); ok('ちがう番号では入れない',has(X,'#key') and 'ちがいます' in X.inner_text('.toast')); ok('ちがう番号は、ほかの部屋の番号でもだめ',(X.fill('#key',a),X.click('[data-do=unlock]'),X.wait_for_timeout(700),has(X,'#key'))[-1])
+    X.screenshot(path='/tmp/key.png'); X.fill('#key',b2); X.press('#key','Enter'); X.wait_for_timeout(700); ok('正しい番号で入れる',has(G,'[data-do=begin]') and 'ゲスト' in X.inner_text('.lobby')); G.screenshot(path='/tmp/lob.png'); X.click('[data-do=leave]'); X.wait_for_timeout(400); ok('出ると部屋リストに戻る',X.locator('.rm').count()==2)
+    G.reload(); X.wait_for_timeout(700); ok('読みこみ直しても鍵ありのまま','鍵あり' in txt(X) and b2 not in X.evaluate("JSON.stringify(__cg.st.rooms)")); G.click('[data-do=leave]'); X.wait_for_timeout(300); ok('閉じた部屋は消える',X.locator('.rm').count()==1)
+    X.fill('#code','12'); G.click('[data-do=rooms]'); mk(G); X.wait_for_timeout(300); ok('番号を打っている途中でリストが変わっても消えない',X.locator('.rm').count()==2 and X.input_value('#code')=='12' and X.evaluate("document.activeElement.id")=='code'); G.click('[data-do=leave]'); ok('リストから作って閉じると、リストに戻る',has(G,'.rooms'))
+    G.wait_for_timeout(400); G.click('.rm'); G.wait_for_timeout(500); ok('鍵なしは押すだけで入れる',has(H,'[data-do=begin]') and has(G,'.lobby')); ok('そろった部屋は対戦中',X.locator('.rm.busy').count()==1 and X.is_disabled('.rm')); H.click('[data-do=begin]'); G.wait_for_timeout(500); ok('リストから始めた対戦',has(G,'.board') and X.locator('.rm.busy').count()==1)
     ok('エラーなし '+str(er[:3]),not er); b.close()
 print('まちがい',bad or 'なし'); raise SystemExit(1 if bad else 0)

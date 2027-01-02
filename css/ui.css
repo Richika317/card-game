@@ -458,3 +458,23 @@ button.pl:active{filter:brightness(1.4)}
 
 /* スクロールの棒を画面の色に合わせる */
 :root{color-scheme:dark} .scroll,.loglist,.pick{scrollbar-width:thin;scrollbar-color:#6b5836 transparent}
+
+/* ================= 部屋リスト ================= */
+.rooms{position:relative;grid-template-rows:auto minmax(0,1fr) auto}
+.rooms .dh{min-height:54px} .rooms .dh .gt{white-space:nowrap}
+.byno{display:flex;align-items:center;gap:6px} .byno .btn{min-width:60px}
+.num4{width:7.2em!important;text-align:center;letter-spacing:.2em;font-family:var(--cap)!important;font-weight:800;font-size:17px} .num4::placeholder{letter-spacing:.05em;font-family:var(--serif);font-size:13px}
+.rlist{display:grid;align-content:start;gap:8px;padding:12px max(12px,calc(var(--vw) * 5),var(--sr)) 20px max(12px,calc(var(--vw) * 5),var(--sl))}
+.rlist .none{padding:calc(var(--vh) * 14) 0 0;text-align:center;color:var(--dim);line-height:1.9} .rlist .err{text-align:center}
+.rm{display:grid;grid-template-columns:34px minmax(0,1fr) auto 84px;align-items:center;gap:12px;min-height:54px;padding:4px 8px 4px 14px;border:1px solid var(--line);border-left:3px solid #3f86c4;background:linear-gradient(90deg,rgba(43,111,179,.26),rgba(13,16,19,.9) 46%);color:var(--ink);text-align:left}
+.rm b{font-family:var(--serif);font-weight:800;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm span{font-size:13px;color:var(--dim)} .rm em{font-style:normal;font-family:var(--serif);font-weight:800;text-align:center;padding:7px 0;color:#fff;border:1px solid var(--gold2);background:linear-gradient(180deg,#2c6da8,#17406a)}
+.rm:has(.lk.on){border-left-color:var(--gold);background:linear-gradient(90deg,rgba(150,112,40,.26),rgba(13,16,19,.9) 46%)}
+.rm:not(:disabled):active{filter:brightness(1.35)} .rm.busy{opacity:.5;border-left-color:var(--line);background:#0d1013} .rm.busy em{background:none;border-color:transparent;color:var(--dim)}
+.lk{display:grid;place-items:center} :is(.lk,.locks i,.lkd) svg{width:24px;height:24px;fill:none;stroke:var(--dim);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round} .lk.on svg{stroke:var(--gold)}
+.sheet.mk{width:min(560px,94%)} .locks{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.locks button{display:grid;justify-items:center;gap:6px;padding:16px 10px 14px;border:1px solid var(--gold2);background:linear-gradient(180deg,#1b2733,#0e1318);color:var(--ink)} .locks button:active{filter:brightness(1.4)}
+.locks svg{width:34px!important;height:34px!important;stroke:var(--gold)!important} .locks b{font-family:var(--serif);font-weight:800;font-size:21px;letter-spacing:.08em;color:#fff} .locks span{font-size:13px;line-height:1.5;color:var(--dim)}
+.sheet.box .num4{width:100%!important;min-height:48px;font-size:24px} .lkd{display:flex;justify-content:center;align-items:center;gap:5px} .lkd svg{width:16px;height:16px;stroke:var(--gold)}
+@media (hover:hover){.rm:not(:disabled):hover,.locks button:hover{filter:brightness(1.2)}}
+.cnt2{white-space:nowrap} .join:not(:has(input)){grid-template-columns:1fr 1fr}

@@ -16,7 +16,7 @@ const raw=m=>{last=Math.max(last,performance.now()+Math.random()*LAG);setTimeout
 const fire=p=>{const v=structuredClone(server[p]||{});for(const k in mineW)if(k.startsWith(p+'/')){const id=k.slice(p.length+1);if(mineW[k]===null)delete v[id];else v[id]={...v[id],...mineW[k]}}const j=JSON.stringify(v);(L[p]||[]).forEach(f=>{if(f.j===j)return;f.j=j;f({val:()=>Object.keys(v).length?v:null})})};
 ch.onmessage=({data:m})=>{if(m.c!==c||m.ev!=='v'||!up)return;server[m.p]=m.v;fire(m.p)};
 const room=p=>p.split('/').slice(0,2).join('/');
-const ref=p=>p==='.info/connected'?{on:(e,f)=>{conn.add(f);setTimeout(()=>f({val:()=>up}),30)},off(){conn.clear()}}:{child:k=>ref(p+'/'+k),on(e,f){(L[p]=L[p]||[]).push(f);post({op:'on',p})},off(){L[p]=[];post({op:'off',p})},
+const ref=p=>p==='.info/connected'?{on:(e,f)=>{conn.add(f);setTimeout(()=>f({val:()=>up}),30)},off(e,f){conn.delete(f)}}:{child:k=>ref(p+'/'+k),on(e,f){(L[p]=L[p]||[]).push(f);post({op:'on',p});return f},off(e,f){L[p]=(L[p]||[]).filter(g=>g!==f);if(!L[p].length)post({op:'off',p})},
  update(v){mineW[p]={...(mineW[p]||{}),...v};post({op:'up',p,v});setTimeout(()=>fire(room(p)),0);return Promise.resolve()},remove(){mineW[p]=null;post({op:'rm',p});return Promise.resolve()},onDisconnect:()=>({remove:()=>post({op:'od',p}),cancel:()=>post({op:'oc',p})})};
 const user={uid:sessionStorage.fbuid||(sessionStorage.fbuid='u'+c.slice(0,6))},auth=()=>({onAuthStateChanged:f=>{setTimeout(()=>f(user),20);return()=>{}},signInAnonymously:async()=>({user})}),app={auth,database:()=>({ref})};
 window.firebase={apps:[],app:()=>app,initializeApp:()=>{window.firebase.apps.push(app);return app}};
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ctx.route('**/fbsrv.html',lambda r:r.fulfill(body=SRV,content_type='text/html')); ctx.route('**/vendor/*.js',lambda r:r.fulfill(body='',content_type='text/javascript')); ctx.add_init_script("if(!location.pathname.includes('fbsrv')){"+FB+"}")
     S=ctx.new_page(); S.goto('http://localhost:8765/fbsrv.html'); H,G=ctx.new_page(),ctx.new_page()
     for n,pg in (('ホスト',H),('ゲスト',G)): pg.on('pageerror',lambda e,n=n:add(n+' '+str(e)[:300])); pg.on('console',lambda m,n=n:add(n+' '+m.text[:200]) if m.type=='error' and 'ERR_' not in m.text else None)
-    U='http://localhost:8765/index.html'; H.goto(U);H.fill('#name','ホスト');H.click('[data-do=host]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.fill('#name','ゲスト');G.select_option('#deckSel','s'+str(seed%3));G.fill('#code',code);G.click('[data-do=join]');H.wait_for_selector('[data-do=begin]',timeout=15000);H.click('[data-do=begin]')
+    U='http://localhost:8765/index.html'; H.goto(U);H.fill('#name','ホスト');H.click('[data-do=host]');H.click('[data-do=mk]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.fill('#name','ゲスト');G.select_option('#deckSel','s'+str(seed%3));G.click('[data-do=rooms]');G.wait_for_selector('.rm',timeout=15000);G.click('.rm');H.wait_for_selector('[data-do=begin]',timeout=15000);H.click('[data-do=begin]')
     t0=time.time();lk='';lt=t0;ends=0;cnt=dict(読み直し=0,回線切れ=0,入り直し=0);hist=[]
     while time.time()-t0<secs:
         r=[pg.evaluate(STEP) for pg in (H,G)]; k=H.evaluate(LOOK)+G.evaluate(LOOK)
@@ -48,6 +48,6 @@ with sync_playwright() as p:
         elif x<.034 and r[1]!='no':
             G.evaluate("()=>document.querySelector('[data-do=menu]').click()"); H.wait_for_timeout(60)
             if G.query_selector('.sheet [data-do=leave]'):
-                G.evaluate("()=>document.querySelector('.sheet [data-do=leave]').click()"); H.wait_for_timeout(500); G.fill('#code',code); G.evaluate("()=>document.querySelector('[data-do=join]').click()"); cnt['入り直し']+=1; hist.append((t,'入り直し')); H.wait_for_timeout(900)
+                G.evaluate("()=>document.querySelector('.sheet [data-do=leave]').click()"); H.wait_for_timeout(500); G.evaluate("()=>{const r=document.querySelector('[data-do=rooms]');if(r)r.click()}"); H.wait_for_timeout(60); G.fill('#code',code); G.evaluate("()=>document.querySelector('[data-do=join]').click()"); cnt['入り直し']+=1; hist.append((t,'入り直し')); H.wait_for_timeout(900)
         H.wait_for_timeout(random.choice([10,40,150]))
     print('種',seed,'決着',ends,cnt,'最後',lk[:160]); [print('  ',v,k) for k,v in er.items()]; b.close(); raise SystemExit(1 if er else 0)

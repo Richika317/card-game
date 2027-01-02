@@ -40,8 +40,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':960,'height':500},reduced_motion='reduce')
     errs=[]; H=ctx.new_page(); G=ctx.new_page()
     for pg in (H,G): pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
-    H.goto(URL); H.fill('#name','ホスト'); H.click('[data-do=host]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
-    G.goto(URL); G.fill('#name','ゲスト'); G.select_option('#deckSel','s1'); G.fill('#code',code); G.click('[data-do=join]')
+    H.goto(URL); H.fill('#name','ホスト'); H.click('[data-do=host]'); H.click('[data-do=mk]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
+    G.goto(URL); G.fill('#name','ゲスト'); G.select_option('#deckSel','s1'); G.click('[data-do=rooms]'); G.fill('#code',code); G.click('[data-do=join]')
     G.wait_for_selector('text=対戦を始めるのを待っています'); H.wait_for_selector('[data-do=begin]'); H.screenshot(path='/tmp/o_lobby.png'); H.click('[data-do=begin]')
     RELOAD='reload' in sys.argv; reloads=0; n=0; shots=0; res=['','']
     while n<3000:
