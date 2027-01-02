@@ -1,6 +1,6 @@
 /* ルール処理のテスト：CPU同士と、でたらめな操作で何百試合も回して、止まったり壊れたりしないか確かめる。
    実行： node test/sim.mjs */
-import { newGame, legal, act, view, deckErrors } from '../js/engine.js';
+import { newGame, legal, free, act, view, deckErrors } from '../js/engine.js';
 import { aiMove } from '../js/ai.js';
 import { CARDS, SAMPLE_DECKS } from '../js/cards.js';
 import { RULES } from '../js/rules.js';
@@ -33,6 +33,7 @@ function play(kind, g) {
   const S0 = newGame([kind[0] === 'rnd' && g % 3 === 0 ? FDECK : SAMPLE_DECKS[g % 2].cards, SAMPLE_DECKS[(g + (g >> 1)) % 2].cards], ['A', 'B'], g * 7919 + 1);
   let S = S0, n = 0;
   while (S.winner == null && n < 4000 && S.turnNo < 200) {
+    if (kind[0] === 'rnd' && R() < .15) { const q = 1 - S.prompt.p, F = free(S, q); if (F.length) { const m = pick(F), e = act(S, q, { a: m.a, iid: m.iid, tgt: m.tgts && pick(m.tgts) }); if (e) throw new Error('割りこみが断られた: ' + e); stat.cut = (stat.cut || 0) + 1; check(S); n++; continue; } }   // 相手の番への割りこみ
     const p = S.prompt.p, A = kind[p] === 'ai' ? aiMove(S, p) : randomMove(S, p);
     const before = JSON.stringify(S), e = act(S, p, A);
     if (e) { stat.rejected++; if (JSON.stringify(S) !== before) throw new Error('断った操作で状態が変わった: ' + e); if (kind[p] === 'ai') throw new Error('CPUの操作が断られた: ' + e + ' ' + JSON.stringify(A)); continue; }

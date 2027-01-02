@@ -6,7 +6,7 @@ import { MARKS, CARD_MARKS, marksHtml, glyph } from './marks.js';
 import { newGame, act, view, deckErrors, costNow } from './engine.js';
 import { aiMove } from './ai.js';
 import { openRoom, isLocal } from './net.js';
-import { sfx, bgm, unlock, soundOn, volume, setVolume } from './sound.js';
+import { sfx, lag, bgm, unlock, soundOn, volume, setVolume } from './sound.js';
 import * as FX from './fx.js';
 import { draw } from './dom.js';
 
@@ -26,7 +26,7 @@ const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem
 
 const st = {
   screen: 'home', name: store.get('cg_name', ''), decks: store.get('cg_decks', []), deckSel: store.get('cg_deckSel', 's0'),
-  sess: null, V: null, sel: null, pick: null, sheet: null, busy: false, msg: '', edit: null, prof: store.get('cg_prof', {}), pfTab: 'icon', joinCode: '', key: '', rooms: null, cpu: store.get('cg_cpu', 'normal'), conf: store.get('cg_conf', 'auto'), gone: false,
+  sess: null, V: null, sel: null, pick: null, sheet: null, busy: false, msg: '', edit: null, prof: store.get('cg_prof', {}), pfTab: 'icon', joinCode: '', key: '', rooms: null, cpu: store.get('cg_cpu', 'normal'), dsort: store.get('cg_dsort', 'hand'), csort: store.get('cg_csort', 'cost'), conf: store.get('cg_conf', 'auto'), gone: false,
 };
 /* 対戦の途中を、このタブに覚えておく。読みこみ直したり、スマホがページを捨てたりしても続きから遊べる */
 const SAVE = 'cg_match';
@@ -40,6 +40,8 @@ const cleanProf = p => ({ icon: p && ICONS.includes(p.icon) ? p.icon : 'c501', b
 const pic = id => `url('${CARDS[id] && CARDS[id].img ? new URL(CARDS[id].img, location.href).href : ''}')`;
 const icon = (id, cls = '') => `<i class="ic${cls}" style="--ic:${pic(id)}"></i>`;
 const plateHtml = (name, prof, sub = '') => { const p = cleanProf(prof); return `<div class="pf" style="--bg:${pic(p.bg)}">${icon(p.icon)}<div><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`; };
+/* いま自分ができる事。相手が考えている間に割りこんで使えるカード（free）も入る */
+const myL = V => { const pr = V && V.prompt; return !pr ? [] : pr.p === V.me ? pr.legal || [] : V.free || []; };
 const deckLabel = s => { s = String(s || '').slice(0, 20); return !s ? '' : /デッキ$/.test(s) ? s : s + 'デッキ'; };
 const myName = () => st.name.trim().slice(0, 12) || 'プレイヤー';
 
@@ -49,10 +51,10 @@ function leave() { const back = st.sess && st.sess.rooms && !st.V; clearStage();
 
 function startCpu(old) {
   const s = st.sess = { role: 'cpu', level: old ? old.level : st.cpu };
-  const begin = () => { const cd = SAMPLE_DECKS[Math.floor(Math.random() * SAMPLE_DECKS.length)]; s.S = newGame([myDeck().cards, cd.cards], [myName(), 'CPU'], Date.now() & 0xfffffff); const top = cd.cards.filter(i => ICONS.includes(i)).sort((a, b) => (CARDS[b].cost || 0) - (CARDS[a].cost || 0)); s.g = (s.g || 0) + 1; s.vs = [{ prof: myProf(), deck: myDeck().name }, { prof: { icon: top[Math.floor(Math.random() * 6)], bg: BGS[Math.floor(Math.random() * BGS.length)] }, deck: cd.name }]; pump(); };
+  let tm = 0; const begin = () => { const cd = SAMPLE_DECKS[Math.floor(Math.random() * SAMPLE_DECKS.length)]; s.S = newGame([myDeck().cards, cd.cards], [myName(), 'CPU'], Date.now() & 0xfffffff); const top = cd.cards.filter(i => ICONS.includes(i)).sort((a, b) => (CARDS[b].cost || 0) - (CARDS[a].cost || 0)); s.g = (s.g || 0) + 1; s.vs = [{ prof: myProf(), deck: myDeck().name }, { prof: { icon: top[Math.floor(Math.random() * 6)], bg: BGS[Math.floor(Math.random() * BGS.length)] }, deck: cd.name }]; pump(); };
   const pump = () => {
     setView({ ...view(s.S, 0), g: s.g, vs: s.vs }); saveMatch();
-    if (st.sess === s && s.S.winner == null && s.S.prompt && s.S.prompt.p === 1) setTimeout(() => {
+    clearTimeout(tm); if (st.sess === s && s.S.winner == null && s.S.prompt && s.S.prompt.p === 1) tm = setTimeout(() => {
       if (st.sess !== s) return; let A; try { A = aiMove(s.S, 1, s.level); } catch (e) { console.error(e); A = aiMove(s.S, 1, 'easy'); }
       act(s.S, 1, A); pump(); }, 480 + (st.hold || 0));
   };
@@ -196,12 +198,20 @@ function cine(c, tier) {
   else { FX.sparks(0, H * .5, 40, col, { ang: 0, spread: .5, speed: 1500, grav: 0, life: 900, h: H * .4 }); FX.motes(W / 2, H * .75, 26, col, { w: W, h: 60, rise: H * .4, life: CINE[4] }); FX.flash(col, .3, 260); }
 }
 /* コイントス。表なら部屋を作った人、裏なら相手。落ちてから結果を出し、終わったら先攻・後攻を選ぶ画面へ */
-const COIN = 3300;
+const COINFALL = 1180, COIN = 4000;
 function coin(V, w) {
   const el = document.createElement('div'), nm = q => `<span class="cw${q === w ? ' won' : ''}"><i>${q ? '裏' : '表'}</i><b>${esc(V.P[q].name)}</b></span>`, ss = st.sess;
   el.className = 'toss'; el.style.cssText = `--turn:${w ? 1980 : 1800}deg`; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'コイントス');
   el.innerHTML = `<div class="cr">${nm(0)}<div class="cs"><div class="coin"><div class="fc">表</div>${Array.from({ length: 9 }, (_, k) => `<div class="ed" style="--z:${k}"></div>`).join('')}<div class="fc bk">裏</div></div><div class="sh"></div></div>${nm(1)}</div><p>${w === V.me ? 'あなたが先攻・後攻を選べます' : '相手が先攻・後攻を選びます'}</p>`;
-  $stage.querySelectorAll('.toss').forEach(e => e.remove()); $stage.appendChild(el); st.coin = true; sfx('coin'); sfx('pick', 1950);
+  $stage.querySelectorAll('.toss').forEach(e => e.remove()); $stage.appendChild(el); st.coin = true;
+  /* コインの動きは音に合わせる：はじく → FALL で台に落ちて跳ねる → かたかた回って、音が止まる時に止まる */
+  const c = el.querySelector('.coin'), L = lag() * 1000, turn = w ? 1980 : 1800;
+  if (!FX.off()) {
+    const T = COINFALL + 1180, F = [], k = t => t / T; F.push({ offset: 0, transform: 'translateY(0) rotateX(0deg)', easing: 'cubic-bezier(.2,.7,.5,1)' }, { offset: k(COINFALL * .5), transform: `translateY(-36%) scale(1.14) rotateX(${turn / 2}deg)`, easing: 'cubic-bezier(.5,0,.8,.3)' }, { offset: k(COINFALL), transform: `translateY(0) rotateX(${turn}deg)`, easing: 'cubic-bezier(.2,.8,.5,1)' }, { offset: k(COINFALL + 70), transform: `translateY(-7%) rotateX(${turn + 20}deg) rotateY(8deg)`, easing: 'cubic-bezier(.5,0,.8,.3)' });
+    for (let n = 0; n <= 56; n++) { const u = n / 56, A = 24 * (1 - u) ** 1.15, ph = Math.PI * 2 * (2.2 * u + 5.2 * u * u); F.push({ offset: Math.min(1, k(COINFALL + 140 + 1040 * u)), transform: `translateY(0) rotateX(${(turn + A * Math.cos(ph)).toFixed(2)}deg) rotateY(${(A * Math.sin(ph)).toFixed(2)}deg)` }); }
+    const an = c.animate(F, { duration: T, delay: L, fill: 'both' }); el.querySelector('.sh').animate([{ opacity: 1, transform: 'none' }, { opacity: .3, transform: 'scale(.55)', offset: k(COINFALL * .5) }, { opacity: 1, transform: 'none', offset: k(COINFALL) }, { opacity: 1, transform: 'none' }], { duration: T, delay: L });
+    an.ready.then(() => { sfx('coin'); sfx('coinfall', COINFALL - 85); sfx('pick', T + 60); });
+  } else { sfx('coin'); sfx('pick', 300); }
   setTimeout(() => { el.remove(); if (st.sess !== ss) return; st.coin = false; render(); }, COIN);
 }
 /* 対戦前：2人のプロフィールとデッキの名前を見せる。押すと飛ばせる */
@@ -230,7 +240,7 @@ function flyTo(id, b, end) {
   setTimeout(() => {
     const big = $stage.querySelector('.use .big'); if (st.sess !== ss || st.screen !== 'game' || !big) return; const a = box(big), h = (a.b - a.t) * .62, w = h * .72, el = document.createElement('div'), to = Math.min(b.r - b.l, b.b - b.t) * .8;
     el.className = 'flyc'; el.style.cssText = `left:${a.x - w / 2}px;top:${a.y - h / 2}px;width:${w}px;height:${h}px;--col:${col};--art:${pic(id)}`; $stage.appendChild(el);
-    const an = el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(b.x - a.x) * .1}px,${(b.y - a.y) * .1 - 14}px) scale(1.06)`, opacity: 1, offset: .25, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: `translate(${b.x - a.x}px,${b.y - a.y}px) scale(${Math.max(.18, to / h)}) rotate(${b.x > a.x ? 10 : -10}deg)`, opacity: .9 }], { duration: FLY, fill: 'forwards' });
+    sfx('dash', 60); const an = el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(b.x - a.x) * .1}px,${(b.y - a.y) * .1 - 14}px) scale(1.06)`, opacity: 1, offset: .25, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: `translate(${b.x - a.x}px,${b.y - a.y}px) scale(${Math.max(.18, to / h)}) rotate(${b.x > a.x ? 10 : -10}deg)`, opacity: .9 }], { duration: FLY, fill: 'forwards' });
     an.onfinish = () => el.remove(); setTimeout(() => el.remove(), FLY + 400); FX.trail(a, b, 34, col, { delay: FLY * .55, run: FLY * .45 });
   }, Math.max(0, end - FLY)); FX.lock(b, col, { delay: Math.max(0, end - FLY), life: 1100 });
 }
@@ -248,7 +258,7 @@ const RAM = 1000;
 function ram(i, b, hitAt) {
   const ss = st.sess; setTimeout(() => {
     const el = document.querySelector(`.zone .cd[data-c="${i}"]`); if (!el || st.sess !== ss || st.screen !== 'game') return;
-    const g = charger(el, b, RAM); $stage.appendChild(g); shades(g, RAM); hideFor(i, RAM); setTimeout(() => g.remove(), RAM); sfx('draw');
+    const g = charger(el, b, RAM); $stage.appendChild(g); shades(g, RAM); hideFor(i, RAM); setTimeout(() => g.remove(), RAM); sfx('dash', RAM / 2 - 150);
   }, Math.max(0, hitAt - RAM / 2)); FX.impact(b, 2, hitAt, 0);
 }
 /* 攻撃：描き直す前の位置で作る */
@@ -301,7 +311,7 @@ function setView(V) {
       if (V.P.some((P, q) => P.hp < pv.P[q].hp) && !(sg && sg.tier >= 4)) sfx('damage', sg ? sg.at : lead + 60);
       if (left && cnt(V, 'seal') > cnt(pv, 'seal')) sfx('seal', sg ? sg.at + 80 : lead + 80); else if (left && cnt(V, 'end') > cnt(pv, 'end')) sfx('destroy', sg ? sg.at + 70 : lead + 120); else if (left) sfx('bounce', lead + 60);
       if (pv.turnNo !== V.turnNo) sfx('turn'); else if (pv.phase !== V.phase) sfx('phase');
-      if (st.fx && st.fx.drawn.size) sfx('draw', lead + 150);
+      if (st.fx) [...st.fx.drawn].forEach((_, k) => sfx('draw', lead + 120 + k * DEAL)); { const n = V.P[1 - me].hand - pv.P[1 - me].hand; for (let k = 0; k < Math.min(5, n); k++) sfx('draw', lead + 120 + k * DEAL, .45); }   // 引いた枚数だけ、動きに合わせて鳴らす
     }
   }
   if (st.fx) { st.fx.act = new Set(news.filter(e => e.k === 'eff').map(e => e.i)); st.fx.hide = sg && hit.a; st.fx.dd = sg ? sg.at : lead; st.fx.dw = lead ? lead + 120 : 0; }
@@ -315,7 +325,10 @@ function setView(V) {
   }
   if (typeof lastMove !== 'undefined' && Date.now() - lastMove > 400 && !peekHeld && peekId != null) hidePeek();
   st.V = V;
-  if (key !== lastKey) { lastKey = key; st.sel = null; st.pick = null; }
+  if (key !== lastKey) { lastKey = key;
+    /* 割りこみでカードを選んでいる途中に相手が動いても、まだ使えるなら選んだままにする */
+    const i = st.pick && st.pick.type === 'tgt' && !st.pick.forced ? st.pick.A.iid : st.sel, k = V.prompt && V.prompt.p !== V.me && i != null ? myL(V).find(x => x.iid === i) : null;
+    if (!k) { st.sel = null; st.pick = null; } else if (st.pick) { if (k.tgts && k.a === st.pick.A.a) st.pick.tgts = k.tgts; else st.pick = null; } }
   if (!st.pick) {   // 必ず答えが要る場面の選び方を用意する。断られて同じ場面に戻った時も、もう一度選べるようにする
     const pr = V.prompt, L = pr && pr.legal;
     if (L && pr.kind === 'mull') st.pick = { type: 'multi', kind: 'mull', from: V.P[V.me].hand.map(c => c.i), chosen: [] };
@@ -350,7 +363,7 @@ function playFx(V, pv, P0, { sg, hit, fired, marks, base, come, flies, effs, lea
     const te = hit.t !== 'P' && !b && document.querySelector(`.zone .cd[data-c="${hit.t}"]`); if (te) { const k = sg.to.y < me.y ? -1 : 1; te.parentNode.animate([{ translate: '0 0' }, { translate: `0 ${k * 16 * u}px`, offset: .25 }, { translate: `0 ${k * -5 * u}px`, offset: .6 }, { translate: '0 0' }], { duration: 420, delay: sg.at }); }   // 倒れなかったカードは、押されて戻る
     if (me) FX.trail(me, sg.to, 26 + sg.tier * 16, col, { delay: Math.max(0, sg.at - 120) });
     if (a && b) word({ x: (me.x + sg.to.x) / 2, y: (me.y + sg.to.y) / 2 }, '相打ち', '#ffffff', { delay: sg.at + 90, big: 1 }); else if (b) word(sg.to, '撃破', '#ffd98a', { delay: sg.at + 90, big: 1 }); else if (a) word(me, '返り討ち', '#ff9d92', { delay: sg.at + 90, big: 1 });
-    FX.impact(hit.t === 'P' ? P0.hp[1 - hit.p] || sg.to : sg.to, sg.tier, sg.at, hit.t === 'P' ? lost[1 - hit.p] : 0); if (sg.tier >= 4) sfx(sg.tier >= 5 ? 'boom' : 'heavy', sg.at); else if (!lost.some(n => n)) sfx('hit', sg.at); }
+    FX.impact(hit.t === 'P' ? P0.hp[1 - hit.p] || sg.to : sg.to, sg.tier, sg.at, hit.t === 'P' ? lost[1 - hit.p] : 0); sfx('dash', sg.at - 150); if (sg.tier >= 4) sfx(sg.tier >= 5 ? 'boom' : 'heavy', sg.at); else if (!lost.some(n => n)) sfx('hit', sg.at); }
   else if (hit && FX.off() && P0[hit.t]) FX.ring(P0[hit.t].x, P0[hit.t].y, 70, '#ffd88a');
   /* 使ったカードの行き先。相手を選んだカードはその相手へ、選ばないカードは効果の出る場所へ */
   const mid = q => { const B = [...document.querySelectorAll('.zone.' + (q === V.me ? 'me' : 'opp'))].map(box); return B.length ? { l: B[0].l, r: B[B.length - 1].r, t: B[0].t, b: B[0].b, x: (B[0].l + B[B.length - 1].r) / 2, y: B[0].y } : null; };
@@ -414,13 +427,13 @@ function sigil(id) {
 const artOf = (id, small) => { const d = CARDS[id], f = FRAMES[d.type], [px, py] = (d.imgPos || '50% 22%').split(' '), pos = small && parseFloat(py) <= 30 ? px + ' 0%' : d.imgPos; return (d.img ? `<span class="art pic" style="background-image:url('${esc(d.img)}')${pos ? ';background-position:' + esc(pos) : ''}"></span>` : `<span class="art">${sigil(id)}</span>`) + (f ? `<img class="frame" src="${esc(f)}" alt="">` : ''); };
 /* 小さいカードの一番下：左に今のATK（大きく。今のLvと、上がっている▲・下がっている▼も）、右にほかのレベルのATK */
 function atkRow(c, d) {
-  const J = d.type === 'J', L = [[1, d.power, '1', '']];
-  if (J) L.push([2, d.black.power, '黒', 'k'], [3, d.white.power, '白', 'w']);
+  const J = d.type === 'J', XL = d.type === 'X' || d.type === 'L', L = [XL ? [3, d.power, '3', ''] : [1, d.power, '1', '']];   // エクス・リミットはLv3固定
+  if (J) L.push([2, d.black.power, '2', 'k'], [3, d.white.power, '3', 'w']);   // ブラック＝Lv2、ホワイト＝Lv3
   else { if (d.lv2) L.push([2, d.lv2.power, '2', '']); const m = d.lv3 || d.lvT; if (m) L.push([3, m.power, d.lvT ? 'T' : '3', '']); }
-  const lv = J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, now = L.find(x => x[0] === lv) || L[0], up = c.pw > now[1] ? ' up' : c.pw < now[1] ? ' dn' : '';
+  const lv = XL ? 3 : J ? (c.js === 'B' ? 2 : c.js === 'W' ? 3 : 1) : c.tr ? 3 : c.lv || 1, now = L.find(x => x[0] === lv) || L[0], up = c.pw > now[1] ? ' up' : c.pw < now[1] ? ' dn' : '';
   const cur = tag => `<span class="pw ${now[3]}${up}${String(c.pw).length > 4 ? ' lg' : ''}">${tag || up ? `<i>${tag}${up ? (up === ' up' ? '▲' : '▼') : ''}</i>` : ''}${c.pw}</span>`;
-  if (L.length === 1) return `<span class="atks n1">${cur('')}</span>`;
-  return `<span class="atks">${cur(/\d|T/.test(now[2]) ? 'Lv' + now[2] : now[2])}<span class="ots">${L.filter(x => x !== now).map(([n, v, t, k]) => `<span class="ot n${n} ${k}${v > 9999 ? ' lg' : ''}"><i>${t}</i><b>${v}</b></span>`).join('')}</span></span>`;
+  if (L.length === 1) return `<span class="atks n1">${cur(XL ? 'Lv3' : 'Lv1')}</span>`;
+  return `<span class="atks">${cur(now[2] === 'T' ? 'Lv3<small>T</small>' : 'Lv' + now[2])}<span class="ots">${L.filter(x => x !== now).map(([n, v, t, k]) => `<span class="ot n${n} ${k}${v > 9999 ? ' lg' : ''}"><i>${n}</i><b>${v}</b></span>`).join('')}</span></span>`;
 }
 /* 場のカードの向き。Lv1＝正面、Lv2（ジャッジメントのブラック）＝右に倒す、Lv3（Lv:T・ホワイト）＝左に倒す。
    倒すと、カードの左右の帯に書いてあるそのレベルのATKが上に来る（もとのカードの作り）。エクス・リミットは帯が無いので正面のまま */
@@ -455,16 +468,16 @@ function bigCard(id, c) {
     fx = `<div class="bfx">${ps([d.text])}</div>`;
     bot = T === 'F' ? '' : cell('COST', d.cost);   // フィールドはコストが無いので書かない（扱いは0）
   } else if (T === 'X' || T === 'L') {
-    top = head(T === 'X' ? 'Lv:3' : 'LIMIT', 3, ' on') + artOf(id);
+    top = head('Lv:3', 3, ' on') + artOf(id);
     fx = `<div class="bfx">${ps([d.text])}${now}</div>`;
     bot = cell(T === 'X' ? 'EXTRA COST' : 'OVER COST', T === 'X' ? d.ex : d.over);
   } else if (T === 'R') {
-    top = head('Lv:1') + bars('Lv:2', 'Lv:T');
-    fx = `<div class="bfx">${tag('トゥルー召喚時')}${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, '')])}${d.text ? tag('通常') + ps([d.text]) : ''}${now}</div>`;
+    top = head('Lv:1') + bars('Lv:2', 'Lv:T<small>＝Lv3</small>');
+    fx = `<div class="bfx">${tag('トゥルー召喚時', 'Lv:T（Lv3扱い）')}${ps([d.lvT && d.lvT.text.replace(/^Lv:T（トゥルー召喚時）：/, '')])}${d.text ? tag('通常') + ps([d.text]) : ''}${now}</div>`;
     bot = cell('COST', d.cost) + cell('T-COST', d.tcost);
   } else if (J) {
-    top = head('Lv:1') + bars('<u>黒</u>', '<u>白</u>');
-    fx = `<div class="jfx"><div class="bfx jk${lv === 2 ? ' on' : ''}">${tag('BLACK', 'HP' + d.bmax + '以下')}${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="bfx${lv === 3 ? ' on' : ''}">${tag('WHITE', 'HP' + d.wmin + '以上')}${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>`;
+    top = head('Lv:1') + bars('Lv:2 黒', 'Lv:3 白');
+    fx = `<div class="jfx"><div class="bfx jk${lv === 2 ? ' on' : ''}">${tag('Lv:2', 'HP' + d.bmax + '以下')}${ps([d.black.text.replace(/^ブラック[^：]*：/, '')])}</div><div class="bfx${lv === 3 ? ' on' : ''}">${tag('Lv:3', 'HP' + d.wmin + '以上')}${ps([d.white.text.replace(/^ホワイト[^：]*：/, '')])}</div></div>`;
     bot = cell('COST', d.cost);
   } else {
     top = head('Lv:1') + bars('Lv:2', 'Lv:3');
@@ -481,7 +494,7 @@ const ZN = { hand: '手札', field: 'フィールド', end: 'エンドゾーン'
 let lastHtml = '', drawn = null;   // drawn＝いま画面に出ている対戦、または部屋リスト
 function render() {
   bgm(scene()); stayAwake(!!st.sess); watchRooms(st.screen === 'rooms');
-  const f = { home: homeHtml, lobby: lobbyHtml, rooms: roomsHtml, profile: profileHtml, game: gameHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
+  const f = { home: homeHtml, lobby: lobbyHtml, rooms: roomsHtml, profile: profileHtml, game: gameHtml, decks: decksHtml, deck: deckHtml, gallery: galleryHtml, rules: rulesHtml }[st.screen];
   const keep = [...document.querySelectorAll('.scroll')].map(e => e.scrollTop);
   const html = f() + (st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : '');
   if (html === lastHtml && $app.firstChild) return;   // 何も変わっていなければ描き直さない（押している途中のボタンや動きを消さないため）
@@ -489,7 +502,7 @@ function render() {
   lastHtml = html; draw($app, html, now && drawn === now); drawn = now;
   document.querySelectorAll('.scroll').forEach((e, k) => { if (keep[k]) e.scrollTop = keep[k]; });
   const lg = document.querySelector('.loglist'); if (lg) lg.scrollTop = lg.scrollHeight;
-  fitText($app); if (st.screen === 'game') afterGame(); idleEnd();
+  fitText($app); if (st.screen === 'game') afterGame(); idleEnd(); deal();
   if (typeof peekId !== 'undefined' && peekId != null) { peekEl = document.querySelector(`.cd[data-c="${peekId}"]`); if (peekEl && (!document.querySelector('.veil,.result') || peekEl.closest('.sheet')) && st.sel == null) peekEl.classList.add('peeking'); else hidePeek(); }
 }
 
@@ -561,7 +574,7 @@ function lobbyHtml() {
   <footer class="bot">${full || lost ? '' : `<label class="dsel"><small>使うデッキ</small><select id="deckSel" class="fld"${s.ready ? ' disabled' : ''}>${deckOpts()}</select></label>`}</footer>
   <aside class="ctl"><div class="bar"><button class="turn${s.ready ? ' on' : ''}" data-do="ready"${off ? ' disabled' : ''}>${TURN_SVG}<span>${s.ready ? '準備を<br>やめる' : '準備<br>OK'}</span></button></div></aside></main>`;
 }
-const deckOpts = () => { const k = myDeck().key; return allDecks().map(d => `<option value="${d.key}"${d.key === k ? ' selected' : ''}>${esc(d.name)}（${d.cards.length}枚）${d.sample ? '' : '　自作'}</option>`).join(''); };
+const deckOpts = () => { const k = myDeck().key; return allDecks().filter(d => d.sample || !deckErrors(d.cards).length).map(d => `<option value="${d.key}"${d.key === k ? ' selected' : ''}>${esc(d.name)}（${d.cards.length}枚）${d.sample ? '' : '　自作'}</option>`).join(''); };
 
 const PH = [['reset', 'リセット'], ['draw', 'ドロー'], ['main1', 'メイン'], ['attack', 'アタック'], ['main2', 'メイン2'], ['end', 'エンド']];
 /* 攻撃する時のATK（「攻撃する時ATK+3000」などを足した値）と、戦った時の見こみ。x が選ぶ側 */
@@ -570,7 +583,7 @@ const odds = (x, y, xp = aPw(x)) => sure(x) !== sure(y) ? (sure(x) ? ['有利', 
 const vsHtml = v => `<span class="vsn ${v[1]}${typeof v[0] === 'string' ? ' wd' : v[0] > 9999 ? ' lg' : ''}">${v[0]}</span>`;
 function gameHtml() {
   const V = st.V; if (!V) return lobbyHtml();
-  const me = V.me, op = 1 - me, M = V.P[me], O = V.P[op], pr = V.prompt, mine = pr && pr.p === me, L = (mine && pr.legal) || [], ix = index(V);
+  const me = V.me, op = 1 - me, M = V.P[me], O = V.P[op], pr = V.prompt, mine = pr && pr.p === me, L = myL(V), ix = index(V);
   const can = new Set(L.filter(x => x.iid != null).map(x => x.iid));
   const dis = st.pick && st.pick.kind === 'disc' && mine ? st.pick : null;
   const tg = st.pick && st.pick.type === 'tgt' ? new Set(st.pick.tgts) : null;
@@ -694,6 +707,12 @@ const loc = (x, y) => view0.rot ? [y / view0.k, (innerWidth - x) / view0.k] : [x
 const box = el => { const r = el.getBoundingClientRect(), a = loc(r.left, r.top), b = loc(r.right, r.bottom); return { l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
 /* マスの中のカードの場所と大きさ（動いている途中でも、止まった時の大きさで返す） */
 const cbox = el => { const p = el.parentNode, b = box(p), k = (b.r - b.l) / (p.offsetWidth || 1), w = el.offsetWidth * k / 2, h = el.offsetHeight * k / 2; return { l: b.x - w, r: b.x + w, t: b.y - h, b: b.y + h, x: b.x, y: b.y }; };
+/* 最初の手札：1枚ずつ配る */
+const DEAL = 95;
+function deal() {
+  const s = st.sess, V = st.V; if (!s || !V || st.screen !== 'game' || st.coin || s.dealt === V.g || !V.prompt || V.prompt.kind !== 'mull' || V.prompt.p !== V.me) return; const cs = [...document.querySelectorAll('.sheet [data-multi]')]; if (!cs.length) return;
+  s.dealt = V.g; const w = Math.max(0, vsEnd - performance.now() - 150) + 120; cs.forEach((c, k) => { sfx('draw', w + k * 140); if (!FX.off()) c.animate([{ transform: 'translate(46vmax,-16vmax) rotate(24deg)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none' }], { duration: 380, delay: w + k * 140, easing: 'cubic-bezier(.2,.85,.3,1)', fill: 'backwards' }); });
+}
 /* やる事がなくなったら、10秒後に自動でターンを終える。何かできる事がある時や、記録・メニュー・カードの説明を見ている間は数えない */
 const IDLE = 10000; let idle = null;
 function idleEnd() {
@@ -735,7 +754,7 @@ function rulesHtml() {
   ${sec('始めかた', ['5枚引き、いらないカードを1度だけ引き直せる。', 'コイントスで勝った人が、先攻か後攻を選ぶ。'])}
   ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターの召喚、カードの使用、攻撃を、好きな順番でできる。攻撃は1体につき1回。先攻の1ターン目は攻撃できない。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。そのあと、<b>お互いのコストが' + RULES.cost + 'に回復する</b>。相手のターンにも、ブレイクカードや効果を使える。'])}
   ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', '<b>戦闘に勝つと、そのモンスターのLvが1上がる</b>（Lv3まで）。攻撃しても、ブロックしても上がる。相打ちでは上がらない。Lvが変わるとATKも変わる。', '<b>カードの向きでLvが分かる。</b>Lv1は正面、Lv2は右に倒す、Lv3は左に倒す。ジャッジメントはブラックが右、ホワイトが左。場を離れるとLv1（正面）に戻る。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
-  ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。残しておいたコストで、相手のターンにも使える。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
+  ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。条件とコストが合えば、<b>自分のターンでも相手のターンでも、いつでも使える</b>。使えるカードは光る。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
   <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
   ${sec('後出しが先', '相手がカードを使った時は、それに対応してカードを使える。後から出したものから順に処理する。', '左上の「確認」で、対応するか聞く回数を変えられる。AUTOは意味のありそうな時だけ、ONは毎回、OFFはブロックのほかは聞かない。')}
   ${sec('操作', ['手札のカードを盤へドラッグすると使う。', 'モンスターを相手へドラッグすると攻撃する。自分のターンなら、いつでもできる。', 'カードを押すと、できることが上に出る。もう一度押すと、それを使う。', '攻撃は、モンスターを押して相手を押すだけでもできる。', '攻撃された時は、ブロックするモンスターを押す。ブロックしない時は、攻撃の対象に出る「ブロックしない」を押す。', 'できる事が無くなると、10秒後に自動でターンが終わる。', '長押し（PCはマウスを乗せる）で詳しく見られる。', 'PCは、スペースで右の丸いボタン、Escでやめる。'])}
@@ -753,15 +772,30 @@ function galleryHtml() {
 /* ---- デッキ作り：左がいまのデッキ（押すと1枚へる）、右が全カード（押すと1枚ふえる） ---- */
 const dtile = (id, n, attr, cls = '') => `<div class="cell2 ${cls}">${tile({ id, i: '', pw: CARDS[id].power }, '', `${attr}="${id}" aria-label="${esc(CARDS[id].name)}"`)}${n ? `<b class="cnt">×${n}</b>` : ''}</div>`;
 const TAB = id => ({ X: 'X', L: 'L', R: 'R', F: 'F' })[CARDS[id].type] || String(CARDS[id].cost);
+/* デッキ一覧：新しく作るか、いまあるデッキを編集するかを選ぶ。自分のデッキは並べ替えられる */
+const DSORT = { hand: '自由', new: '新しい順', name: '名前順', num: '枚数順' }, CSORT = { cost: 'コスト', atk: 'ATK', name: '名前', type: '種類' };
+function sortDecks(mode) {
+  const cur = st.decks[+st.deckSel.slice(1)], own = st.deckSel[0] === 'u'; if (mode) { st.dsort = mode; store.set('cg_dsort', mode); }
+  const f = { new: (a, b) => (b.t || 0) - (a.t || 0), name: (a, b) => a.name.localeCompare(b.name, 'ja'), num: (a, b) => b.cards.length - a.cards.length }[st.dsort]; if (f) st.decks.sort(f);
+  store.set('cg_decks', st.decks); if (own && cur) { st.deckSel = 'u' + st.decks.indexOf(cur); store.set('cg_deckSel', st.deckSel); }
+}
+const face = cards => cards.filter(i => CARDS[i] && CARDS[i].img && !'BF'.includes(CARDS[i].type)).sort((a, b) => (CARDS[b].power || 0) - (CARDS[a].power || 0))[0] || 'c501';
+function decksHtml() {
+  const cur = myDeck().key, one = (d, n) => { const er = deckErrors(d.cards), on = d.key === cur, i = +d.key.slice(1); return `<div class="dk${on ? ' on' : ''}" style="--bg:${pic(face(d.cards))}"><b>${esc(d.name)}</b><p>${er.length ? `<em class="err">${esc(er[0])}</em>` : `${d.cards.length}枚${on ? '　<em>使用中</em>' : ''}`}</p><div class="dkb">${on || er.length ? '' : `<button class="btn" data-use="${d.key}">使う</button>`}<button class="btn ghost" data-ed="${d.key}">${d.sample ? '元にして作る' : '編集'}</button>${d.sample || n < 2 ? '' : `<span class="mv"><button data-mv="${i}:-1" aria-label="前へ"${i ? '' : ' disabled'}>◀</button><button data-mv="${i}:1" aria-label="後ろへ"${i < n - 1 ? '' : ' disabled'}>▶</button></span>`}</div></div>`; };
+  const A = allDecks(), mine = A.filter(d => !d.sample);
+  return `<main class="dbld decks"><header class="dh"><h2 class="gt">デッキ</h2><span class="sp"></span>${mine.length > 1 ? `<div class="lvs srt" role="group" aria-label="並べ替え">${Object.entries(DSORT).map(([k, t]) => `<button data-ds="${k}" class="${(st.dsort || 'hand') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</header>
+   <div class="scroll dks"><h3>自分のデッキ</h3><div class="dkg"><button class="dk new" data-do="dnew"><b>＋ 新しく作る</b><p>1枚も入っていないデッキから始める</p></button>${mine.map(d => one(d, mine.length)).join('')}</div><h3>サンプルデッキ</h3><div class="dkg">${A.filter(d => d.sample).map(d => one(d, 0)).join('')}</div></div>${navHtml('deck')}</main>`;
+}
+function openDeck(key) { const d = allDecks().find(d => d.key === key); st.edit = !d ? { name: '新しいデッキ', cards: [], idx: null } : d.sample ? { name: d.name + 'の改造', cards: d.cards.slice(), idx: null } : { name: d.name, cards: d.cards.slice(), idx: +d.key.slice(1) }; st.edit.was = edKey(); st.screen = 'deck'; render(); }
 function deckHtml() {
   const e = st.edit, cnt = {}; for (const id of e.cards) cnt[id] = (cnt[id] || 0) + 1;
-  const errs = deckErrors(e.cards), ids = Object.keys(CARDS).filter(id => CARDS[id].type !== 'T'), ord = id => (({ X: 20, L: 21, R: 22, F: 23 })[CARDS[id].type] || CARDS[id].cost) * 1000 + (CARDS[id].type === 'B' ? 500 : 0) + ids.indexOf(id), f = e.f || 'all', per = {};
+  const errs = deckErrors(e.cards), ids = Object.keys(CARDS).filter(id => CARDS[id].type !== 'T'), ord = id => (({ X: 20, L: 21, R: 22, F: 23 })[CARDS[id].type] || CARDS[id].cost) * 1000 + (CARDS[id].type === 'B' ? 500 : 0) + ids.indexOf(id), cs = st.csort || 'cost', by = { cost: (a, b) => ord(a) - ord(b), atk: (a, b) => (CARDS[b].power ?? -1) - (CARDS[a].power ?? -1) || ord(a) - ord(b), name: (a, b) => CARDS[a].name.localeCompare(CARDS[b].name, 'ja'), type: (a, b) => 'MJRXLBF'.indexOf(CARDS[a].type) - 'MJRXLBF'.indexOf(CARDS[b].type) || ord(a) - ord(b) }[cs], f = e.f || 'all', per = {};
   for (const id of e.cards) per[TAB(id)] = (per[TAB(id)] || 0) + 1;
   const tabs = [['all', '全部'], ...Array.from({ length: 10 }, (_, k) => [String(k + 1), k + 1]), ['X', 'EX'], ['L', 'LIMIT'], ['R', 'TRUE'], ['F', 'FIELD']].filter(([k]) => k === 'all' || ids.some(id => TAB(id) === k));
   return `<main class="dbld"><header class="dh"><button class="btn ghost" data-do="dback">戻る</button><input id="dname" class="fld" maxlength="16" value="${esc(e.name)}" aria-label="デッキの名前"><div class="dn ${errs.length ? 'bad' : ''}"><b class="num">${e.cards.length}</b>枚</div>
-   <p class="sp ${errs.length ? 'err' : 'hint'}">${errs.length ? esc(errs[0]) : ''}</p>${e.idx != null ? '<button class="btn red" data-do="ddel">消す</button>' : ''}<button class="btn" data-do="dsave"${errs.length ? ' disabled' : ''}>保存</button></header>
-   <div class="two"><section class="pane"><h2>デッキ<small>押すと1枚へる</small></h2><div class="scroll tiles">${Object.keys(cnt).sort((a, b) => ord(a) - ord(b)).map(id => dtile(id, cnt[id], 'data-dec')).join('') || '<p class="hint">カードがありません</p>'}</div></section>
-   <section class="pane"><div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${f === k ? 'on' : ''}${/[A-Z]/.test(k) ? ' w' : ''}" role="tab" aria-selected="${f === k}">${k === 'all' ? '' : `<i style="--n:${Math.min(13, per[k] || 0)}"></i>`}${t}</button>`).join('')}</div><div class="scroll tiles">${ids.filter(id => f === 'all' || TAB(id) === f).sort((a, b) => ord(a) - ord(b)).map(id => dtile(id, cnt[id], 'data-inc')).join('')}</div></section></div></main>`;
+   <p class="sp ${errs.length ? 'err' : 'hint'}">${errs.length ? esc(errs[0]) : ''}</p>${e.idx != null ? '<button class="btn red" data-do="ddel">消す</button>' : ''}<button class="btn" data-do="dsave"${e.cards.length ? '' : ' disabled'}>保存</button></header>
+   <div class="two"><section class="pane"><h2>デッキ<small>押すと1枚へる</small><span class="lvs srt" role="group" aria-label="カードの並べ替え">${Object.entries(CSORT).map(([k, t]) => `<button data-cs="${k}" class="${cs === k ? 'on' : ''}">${t}</button>`).join('')}</span></h2><div class="scroll tiles">${Object.keys(cnt).sort(by).map(id => dtile(id, cnt[id], 'data-dec')).join('') || '<p class="hint">カードがありません</p>'}</div></section>
+   <section class="pane"><div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${f === k ? 'on' : ''}${/[A-Z]/.test(k) ? ' w' : ''}" role="tab" aria-selected="${f === k}">${k === 'all' ? '' : `<i style="--n:${Math.min(13, per[k] || 0)}"></i>`}${t}</button>`).join('')}</div><div class="scroll tiles">${ids.filter(id => f === 'all' || TAB(id) === f).sort(by).map(id => dtile(id, cnt[id], 'data-inc')).join('')}</div></section></div></main>`;
 }
 
 /* ================= 操作 ================= */
@@ -771,8 +805,8 @@ $app.addEventListener('click', ev => {
   const t = ev.target.closest('button,[data-c],[data-do]');
   if (!t) { if (st.pick && st.pick.type === 'tgt' && !st.pick.forced && !ev.target.closest('.sheet')) { st.pick = null; st.fx = null; render(); } else if (st.sel != null && !ev.target.closest('.info')) { st.sel = null; st.fx = null; render(); } return; }   // 何もない所を押したら選択をやめる
   st.fx = null; hidePeek();
-  if (t.tagName === 'BUTTON' && !t.disabled) sfx('tap');
-  const V = st.V, pr = V && V.prompt, L = (pr && pr.p === V.me && pr.legal) || [];
+  if (t.disabled) ; else if (t.dataset.inc || t.dataset.dec || (t.dataset.c && t.dataset.c !== 'P')) sfx('card'); else if (t.tagName === 'BUTTON') sfx('tap');
+  const V = st.V, pr = V && V.prompt, L = myL(V);
   if (t.dataset.inc) { st.edit.cards.push(t.dataset.inc); return render(); }
   if (t.dataset.dec) { const k = st.edit.cards.lastIndexOf(t.dataset.dec); if (k >= 0) st.edit.cards.splice(k, 1); return render(); }
   if (t.dataset.fx) { FX.setFxMode(t.dataset.fx); return render(); }
@@ -780,6 +814,11 @@ $app.addEventListener('click', ev => {
   if (t.dataset.pic) { st.prof = { ...myProf(), [st.pfTab === 'bg' ? 'bg' : 'icon']: t.dataset.pic }; store.set('cg_prof', st.prof); return render(); }
   if (t.dataset.lv) { st.cpu = t.dataset.lv; store.set('cg_cpu', st.cpu); return render(); }
   if (t.dataset.tab) { st.edit.f = t.dataset.tab; render(); const sc = document.querySelectorAll('.scroll')[1]; if (sc) sc.scrollTop = 0; return; }
+  if (t.dataset.use) { st.deckSel = t.dataset.use; store.set('cg_deckSel', st.deckSel); return render(); }
+  if (t.dataset.ed) return openDeck(t.dataset.ed);
+  if (t.dataset.ds) { sortDecks(t.dataset.ds); return render(); }
+  if (t.dataset.cs) { st.csort = t.dataset.cs; store.set('cg_csort', st.csort); return render(); }
+  if (t.dataset.mv) { const [i, d] = t.dataset.mv.split(':').map(Number), D = st.decks, c = st.deckSel[0] === 'u' ? D[+st.deckSel.slice(1)] : null; if (!D[i + d]) return; [D[i], D[i + d]] = [D[i + d], D[i]]; if (c) { st.deckSel = 'u' + D.indexOf(c); store.set('cg_deckSel', st.deckSel); } sortDecks('hand'); return render(); }
   if (t.dataset.zone) { st.sheet = { zone: t.dataset.zone }; return render(); }
   if (t.dataset.act) { const a = t.dataset.act; if (a === 'endturn' && ((V.prompt || {}).legal || []).some(x => x.a === 'attack') && !sure2('end')) return toast('まだ攻撃できるモンスターがいます。もう一度押すと、ターンを終えます'); return send(a === 'noblock' ? { a: 'block', iid: null } : a === 'first' ? { a: 'order', first: true } : a === 'second' ? { a: 'order', first: false } : { a }); }
   if (t.dataset.go) { const x = L.filter(m => m.iid === st.sel)[+t.dataset.go]; return x && doAct(x); }
@@ -835,13 +874,14 @@ $app.addEventListener('click', ev => {
     case 'rooms': st.screen = 'rooms'; return render();
     case 'unlock': return openLocked(st.sheet.ask, st.key);
     case 'join': if (deckErrors(myDeck().cards).length) return toast('選んでいるデッキは使えません'); return startGuest(st.joinCode.trim());
-    case 'deck': { const d = myDeck(); st.edit = d.sample ? { name: d.name + 'の改造', cards: d.cards.slice(), idx: null } : { name: d.name, cards: d.cards.slice(), idx: +d.key.slice(1) }; st.edit.was = edKey(); st.screen = 'deck'; return render(); }
-    case 'dback': if (st.edit && st.edit.was !== edKey() && !sure2('dback')) return toast('保存していません。もう一度押すと、変えた所を捨てて戻ります'); st.screen = 'home'; st.edit = null; return render();
+    case 'deck': st.screen = 'decks'; return render();
+    case 'dnew': return openDeck('');
+    case 'dback': if (st.edit && st.edit.was !== edKey() && !sure2('dback')) return toast('保存していません。もう一度押すと、変えた所を捨てて戻ります'); st.screen = st.edit ? 'decks' : 'home'; st.edit = null; return render();
     case 'gallery': st.screen = 'gallery'; return render();
     case 'rules': st.screen = 'rules'; return render();
     case 'conf': st.conf = { auto: 'on', on: 'off', off: 'auto' }[st.conf]; store.set('cg_conf', st.conf); toast({ on: '確認 ON：対応できる時は毎回聞きます', auto: '確認 AUTO：意味のありそうな時だけ聞きます', off: '確認 OFF：ブロックのほかは聞きません' }[st.conf]); { const A = st.V && !st.busy && autoPass(st.V); if (A) { st.pick = null; send(A); } } return;
-    case 'dsave': { const e = st.edit, d = { name: e.name.trim() || '自作デッキ', cards: e.cards.slice().sort() }; if (e.idx != null) st.decks[e.idx] = d; else { st.decks.push(d); e.idx = st.decks.length - 1; } store.set('cg_decks', st.decks); st.deckSel = 'u' + e.idx; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを保存しました'); }
-    case 'ddel': if (!sure2('ddel')) return toast('もう一度押すと、このデッキを消します'); st.decks.splice(st.edit.idx, 1); store.set('cg_decks', st.decks); st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); st.screen = 'home'; return toast('デッキを消しました');
+    case 'dsave': { const e = st.edit, d = { name: e.name.trim() || '自作デッキ', cards: e.cards.slice().sort(), t: Date.now() }; if (e.idx != null) st.decks[e.idx] = d; else { st.decks.push(d); e.idx = st.decks.length - 1; } store.set('cg_decks', st.decks); const bad = deckErrors(d.cards).length; if (!bad) st.deckSel = 'u' + e.idx; else if (st.deckSel === 'u' + e.idx) st.deckSel = 's0'; store.set('cg_deckSel', st.deckSel); sortDecks(); st.edit = null; st.screen = 'decks'; return toast(bad ? '保存しました。ルールに合うまで、対戦では使えません' : 'デッキを保存しました'); }
+    case 'ddel': if (!sure2('ddel')) return toast('もう一度押すと、このデッキを消します'); { const k = st.edit.idx, c = st.deckSel[0] === 'u' ? +st.deckSel.slice(1) : -1; st.decks.splice(k, 1); store.set('cg_decks', st.decks); st.deckSel = c === k ? 's0' : c > k ? 'u' + (c - 1) : st.deckSel; store.set('cg_deckSel', st.deckSel); st.edit = null; st.screen = 'decks'; } return toast('デッキを消しました');
   }
 });
 /* 取り返しのつかないボタンは、続けて2回押した時だけ効く */
@@ -878,7 +918,7 @@ function doAct(x, to) {
 }
 /* ---- ドラッグ：手札は盤へ持っていくと使う。モンスターは相手へ引くと攻撃する ---- */
 let drag = null, swallow = false;
-const legalNow = () => { const V = st.V, pr = V && V.prompt; return st.busy || !pr || pr.p !== V.me ? [] : pr.legal || []; };
+const legalNow = () => st.busy || !st.V ? [] : myL(st.V);
 function endDrag() { if (!drag) return; const d = drag; drag = null; document.querySelectorAll('.vsn.dv').forEach(e => e.remove()); if (d.ghost) d.ghost.remove(); document.querySelectorAll('.drag,.aim,.dtg').forEach(e => { e.classList.remove('drag', 'aim'); if (e.classList.contains('dtg')) e.classList.remove('dtg', 'tg'); }); if (d.on) arrow(); }
 $app.addEventListener('pointerdown', ev => {
   if (ev.button || st.screen !== 'game' || st.pick || st.sheet) return;
@@ -915,7 +955,7 @@ addEventListener('pointerup', ev => {
   endDrag(); swallow = true; setTimeout(() => { swallow = false; }, 60);
   if (!d.hand) { if (d.atk.tgts.includes(i)) { sfx('tap'); d.atk.go ? goAttack(d.i, i) : doAct(d.atk, i); } return; }
   if (y > top) return;                                       // 手札の所で離したら、やめたことにする
-  sfx('tap'); if (d.acts.length === 1) return doAct(d.acts[0], i);
+  if (d.acts.length === 1) return doAct(d.acts[0], i);
   st.sel = d.i; st.fx = null; render();                      // 使い方が2つ以上あれば選んでもらう
 });
 addEventListener('pointercancel', endDrag);
@@ -959,7 +999,7 @@ function showPeek(el) {
   if (drag && drag.on) return;
   if (st.screen === 'game' && (st.sel != null || (document.querySelector('.sheet') && !el.closest('.sheet')))) return;   // シートが開いている間は、シートの中の選択肢だけ詳細を出す
   if (!el.isConnected && el.dataset.c) el = document.querySelector(`.cd[data-c="${el.dataset.c}"]`) || el;   // 押している間に画面が描き直されていたら探し直す
-  peekId = el.dataset.c || null;
+  if (peekEl !== el) sfx('card', 0, .45); peekId = el.dataset.c || null;
   const c = st.screen === 'game' && st.V && index(st.V)[+el.dataset.c]; if (!c && !CARDS[el.dataset.id]) return;
   $peek.innerHTML = c ? bigCard(c.id, c) : bigCard(el.dataset.id); $peek.hidden = false; fitText($peek);
   const { x, y } = box(el);

@@ -42,17 +42,22 @@ K, L = 'kenney_casinoaudio/Audio/', layer
 def slam(at, sp, db): return [L('impactPunch_heavy_004.ogg', at, db, sp=sp, drv=2.2, hi=2400), L('cannon_04.ogg', at, db - 3, sp=sp, drv=2, hi=1500), L('impactSoft_heavy_002.ogg', at, db - 4, sp=sp, hi=2000), L('Muffled Distant Explosion.wav', at, db - 5, b=.9, fo=.6, drv=3, hi=700), L(K + 'cardPlace3.ogg', at, db - 4, sp=max(.75, sp)), L('impactWood_heavy_002.ogg', at, db - 6, sp=sp), L('sword_clash.7.ogg', at, db - 15, sp=sp, b=.35)]   # 重い「ドンッ」
 SE = {
   # --- 操作・カード（小さく） ---
-  'tap': lambda: mix([L(K + 'chipLay1.ogg', 0, 0, hi=3800)], level=-33),
-  'draw1': lambda: mix([L(K + 'cardSlide1.ogg')], .05, .3, -25), 'draw2': lambda: mix([L(K + 'cardSlide4.ogg')], .05, .3, -25), 'draw3': lambda: mix([L(K + 'cardSlide6.ogg')], .05, .3, -25),
+  'tap': lambda: mix([L(K + 'chipLay1.ogg', 0, 0, hi=3800)], level=-29),
+  # カードを選んだ時・持ち上げた時（紙のこすれる音）、カードが飛んでいく時
+  'card1': lambda: mix([L(K + 'cardSlide2.ogg', 0, 0, b=.16, fo=.07), L(K + 'cardPlace4.ogg', .03, -3)], .04, .3, -22.5), 'card2': lambda: mix([L(K + 'cardSlide5.ogg', 0, 0, b=.16, fo=.07), L(K + 'cardPlace2.ogg', .03, -3)], .04, .3, -22.5), 'card3': lambda: mix([L(K + 'cardSlide8.ogg', 0, 0, b=.16, fo=.07), L(K + 'cardPlace1.ogg', .03, -3)], .04, .3, -22.5),
+  'dash1': lambda: mix([L(K + 'cardShove2.ogg', 0, -2), L('swish-4.wav', .02, 0)], .1, .5, -20.5), 'dash2': lambda: mix([L(K + 'cardShove4.ogg', 0, -2), L('swish-9.wav', .02, 0)], .1, .5, -20.5),
+  'draw1': lambda: mix([L(K + 'cardSlide1.ogg'), L(K + 'cardPlace1.ogg', .09, -7)], .05, .3, -20.5), 'draw2': lambda: mix([L(K + 'cardSlide4.ogg'), L(K + 'cardPlace2.ogg', .09, -7)], .05, .3, -20.5), 'draw3': lambda: mix([L(K + 'cardSlide6.ogg'), L(K + 'cardPlace4.ogg', .09, -7)], .05, .3, -20.5),
   'shuffle': lambda: mix([L('shuffleandbridge.wav')], .06, .4, -24),
-  'place1': lambda: mix([L(K + 'cardPlace1.ogg'), L('impactWood_medium_000.ogg', .01, -7, hi=1800)], .1, .5, -21),
-  'place2': lambda: mix([L(K + 'cardPlace3.ogg'), L('impactWood_medium_002.ogg', .01, -7, hi=1800)], .1, .5, -21),
+  'place1': lambda: mix([L(K + 'cardPlace1.ogg'), L('impactWood_medium_000.ogg', .01, -7, hi=1800)], .1, .5, -18.5),
+  'place2': lambda: mix([L(K + 'cardPlace3.ogg'), L('impactWood_medium_002.ogg', .01, -7, hi=1800)], .1, .5, -18.5),
   'phase': lambda: mix([L('kenney_rpgaudio/Audio/bookFlip2.ogg')], .1, .5, -27),
   'turn': lambda: mix([L('swish-7.wav', 0, -8), L('impactBell_heavy_001.ogg', .06, -3, lo=200), L('bell_ding3.wav', .06, -14)], .3, 1.4, -23),
-  'coin': lambda: mix([L('sfx/coinflip-01.wav', 0, 0, lo=500), L('sfx/coinflip-02.wav', .02, -9, lo=700), L('sfx/coin-spin-fall-01.wav', 1.42, 0)], .16, .8, -22),
+  # コイントス：はじく音と、台に落ちて回って止まる音。画面のコイン（js/app.js の coin）が、落ちる音の長さに合わせて動く
+  'coin': lambda: mix([L('sfx/coinflip-01.wav', 0, 0, lo=500), L('sfx/coinflip-02.wav', .02, -9, lo=700)], .16, .8, -20),
+  'coinfall': lambda: mix([L('sfx/coin-spin-fall-01.wav', 0, 0)], .16, .8, -20),
   'pick': lambda: mix([L('impactBell_heavy_000.ogg', 0, 0, lo=150), L('bell_ding2.wav', .02, -12)], .35, 1.5, -21),
   # --- カードの発動・召喚 ---
-  'play': lambda: mix([L(K + 'cardShove1.ogg', 0, -3), L('magical_3.ogg', .05, -3, b=1.2, fo=.6), L('spell_01.ogg', .04, -5)], .22, 1.1, -22),
+  'play': lambda: mix([L(K + 'cardSlide3.ogg', 0, -4), L(K + 'cardPlace3.ogg', .1, 0), L(K + 'cardShove1.ogg', .1, -2), L('magical_3.ogg', .05, -3, b=1.2, fo=.6), L('spell_01.ogg', .04, -5)], .22, 1.1, -19),
   # 召喚：落ちてくる風切り（0.18秒）→ドンッ→魔法の広がりと余韻。A〜E＝強さ1〜5。強いほど低く、長く、響く
   'summonA': lambda: mix([L('swish-10.wav', 0, -13, b=.25), *slam(.18, .92, -3), L(K + 'cardPlace2.ogg', .18, -8), L('magical_3.ogg', .2, -13, b=1.0, fo=.6)], .22, 1.0, -17.5),
   'summonB': lambda: mix([L('swish-7.wav', 0, -12, b=.25), *slam(.18, .8, 0), L('impactPlate_heavy_002.ogg', .18, -13, sp=.8), L('magical_4.ogg', .2, -11, b=1.4, fo=.8), L('spell_01.ogg', .2, -13)], .28, 1.3, -16),

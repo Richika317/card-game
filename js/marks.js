@@ -84,7 +84,7 @@ export function marksHtml(c, d, field, long) {
     for (const k of on) if (!L.some(m => m.k === k) && !(k === 'noAtk' && d.noAtk)) L.unshift({ k, v: k === 'dbl' ? '2' : '', w: '' });
   }
   if (!L.length) return '';
-  const cond = w => w === 'T' ? 'Lv:T' : w === 'W' ? '白' : 'Lv' + w;
+  const cond = w => w === 'T' ? 'Lv3T' : w === 'W' ? 'Lv3 白' : 'Lv' + w;
   return `<span class="mks">${L.map(({ k, v, w }) => { const m = MARKS[k], ok = now(w), lab = v === '全' ? '全部' + m.t.replace('{}', '') : v === '×2' ? '回復が2倍' : m.t.replace('{}', v), tag = w && w !== 's' && !ok ? cond(w) : '';
     return `<i class="mk ${m.c || ''}${ok ? '' : ' off'}${m.x ? ' no' : ''}" title="${tag ? tag + '：' : ''}${lab}">${glyph(k)}${long ? `<b>${w && w !== 's' ? cond(w) + ' ' : ''}${lab}</b>` : tag || v ? `<b>${tag || v}</b>` : ''}</i>`; }).join('')}</span>`;
 }

@@ -155,6 +155,12 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   // 戦闘の結果（演出に渡す）
   for (const [a, b, ko] of [['c501', 'c301', 2], ['c301', 'c901', 1], ['c501', 'c501', 3], ['c901', 'c302', 2]]) { const [S, x] = scene({ me: { field: [a] }, op: { field: [b] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('戦闘の結果 ' + a + b, S.ev.find(e => e.k === 'hit').ko, ko); }
 }
+{ // ブレイクカードは、相手が考えている間にもいつでも割りこんで使える。コストが足りない時・自分の番でない召喚は使えない
+  const [S, x] = scene({ me: { field: ['c202'], hand: ['c501'] }, op: { hand: ['b303', 'c501'] } }); S.P[1].cost = 3;
+  eq('割りこめるカード', view(S, 1).free.map(m => m.iid), [x.ophand[0]]); eq('番の人には割りこみは無い', view(S, 0).free, []);
+  eq('割りこんで召喚はできない', typeof act(S, 1, { a: 'summon', iid: x.ophand[1] }), 'string');
+  eq('割りこみが通る', act(S, 1, { a: 'play', iid: x.ophand[0], tgt: x.mefield[0] }), null); eq('割りこみで破壊', S.C[x.mefield[0]].z, 'end'); eq('番は元の人のまま', [S.turn, S.prompt.p, S.prompt.kind], [0, 0, 'main']); eq('コストを払う', S.P[1].cost, 0); eq('もう使えない', view(S, 1).free, []);
+}
 for (const d of SAMPLE_DECKS) eq('サンプルデッキ ' + d.name, deckErrors(d.cards), []);
 for (const [id, d] of Object.entries(CARDS)) if (['M', 'X', 'L', 'J', 'R'].includes(d.type)) eq('ATKがある ' + d.name, d.power >= 0, true);
 console.log(`${ok}件 正しい / ${bad.length}件 まちがい`); bad.forEach(b => console.log(' ×', b)); process.exit(bad.length ? 1 : 0);

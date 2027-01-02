@@ -182,11 +182,14 @@ export function legal(S, p) {
   return [];
 }
 
+/* 相手が自分のターンに次の手を考えている間も、条件とコストが合えば、ブレイクカードと起動効果をいつでも割りこんで使える */
+export function free(S, p) { const pr = S.prompt; return S.winner == null && pr && pr.p !== p && pr.kind === 'main' && !S.stack.length && !S.battle ? plays(S, p) : []; }
+
 /* ---- 操作を受けつける。だめなら理由の文字列、通れば null ---- */
 export function act(S, p, A) {
-  const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return '今は操作できません';
+  const pr = S.prompt; if (S.winner != null || !pr) return '今は操作できません'; const cut = pr.p !== p ? free(S, p) : null; if (cut && !cut.length) return '今は操作できません';
   if (A.a === 'block' && A.iid == null) A.iid = null;
-  const m = legal(S, p).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'summon' || !!x.tru === !!A.tru));
+  const m = (cut || legal(S, p)).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'summon' || !!x.tru === !!A.tru));
   if (!m) return 'その操作はできません';
   if (m.tgts && !m.tgts.includes(A.tgt)) return '対象が正しくありません';
   const P = S.P[p], o = 1 - p, uniq = a => Array.isArray(a) && new Set(a).size === a.length;
@@ -384,7 +387,7 @@ export function view(S, p) {
     stack: S.stack.map(it => ({ k: it.k, p: it.p, c: cv(it.iid), tgt: it.tgt })),
     battle: S.battle && { ...S.battle },
     prompt: pr && { p: pr.p, kind: pr.kind, aft: pr.aft, ...(RULES.attackPhase && pr.p === p && pr.kind === 'main' && S.phase === 'main1' && (S.turnNo > 1 || RULES.firstTurnAttack) ? { atk: S.P[p].field.filter(i => canAttack(S, i)) } : {}), ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
-    log: S.log.slice(-60), ev: (S.ev || []).slice(),
+    free: pr && pr.p !== p ? free(S, p) : [], log: S.log.slice(-60), ev: (S.ev || []).slice(),
   };
 }
 

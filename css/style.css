@@ -137,7 +137,7 @@ button{cursor:pointer;touch-action:manipulation}
 .hd.ty span:first-child{font-family:var(--cap);font-size:6.6cqw;letter-spacing:.16em}
 .big.tB .hd.ty{--tc:#2a2436;text-shadow:0 1px 0 rgba(255,255,255,.5)}
 .bmid{flex:1 1 0;display:grid;grid-template-columns:10.4cqw minmax(0,1fr) 10.4cqw;grid-template-rows:minmax(0,1fr);gap:1.4cqw;min-height:0}
-.big .b2,.big .b3{--dir:90deg;writing-mode:vertical-rl;padding:2.6cqw 0;font-size:5.8cqw}
+.big .b2,.big .b3{--dir:90deg;writing-mode:vertical-rl;-webkit-text-orientation:sideways;text-orientation:sideways;padding:2.6cqw 0;font-size:5.8cqw}
 .big .b2 i,.big .b3 i{margin:0 0 1.4cqw}
 .big .b2{transform:rotate(180deg)}
 .big.tJ .b2{--l1:#3a3c46;--lc:#101116;--l2:#000;--tc:#fff;text-shadow:none;font-family:var(--serif)} .big.tJ .b3{--l1:#fff;--lc:#eef0f5;--l2:#c4c8d4;--tc:#111;text-shadow:none;font-family:var(--serif)}
@@ -166,7 +166,6 @@ p+.btag{margin-top:1.6cqw}
 .jfx .bfx{font-size:3.7cqw;padding:2cqw 2.2cqw}
 .jfx .jk{background:#17181d;color:#f1ece1;box-shadow:inset 0 2px 0 #55575f}.jfx .jk .btag b{background:#f4f4f6;color:#111}
 .jfx .btag{gap:.35em;font-size:.9em;white-space:nowrap}.jfx .btag b{font-size:.86em;letter-spacing:.06em;padding:.22em .5em .08em;line-height:1.2}.jfx .btag span{font-weight:700}
-.big .bmid u{display:inline-block;text-decoration:none;transform:rotate(-90deg)}
 .bfx{word-break:auto-phrase;line-break:strict;text-wrap:pretty}
 /* 下の2マス */
 .zbot{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw;min-height:0}
