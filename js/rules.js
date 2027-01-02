@@ -8,6 +8,7 @@ export const RULES = {
   fieldMax: 5,         // モンスターゾーンの枚数
   deckMin: 40, deckMax: 60,
   resetBothCosts: false,   // true: リセットフェイズにお互いのコストが10になる / false: ターンの人だけ
+  discAny: true,           // ターンの終わりに、手札のどのカードでも、コストを支払わずに何枚でも捨てられる（作者に確認済み）。捨てたカードの効果は発動しない / false: メモどおり、ブレイク数枚（コストを支払う）かエクス1枚のどちらか
   attackPhase: false,      // false: アタックフェイズは無い。自分のターン中なら、召喚や効果の合間にいつでも攻撃できる（作者に確認済み） / true: メイン→アタック→メイン2 の順に進む
   firstTurnAttack: false,  // 先攻1ターン目に攻撃できるか
   summonSick: false,       // true: 召喚したターンは攻撃できない

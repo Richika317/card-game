@@ -24,8 +24,9 @@ export function quick(S, p) {
     case 'target': { const t = L[0].tgts; return { a: 'target', tgt: best(t, i => S.C[i].o === o ? pw(i) : (d(i).cost || 0) * 1000 + (d(i).power || 0)) }; }
     case 'enddisc': {   // 手札が詰まっていたら1枚捨てて回す（手札5枚だと引けないので）
       const m = L[0];
-      if (m.ex.length && (P.hand.some(i => d(i).type === 'L') || P.hand.length >= 5)) return { a: 'disc', iids: [m.ex[0]] };
-      if (P.hand.length >= 5 && m.breaks.length) return { a: 'disc', iids: [best(m.breaks, i => -d(i).cost)] };
+      const H = m.breaks, ex = m.ex.length ? m.ex : H.filter(i => d(i).type === 'X'); if (ex.length && (P.hand.some(i => d(i).type === 'L') || P.hand.length >= 5)) return { a: 'disc', iids: [ex[0]] };
+      const z = m.breaks.filter(i => d(i).revive), br = m.breaks.filter(i => d(i).type === 'B'); if (z.length) return { a: 'disc', iids: [z[0]] };   // ゾンビ兵はエンドゾーンに置いておく
+      if (P.hand.length >= 5 && br.length) return { a: 'disc', iids: [best(br, i => -d(i).cost)] };
       return { a: 'disc', iids: [] };
     }
     case 'block': {

@@ -161,7 +161,7 @@ export function canAttack(S, i) {
   return c.atkT !== S.turnNo || (kw(S, i, 'twice') && c.atkN < 2);
 }
 const blockers = S => { const B = S.battle; return S.P[1 - B.p].field.filter(i => i !== B.t && S.C[i].ok && !kw(S, i, 'noBlk') && !(S.C[i].blkT === S.turnNo && S.C[i].blkN >= RULES.blocksPerTurn)); };
-function discOpts(S, p) { const P = S.P[p]; return { breaks: P.hand.filter(i => D(S.C[i].id).type === 'B' && costOf(S, D(S.C[i].id), true) <= P.cost), ex: P.hand.filter(i => D(S.C[i].id).type === 'X') }; }
+function discOpts(S, p) { const P = S.P[p]; return RULES.discAny ? { breaks: P.hand.slice(), ex: [] } : { breaks: P.hand.filter(i => D(S.C[i].id).type === 'B' && costOf(S, D(S.C[i].id), true) <= P.cost), ex: P.hand.filter(i => D(S.C[i].id).type === 'X') }; }
 
 export function legal(S, p) {
   const pr = S.prompt; if (S.winner != null || !pr || pr.p !== p) return [];
@@ -209,7 +209,7 @@ export function act(S, p, A) {
     const ids = A.iids || []; if (!uniq(ids)) return '捨てるカードが正しくありません';
     const ex = ids.filter(i => m.ex.includes(i)), br = ids.filter(i => m.breaks.includes(i));
     if (ex.length + br.length !== ids.length || (ex.length && br.length) || ex.length > 1) return 'ブレイクカード数枚か、エクスカード1枚のどちらかです';
-    if (br.reduce((s, i) => s + costOf(S, D(S.C[i].id), true), 0) > P.cost) return 'コストが足りません';
+    if (!RULES.discAny && br.reduce((s, i) => s + costOf(S, D(S.C[i].id), true), 0) > P.cost) return 'コストが足りません';
   }
 
   S.prompt = null;
@@ -263,7 +263,7 @@ export function act(S, p, A) {
     case 'endturn': S.flow.push({ t: 'endphase' }); break;
     case 'disc': {
       const ids = A.iids || [];
-      for (const i of ids) { const d = D(S.C[i].id); if (d.type === 'B') P.cost -= costOf(S, d, true); log(S, pn(S, p) + 'は' + nm(S, i) + 'をエンドゾーンへ捨てた'); move(S, i, 'end'); }
+      for (const i of ids) { const d = D(S.C[i].id); if (!RULES.discAny && d.type === 'B') P.cost -= costOf(S, d, true); log(S, pn(S, p) + 'は' + nm(S, i) + 'をエンドゾーンへ捨てた'); move(S, i, 'end'); }
       break;
     }
   }

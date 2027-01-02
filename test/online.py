@@ -49,6 +49,7 @@ with sync_playwright() as p:
             res[k]=step(pg); pg.wait_for_timeout(25)
             if res[k]=='target' and shots<1: shots+=1
         n+=1
+        if n%200==0: print(n,res,H.inner_text('.say') if H.query_selector('.say') else '',flush=True)
         if RELOAD and n%23==7 and 'end' not in res:
             pg=(H,G)[(n//23)%2]; pg.reload(); pg.wait_for_selector('.hpt',timeout=8000); reloads+=1
             (G if pg is H else H).wait_for_timeout(150)

@@ -624,7 +624,7 @@ function gameHtml() {
   else if (pr.kind === 'block') say = `《${esc(CARDS[ix[V.battle.a].id].name)}》${V.battle.t === 'P' ? 'の直接攻撃' : 'が《' + esc(CARDS[ix[V.battle.t].id].name) + '》に攻撃'}。${L.some(x => x.a === 'block' && x.iid != null) ? 'ブロックできます' : 'カードを使えます'}`;
   else if (pr.kind === 'order') say = '先攻か後攻を選ぶ';
   else if (pr.kind === 'mull') say = '引き直すカードを選ぶ（1度だけ）';
-  else if (dis) { const n = dis.chosen.length, k = dis.chosen.reduce((s, i) => s + (CARDS[ix[i].id].type === 'B' ? pay(V, CARDS[ix[i].id], true) : 0), 0); say = n ? `${n}枚を捨てる（コスト${k}を払う）` : '捨てたいブレイクかエクスがあれば選ぶ'; }
+  else if (dis) say = dis.chosen.length ? `${dis.chosen.length}枚を捨てる` : 'いらないカードがあれば選んで捨てる';
   else if (pr.kind === 'target') say = '効果の対象を選ぶ';
   /* 右の丸いボタン。いま押すと何が起きるかだけを書く */
   const turnB = (act, a, b) => `<button class="turn" ${act}>${TURN_SVG}<span>${a}<br>${b}</span><i class="left" aria-hidden="true"></i></button>`;
@@ -717,8 +717,8 @@ function deal() {
 const IDLE = 10000; let idle = null;
 function idleEnd() {
   const V = st.V, pr = V && V.prompt, on = st.screen === 'game' && st.sess && !st.busy && !st.sheet && st.sel == null && !st.pick && V.winner == null && pr && pr.p === V.me && pr.kind === 'main' && (pr.legal || []).every(x => x.a === 'endturn');
-  if (!on) { if (idle) { clearInterval(idle.t); idle = null; const e = document.querySelector('.turn .left'); if (e) e.classList.remove('on'); } return; }
-  const show = () => { const e = document.querySelector('.turn .left'), n = Math.ceil((idle.at - performance.now()) / 1000); if (e) { e.classList.add('on'); e.textContent = Math.max(0, n); } if (n <= 0) { clearInterval(idle.t); idle = null; st.autoEnd = V.turnNo; send({ a: 'endturn' }); } };
+  if (!on) { if (idle) { clearInterval(idle.t); idle = null; const e = document.querySelector('.turn .left'); if (e) e.style.display = ''; } return; }
+  const show = () => { const e = document.querySelector('.turn .left'), n = Math.ceil((idle.at - performance.now()) / 1000); if (e) { e.style.display = 'grid'; e.textContent = Math.max(0, n); } if (n <= 0) { clearInterval(idle.t); idle = null; st.autoEnd = V.turnNo; send({ a: 'endturn' }); } };
   if (!idle || idle.n !== V.turnNo) { if (idle) clearInterval(idle.t); idle = { n: V.turnNo, at: performance.now() + IDLE + (st.hold || 0) }; idle.t = setInterval(() => idle && show(), 250); } show();
 }
 function afterGame() {
@@ -752,7 +752,7 @@ function rulesHtml() {
   return `<main class="dbld" style="grid-template-rows:auto minmax(0,1fr) auto"><header class="dh"><h2 class="gt">あそびかた</h2></header><div class="scroll"><div class="rules">
   ${sec('勝ち負け', [`HPは${RULES.hp}。相手のHPを0にすると勝ち。`, 'デッキが無くなった人は負け。'])}
   ${sec('始めかた', ['5枚引き、いらないカードを1度だけ引き直せる。', 'コイントスで勝った人が、先攻か後攻を選ぶ。'])}
-  ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターの召喚、カードの使用、攻撃を、好きな順番でできる。攻撃は1体につき1回。先攻の1ターン目は攻撃できない。', '<b>エンド</b>　ブレイクカード（コストを支払う）か、エクスカード1枚を捨てられる。そのあと、<b>お互いのコストが' + RULES.cost + 'に回復する</b>。相手のターンにも、ブレイクカードや効果を使える。'])}
+  ${sec('ターンの流れ', ['<b>リセット</b>　コストが' + RULES.cost + 'に戻る。', `<b>ドロー</b>　手札が${RULES.hand}枚になるまで引く。`, '<b>メイン</b>　モンスターの召喚、カードの使用、攻撃を、好きな順番でできる。攻撃は1体につき1回。先攻の1ターン目は攻撃できない。', '<b>エンド</b>　いらない手札を、何枚でも捨てられる。コストはかからず、捨てたカードの効果は発動しない。そのあと、<b>お互いのコストが' + RULES.cost + 'に回復する</b>。相手のターンにも、ブレイクカードや効果を使える。'])}
   ${sec('戦闘', ['ATKの大きいほうが勝ち、負けたモンスターはエンドゾーンへ。同じなら両方。', '<b>戦闘に勝つと、そのモンスターのLvが1上がる</b>（Lv3まで）。攻撃しても、ブロックしても上がる。相打ちでは上がらない。Lvが変わるとATKも変わる。', '<b>カードの向きでLvが分かる。</b>Lv1は正面、Lv2は右に倒す、Lv3は左に倒す。ジャッジメントはブラックが右、ホワイトが左。場を離れるとLv1（正面）に戻る。', 'プレイヤーへの直接攻撃は1ダメージ。', '攻撃されたら、ほかのモンスターでブロックできる（1体につき1ターン1回）。', '「強制勝利」はATKに関係なく戦闘に勝つ。'])}
   ${sec('カードの種類', ['<b>モンスター</b>　コストを支払って召喚する。', '<b>ブレイク</b>　使い切りのカード。条件とコストが合えば、<b>自分のターンでも相手のターンでも、いつでも使える</b>。使えるカードは光る。', '<b>エクス</b>　手札とフィールドのモンスターを、合計コストが EXTRA COST 以上になるようエンドゾーンへ送って出す。', '<b>リミット</b>　エンドゾーンのエクスカードを OVER COST の枚数だけ封印して出す。', '<b>トゥルー</b>　コストを支払って出すか、デッキの上から T-COST の枚数を使ってトゥルー召喚する。', '<b>ジャッジメント</b>　自分のHPで、ブラックかホワイトに変わる。', '<b>フィールド</b>　場に1枚だけ。効果はお互いにかかる。'])}
   <section class="mkl"><h2>マークの意味</h2><p>カードの上のマークで、どんな効果か分かる。場に出たあとは、まだ働く効果のマークだけが残る。うすいマークは、書いてあるレベルになると働く。</p><dl>${Object.keys(MARKS).filter(k => Object.values(CARD_MARKS).some(a => a.some(m => m[0] === k))).map(k => `<dt><i class="mk ${MARKS[k].c || ''}${MARKS[k].x ? ' no' : ''}">${glyph(k)}</i></dt><dd>${MARKS[k].d}</dd>`).join('')}</dl><p class="cr">マークの絵柄：<a href="https://game-icons.net" target="_blank" rel="noopener">Game Icons</a>（CC BY 3.0）</p></section>
@@ -828,11 +828,6 @@ $app.addEventListener('click', ev => {
       const k = pk.chosen.indexOf(i); if (k >= 0) pk.chosen.splice(k, 1);
       else {
         if (pk.kind === 'lim' && pk.chosen.length >= pk.m.over) pk.chosen.shift();                    // 決まった枚数だけ。多く押したら先に選んだ物と入れかえる
-        if (pk.kind === 'disc') {                                                                     // ブレイク数枚か、エクス1枚のどちらか
-          const H = index(V), ty = j => CARDS[H[j].id].type, co = j => pay(V, CARDS[H[j].id], true);
-          pk.chosen = ty(i) === 'X' ? [] : pk.chosen.filter(j => ty(j) !== 'X');
-          if (ty(i) === 'B' && pk.chosen.reduce((n, j) => n + co(j), co(i)) > V.P[V.me].cost) { toast('捨てるコストが足りません'); return; }
-        }
         pk.chosen.push(i);
       }
       return render(); }
@@ -841,7 +836,7 @@ $app.addEventListener('click', ev => {
       const o = !pk.forced && pk.A.a === 'attack' && L.find(x => x.a === 'attack' && x.iid === i); if (o && i !== pk.A.iid) return doAct(o);   // 攻撃するモンスターを選び直す
       if (!pk.forced) { st.pick = null; render(); } return;
     }
-    if (pk && pk.kind === 'disc') { toast('捨てられるのは、コストを払えるブレイクと、エクスだけです'); return; }
+    if (pk && pk.kind === 'disc') { toast('捨てるのは手札のカードだけです'); return; }
     if (i === 'P') return;
     if (!st.sheet && !st.busy) {
       const mv = L.filter(x => x.iid === i); if (mv.length === 1 && mv[0].a === 'attack') return doAct(mv[0]);            // 攻撃しかできないなら、すぐ相手を選ぶ
