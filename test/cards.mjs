@@ -34,7 +34,7 @@ function settle(S, tgt) {
 }
 const names = (S, p, z) => S.P[p][z].map(i => CARDS[S.C[i].id].name);
 const can = (S, p, f) => legal(S, p).some(f);
-const toNext = (S, stop) => { for (let k = 0; k < 80 && S.winner == null && !stop(S); k++) { const pr = S.prompt; act(S, pr.p, pr.kind === 'main' ? { a: 'next' } : pr.kind === 'enddisc' ? { a: 'disc', iids: [] } : pr.kind === 'block' ? { a: 'block', iid: null } : pr.kind === 'target' ? { a: 'target', tgt: pr.opts[0] } : { a: 'pass' }); } };
+const toNext = (S, stop) => { for (let k = 0; k < 80 && S.winner == null && !stop(S); k++) { const pr = S.prompt; act(S, pr.p, pr.kind === 'main' ? { a: 'endturn' } : pr.kind === 'enddisc' ? { a: 'disc', iids: [] } : pr.kind === 'block' ? { a: 'block', iid: null } : pr.kind === 'target' ? { a: 'target', tgt: pr.opts[0] } : { a: 'pass' }); } };
 const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操作が断られた：' + e + ' ' + JSON.stringify(A)); settle(S, t); return e; };
 
 { // コスト1
@@ -43,8 +43,8 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ me: { hand: ['b103'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('わらわら', [names(S, 0, 'field'), names(S, 0, 'end')], [['子分', '子分'], ['わらわら']]);
   [S, x] = scene({ me: { hand: ['b103'], field: ['c501', 'c501', 'c501', 'c501'] } }); go(S, { a: 'play', iid: x.mehand[0] }); eq('わらわら満員', S.P[0].field.length, 5);
   [S, x] = scene({ me: { hand: ['b104'] }, op: { field: ['c501'] } }); eq('足払いは自分のターンに使えない', can(S, 0, a => a.a === 'play'), false);
-  toNext(S, S => S.turn === 1 && S.phase === 'attack' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); eq('足払い', can(S, 1, a => a.a === 'attack' && a.iid === x.opfield[0]), false);
-  [S, x] = scene({ me: { hand: ['b105'] }, op: { field: ['c501'] } }); toNext(S, S => S.turn === 1 && S.phase === 'attack' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0] }); act(S, 1, { a: 'attack', iid: x.opfield[0], tgt: 'P' }); settle(S); eq('見切り', S.P[0].hp, RULES.hp);
+  toNext(S, S => S.turn === 1 && S.prompt.kind === 'prio' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); eq('足払い', can(S, 1, a => a.a === 'attack' && a.iid === x.opfield[0]), false);
+  [S, x] = scene({ me: { hand: ['b105'] }, op: { field: ['c501'] } }); toNext(S, S => S.turn === 1 && S.prompt.kind === 'prio' && S.prompt.p === 0); go(S, { a: 'play', iid: x.mehand[0] }); act(S, 1, { a: 'attack', iid: x.opfield[0], tgt: 'P' }); settle(S); eq('見切り', S.P[0].hp, RULES.hp);
 }
 { // コスト2
   let [S, x] = scene({ me: { end: ['c201'], hand: ['c201'] } }); go(S, { a: 'summon', iid: x.meend[0] }); eq('ゾンビ兵 エンドから', [S.C[x.meend[0]].lv, kw(S, x.meend[0], 'force')], [2, true]); go(S, { a: 'summon', iid: x.mehand[0] }); eq('ゾンビ兵 手札から', [S.C[x.mehand[0]].lv, kw(S, x.mehand[0], 'force')], [1, false]);
@@ -118,13 +118,13 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   [S, x] = scene({ fz: 'f01', me: { hand: ['f02'] } }); go(S, { a: 'field', iid: x.mehand[0] }); eq('フィールドの張りかえ', [S.C[S.fz].id, names(S, 0, 'end')], ['f02', ['天空']]);
 }
 { // 基本ルール
-  let [S, x] = scene({ turnNo: 1, me: { field: ['c501'] } }); act(S, 0, { a: 'next' }); eq('先攻1ターン目は攻撃できない', S.phase !== 'attack', true);
+  let [S, x] = scene({ turnNo: 1, me: { field: ['c501'] } }); eq('先攻1ターン目は攻撃できない', can(S, 0, a => a.a === 'attack'), false);
   [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c501'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('同じATKは相打ち', [S.P[0].field.length, S.P[1].field.length], [0, 0]);
   [S, x] = scene({ me: { field: ['c501'] }, op: { field: ['c801'] }, phase: 'attack' }); act(S, 0, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); act(S, 1, { a: 'block', iid: x.opfield[0] }); settle(S); eq('ブロック', [S.P[1].hp, names(S, 0, 'end')], [RULES.hp, ['重装騎士']]);
   [S, x] = scene({ me: { hand: ['c403'], field: ['c403'] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); go(S, { a: 'eff', iid: x.mefield[0] }); eq('手札に戻したら新しいカード扱い', [S.C[x.mefield[0]].atkT, S.C[x.mefield[0]].useT], [0, 0]);
   [S, x] = scene({ me: { hand: ['b303'] }, op: { field: ['c502'], hand: ['b402'] }, cost: [10, 10] }); act(S, 0, { a: 'play', iid: x.mehand[0], tgt: x.opfield[0] }); act(S, 1, { a: 'play', iid: x.ophand[0], tgt: x.opfield[0] }); settle(S); eq('後出し先処理', [names(S, 1, 'hand'), S.P[1].end.length], [['魔導士'], 1]);
   [S, x] = scene({ me: { field: ['c501'] }, phase: 'attack', hp: [10, 1] }); go(S, { a: 'attack', iid: x.mefield[0], tgt: 'P' }); eq('HP0で勝ち', S.winner, 0);
-  [S, x] = scene(); S.P[1].deck.length = 0; S.P[1].deck.push(...[]); act(S, 0, { a: 'next' }); eq('デッキ切れ', S.winner, 0);
+  [S, x] = scene(); S.P[1].deck.length = 0; S.P[1].deck.push(...[]); act(S, 0, { a: 'endturn' }); eq('デッキ切れ', S.winner, 0);
   eq('変なデッキを断る', [deckErrors(Array(40).fill('constructor')).length > 0, deckErrors([1, 2, null]).length > 0], [true, true]);
   [S, x] = scene({ op: { hand: ['c1001'] } }); eq('相手の手札は見えない', JSON.stringify(view(S, 0)).includes('c1001'), false);
 }
@@ -147,7 +147,11 @@ const go = (S, A, t) => { const e = act(S, S.prompt.p, A); if (e) bad.push('操�
   eq('コイントスはかたよらない ' + n, Math.abs(n[0] - 200) < 50, true);
 }
 { // ターン終わりに捨てる時の支払い。《夜のお花畑》は「支払うすべてのカード」なので+1、《蒼の魔方陣》は「使用コスト」なのでそのまま
+  RULES.endRecover = false;
   for (const [fz, left] of [[undefined, 9], ['f07', 8], ['f08', 9]]) { const [S, x] = scene({ fz, me: { hand: ['b103'] } }); act(S, 0, { a: 'endturn' }); for (let k = 0; k < 9 && S.prompt.kind !== 'enddisc'; k++) act(S, S.prompt.p, { a: 'pass' }); act(S, 0, { a: 'disc', iids: x.mehand }); eq('捨てる支払い ' + (fz ? CARDS[fz].name : 'なし'), [S.P[0].cost, S.C[x.mehand[0]].z], [left, 'end']); }
+  RULES.endRecover = true;
+  { const [S] = scene({}); S.P[0].cost = 2; S.P[1].cost = 3; act(S, 0, { a: 'endturn' }); for (let k = 0; k < 20 && S.turn === 0; k++) act(S, S.prompt.p, S.prompt.kind === 'enddisc' ? { a: 'disc', iids: [] } : { a: 'pass' }); eq('ターンの終わりに、お互いのコストが回復', [S.turn, S.P[0].cost, S.P[1].cost], [1, 10, 10]); }
+  { const [S] = scene({}); S.P[0].cost = 14; act(S, 0, { a: 'endturn' }); for (let k = 0; k < 20 && S.turn === 0; k++) act(S, S.prompt.p, S.prompt.kind === 'enddisc' ? { a: 'disc', iids: [] } : { a: 'pass' }); eq('10より多いコストは減らない', S.P[0].cost, 14); }
   // 戦闘の結果（演出に渡す）
   for (const [a, b, ko] of [['c501', 'c301', 2], ['c301', 'c901', 1], ['c501', 'c501', 3], ['c901', 'c302', 2]]) { const [S, x] = scene({ me: { field: [a] }, op: { field: [b] }, phase: 'attack' }); go(S, { a: 'attack', iid: x.mefield[0], tgt: x.opfield[0] }); eq('戦闘の結果 ' + a + b, S.ev.find(e => e.k === 'hit').ko, ko); }
 }

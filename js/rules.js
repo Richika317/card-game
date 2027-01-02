@@ -3,10 +3,12 @@
 export const RULES = {
   hp: 20,              // 初期HP（これより上には回復しない）
   cost: 10,            // リセットフェイズに戻るコスト
+  endRecover: true,    // ターンが終わるたびに、お互いのコストを回復する（そのコストで相手のターンにブレイクなどを使う。作者に確認済み）
   hand: 5,             // ドローフェイズにこの枚数まで引く
   fieldMax: 5,         // モンスターゾーンの枚数
   deckMin: 40, deckMax: 60,
   resetBothCosts: false,   // true: リセットフェイズにお互いのコストが10になる / false: ターンの人だけ
+  attackPhase: false,      // false: アタックフェイズは無い。自分のターン中なら、召喚や効果の合間にいつでも攻撃できる（作者に確認済み） / true: メイン→アタック→メイン2 の順に進む
   firstTurnAttack: false,  // 先攻1ターン目に攻撃できるか
   summonSick: false,       // true: 召喚したターンは攻撃できない
   blocksPerTurn: 1,        // 1体のモンスターが1ターンにブロックできる回数

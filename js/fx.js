@@ -6,7 +6,13 @@ import { CARDS } from './cards.js';
 import { shape } from './marks.js';
 
 const R = Math.random, TAU = Math.PI * 2, rnd = (a, b) => a + R() * (b - a), now = () => performance.now();
-export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* 演出の量。on＝全部／calm＝画面のゆれ・光の点滅・集中線だけを無くす／off＝動きなし（テスト用にも使う）。
+   端末の「動きを減らす」設定がある時も、攻撃やカードを使った事が分かるように、はじめは calm にする（off にはしない） */
+const saved = () => { try { return JSON.parse(localStorage.getItem('cg_fx')); } catch (e) { return null; } };
+let mode = ['on', 'calm', 'off'].includes(saved()) ? saved() : matchMedia('(prefers-reduced-motion:reduce)').matches ? 'calm' : 'on';
+export const fxMode = () => mode, calm = () => mode !== 'on', off = () => mode === 'off';
+export function setFxMode(m) { mode = m; try { localStorage.setItem('cg_fx', JSON.stringify(m)); } catch (e) {} document.documentElement.classList.toggle('still', m === 'off'); }
+document.documentElement.classList.toggle('still', mode === 'off');
 let cv, c, app, view, items = [], raf = 0, sprites = {}, pics = {};
 /* 端末が重そうなら、粒の数と絵の細かさを自動で下げる（Q＝1がふつう） */
 let Q = 1, slow = 0, lastT = 0; const many = n => Math.max(1, Math.round(n * Q));
@@ -158,7 +164,7 @@ export function trail(a, b, w, col, { delay = 0, run = 130, life = 460 } = {}) {
 const P2 = {}; export function word(x, y, text, col, { delay = 0, life = 1050, size: z = 30, mark, num } = {}) {   // num＝HPの増減。後ろの帯を付けず、数字の書体で出す
   y = Math.max(z, Math.min(view.H - z, y)); const m = mark && shape(mark); if (m && !P2[mark]) P2[mark] = new Path2D(m);
   add(life, p => {
-    const s = calm() ? 1 : p < .09 ? 2 - p / .09 : p < .15 ? 1 - .06 * Math.sin((p - .09) / .06 * Math.PI) : 1, a = p < .05 ? p / .05 : p > .78 ? (1 - p) / .22 : 1; c.font = `800 ${z}px ${num ? '"Num",' : ''}"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif`; c.textBaseline = 'middle'; const w = c.measureText(text).width, iw = m ? z * 1.25 : 0, T = w + iw, X = Math.max(T / 2 + 14, Math.min(view.W - T / 2 - 14, x));
+    const s = off() ? 1 : p < .09 ? 2 - p / .09 : p < .15 ? 1 - .06 * Math.sin((p - .09) / .06 * Math.PI) : 1, a = p < .05 ? p / .05 : p > .78 ? (1 - p) / .22 : 1; c.font = `800 ${z}px ${num ? '"Num",' : ''}"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif`; c.textBaseline = 'middle'; const w = c.measureText(text).width, iw = m ? z * 1.25 : 0, T = w + iw, X = Math.max(T / 2 + 14, Math.min(view.W - T / 2 - 14, x));
     c.translate(X, y - (p > .78 ? (p - .78) * 60 : 0)); c.scale(s, s); c.globalAlpha = a * .8; const g = c.createLinearGradient(-T * .8, 0, T * .8, 0); g.addColorStop(0, 'rgba(6,7,12,0)'); g.addColorStop(.25, 'rgba(6,7,12,.95)'); g.addColorStop(.75, 'rgba(6,7,12,.95)'); g.addColorStop(1, 'rgba(6,7,12,0)'); if (!num) { c.fillStyle = g; c.fillRect(-T * .8, -z * .72, T * 1.6, z * 1.44); }
     c.globalAlpha = a; if (m) { c.save(); const k = z * 1.05 / 512; c.translate(-T / 2, -z * .54); c.scale(k, k); c.fillStyle = col; c.fill(P2[mark]); c.restore(); }
     c.lineJoin = 'round'; c.lineWidth = z * .2; c.strokeStyle = '#0a0b10'; c.strokeText(text, -T / 2 + iw, 0); c.fillStyle = col; c.fillText(text, -T / 2 + iw, 0); c.lineWidth = z * .02;
@@ -174,6 +180,11 @@ export function swirl(b, col, { delay = 0, n = 40, life = 800 } = {}) {
 }
 export function shot(a, b, col, { delay = 0, life = 260, size: s = 16 } = {}) {
   const sp = sprite(col); add(life, p => { for (let i = 0; i < 12; i++) { const k = p * p - i * .03; if (k < 0) break; const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 40, z = s * (1 - i / 12) * 2; c.globalAlpha = 1 - i / 12; c.drawImage(sp, x - z, y - z, z * 2, z * 2); } }, delay);
+}
+/* ねらい：選ばれた物の四すみを、かぎ括弧がせばまって囲む */
+export function lock(b, col, { delay = 0, life = 900 } = {}) {
+  const w = (b.r - b.l) / 2 + 8, h = (b.b - b.t) / 2 + 8, q = Math.min(w, h) * .55;
+  add(life, p => { const k = 1 + (1 - out(Math.min(1, p * 3.2))) * 1.5, a = p < .1 ? p * 10 : p > .75 ? (1 - p) * 4 : 1; c.translate(b.x, b.y); c.scale(k, k); c.lineCap = 'square'; for (const [W, C, A] of [[11, '#000', .55], [6, col, 1], [2, '#fff', .9]]) { c.globalAlpha = a * A; c.strokeStyle = C; c.lineWidth = W; c.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(x * w, y * (h - q)); c.lineTo(x * w, y * h); c.lineTo(x * (w - q), y * h); } c.stroke(); } }, delay, 2);
 }
 /* 絵がくだけ散る */
 export function shatter(b, id, tier = 1, { delay = 0, dx = 0, dy = 0, turn = 0 } = {}) {   // turn＝倒れているカードの角度

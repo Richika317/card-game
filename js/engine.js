@@ -174,8 +174,8 @@ export function legal(S, p) {
     case 'block': return [...pr.opts.map(i => ({ a: 'block', iid: i })), { a: 'block', iid: null }, ...plays(S, p)];
     case 'main': {
       const r = [...summons(S, p), ...plays(S, p)];
-      if (S.phase === 'attack') for (const i of S.P[p].field) if (canAttack(S, i)) r.push({ a: 'attack', iid: i, tgts: ['P', ...S.P[1 - p].field] });
-      r.push({ a: 'next' }); if (S.phase !== 'main2') r.push({ a: 'endturn' });
+      if (S.phase === 'attack' || (!RULES.attackPhase && (S.turnNo > 1 || RULES.firstTurnAttack))) for (const i of S.P[p].field) if (canAttack(S, i)) r.push({ a: 'attack', iid: i, tgts: ['P', ...S.P[1 - p].field] });
+      if (RULES.attackPhase) r.push({ a: 'next' }); if (S.phase !== 'main2') r.push({ a: 'endturn' });
       return r;
     }
   }
@@ -190,7 +190,7 @@ export function act(S, p, A) {
   if (!m) return 'その操作はできません';
   if (m.tgts && !m.tgts.includes(A.tgt)) return '対象が正しくありません';
   const P = S.P[p], o = 1 - p, uniq = a => Array.isArray(a) && new Set(a).size === a.length;
-  const again = () => { if (pr.kind === 'main') S.flow.push({ t: 'main' }); else if (pr.kind === 'prio') S.flow.push({ t: 'prio', p }); else if (pr.kind === 'block') S.flow.push({ t: 'block' }); };
+  const again = () => { if (pr.kind === 'main') S.flow.push({ t: 'main' }); else if (pr.kind === 'prio') S.flow.push({ t: 'prio', p, aft: pr.aft }); else if (pr.kind === 'block') S.flow.push({ t: 'block' }); };
   const push = it => { if (it.tgt != null) it.tz = S.C[it.tgt].z; it.sz = S.C[it.iid].z; S.stack.push(it); };
 
   // 先に中身を確かめる（ここより下は状態を書きかえる）
@@ -239,7 +239,7 @@ export function act(S, p, A) {
       else if (m.over) { for (const i of A.mats) { log(S, nm(S, i) + 'を封印した'); move(S, i, 'seal'); } }
       else P.cost -= costOf(S, d);
       const from = S.C[A.iid].z; move(S, A.iid, 'limbo'); log(S, pn(S, p) + 'は' + nm(S, A.iid) + 'を召喚した');
-      push({ k: 'summon', p, iid: A.iid, from, tru: !!m.tru }); again(); S.flow.push({ t: 'chain', p: o }); break;
+      push({ k: 'summon', p, iid: A.iid, from, tru: !!m.tru }); again(); if (!RULES.attackPhase) S.flow.push({ t: 'prio', p: o, aft: A.iid }); S.flow.push({ t: 'chain', p: o }); break;   // aft：召喚が終わって効果も出しきったあと、相手がカードを使える時
     }
     case 'attack': {
       const c = S.C[A.iid]; if (c.atkT !== S.turnNo) { c.atkT = S.turnNo; c.atkN = 0; } c.atkN++;
@@ -251,7 +251,7 @@ export function act(S, p, A) {
     case 'block':
       if (A.iid != null) { const c = S.C[A.iid]; if (c.blkT !== S.turnNo) { c.blkT = S.turnNo; c.blkN = 0; } c.blkN++; S.battle.b = A.iid; log(S, nm(S, A.iid) + 'でブロック'); }
       break;
-    case 'target': { const t = pr.tr; push({ k: 'eff', p, iid: t.iid, key: t.key, tgt: A.tgt, x: t.x }); S.flow.push({ t: 'chain', p: o }); break; }
+    case 'target': { const t = pr.tr; ev(S, { k: 'eff', p, i: t.iid, id: S.C[t.iid].id, tgt: A.tgt }); log(S, nm(S, t.iid) + 'の効果が発動'); push({ k: 'eff', p, iid: t.iid, key: t.key, tgt: A.tgt, x: t.x }); S.flow.push({ t: 'chain', p: o }); break; }
     case 'next':
       if (S.phase === 'main1' && (S.turnNo > 1 || RULES.firstTurnAttack)) { S.phase = 'attack'; S.flow.push({ t: 'main' }, { t: 'prio', p: o }); }
       else if (S.phase === 'attack') { S.phase = 'main2'; S.flow.push({ t: 'main' }); }
@@ -288,7 +288,7 @@ const STEP = {
     S.phase = 'main1'; S.flow.push({ t: 'main' }, { t: 'prio', p: 1 - p });
   },
   main(S) { S.prompt = { p: S.turn, kind: 'main' }; },
-  prio(S, st) { if (plays(S, st.p).length) S.prompt = { p: st.p, kind: 'prio' }; },
+  prio(S, st) { if (st.aft != null && S.C[st.aft].z !== 'field') return; if (plays(S, st.p).length) S.prompt = { p: st.p, kind: 'prio', aft: st.aft }; },
   chain(S, st) { if (plays(S, st.p).length) S.prompt = { p: st.p, kind: 'chain' }; else S.flow.push({ t: 'resolve' }); },
   resolve(S) {   // あと出しから先に処理する
     if (!S.stack.length) { S.flow.push({ t: 'trig' }); return; }
@@ -353,7 +353,10 @@ const STEP = {
   },
   endphase(S) { const p = S.turn; S.phase = 'end'; S.flow.push({ t: 'cleanup' }, { t: 'enddisc', p: 1 - p }, { t: 'enddisc', p }, { t: 'prio', p: 1 - p }); },
   enddisc(S, st) { const o = discOpts(S, st.p); if (o.breaks.length || o.ex.length) S.prompt = { p: st.p, kind: 'enddisc' }; },
-  cleanup(S) { S.P[0].shield = S.P[1].shield = 0; for (const q of [0, 1]) for (const i of S.P[q].field) { S.C[i].tp = 0; S.C[i].tk = {}; } S.turn = 1 - S.turn; S.flow.push({ t: 'reset' }); },
+  cleanup(S) {
+    /* ターンが終わったら、お互いのコストを回復する。相手のターンに、そのコストでブレイクカードや効果を使える（森の神秘などで10より多く残っている時は減らさない） */
+    if (RULES.endRecover && S.P.some(E => E.cost < RULES.cost)) { for (const E of S.P) E.cost = Math.max(E.cost, RULES.cost); log(S, `お互いのコストが${RULES.cost}に回復した`); }
+    S.P[0].shield = S.P[1].shield = 0; for (const q of [0, 1]) for (const i of S.P[q].field) { S.C[i].tp = 0; S.C[i].tk = {}; } S.turn = 1 - S.turn; S.flow.push({ t: 'reset' }); },
 };
 function checkWin(S) {
   if (S.winner != null) return;
@@ -380,7 +383,7 @@ export function view(S, p) {
     fz: S.fz != null ? cv(S.fz) : null, fieldMax: fieldMax(S),
     stack: S.stack.map(it => ({ k: it.k, p: it.p, c: cv(it.iid), tgt: it.tgt })),
     battle: S.battle && { ...S.battle },
-    prompt: pr && { p: pr.p, kind: pr.kind, ...(pr.p === p && pr.kind === 'main' && S.phase === 'main1' && (S.turnNo > 1 || RULES.firstTurnAttack) ? { atk: S.P[p].field.filter(i => canAttack(S, i)) } : {}), ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
+    prompt: pr && { p: pr.p, kind: pr.kind, aft: pr.aft, ...(RULES.attackPhase && pr.p === p && pr.kind === 'main' && S.phase === 'main1' && (S.turnNo > 1 || RULES.firstTurnAttack) ? { atk: S.P[p].field.filter(i => canAttack(S, i)) } : {}), ...(pr.p === p ? { legal: legal(S, p), src: pr.tr ? pr.tr.iid : undefined } : {}) },
     log: S.log.slice(-60), ev: (S.ev || []).slice(),
   };
 }

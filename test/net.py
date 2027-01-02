@@ -22,17 +22,17 @@ const user={uid:sessionStorage.fbuid||(sessionStorage.fbuid='u'+c.slice(0,6))},a
 window.firebase={apps:[],app:()=>app,initializeApp:()=>{window.firebase.apps.push(app);return app}};
 window.__drop=ms=>{if(!up)return;up=false;conn.forEach(f=>f({val:()=>false}));setTimeout(()=>ch.postMessage({c,op:'bye'}),Math.random()*400);setTimeout(()=>{up=true;for(const p in L)if(L[p].length)raw({op:'on',p});q.splice(0).forEach(raw);conn.forEach(f=>f({val:()=>true}))},ms+450)};
 addEventListener('pagehide',()=>ch.postMessage({c,op:'bye'}))})();""".replace('LAG',str(lag))
-STEP="""()=>{const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],R=a=>a[Math.random()*a.length|0];if(!q('.game'))return 'no';if(q('.result'))return 'end';if(q('.toss'))return 'toss';
+STEP="""()=>{const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],R=a=>a[Math.random()*a.length|0];if(!q('.game'))return 'no';if(q('.lobby')){const r=q('[data-do=ready]:not([disabled]):not(.on)');if(r)r.click();return 'room'}if(q('.result'))return 'end';if(q('.toss'))return 'toss';
  const m=qa('.sheet [data-multi]:not(.chosen)'),ok=q('.sheet [data-do=multiok]:not([disabled])');
  let e=q('[data-act=first]')||(ok&&(Math.random()<.6||!m.length)?ok:null)||(m.length?R(m):null)||(qa('.sheet .tg').length?R(qa('.sheet .tg')):null)||(qa('.board .tg').length?R(qa('.board .tg')):null)||(Math.random()<.7&&qa('.cmd').length?R(qa('.cmd')):null)||(Math.random()<.6&&qa('.can,.rdy').length?R(qa('.can,.rdy')):null)||q('.turn:not([disabled])')||q('.sheet [data-do=close]');
  if(e){e.click();if(Math.random()<.2&&e.isConnected)e.click();return 'act'}return 'wait'}"""
 LOOK="()=>{const n=s=>[...document.querySelectorAll(s)].map(e=>e.textContent.trim());return document.querySelector('.game')?JSON.stringify([n('.phx .num'),n('.hpt.me .num:last-of-type'),n('.hpt.opp .num:last-of-type'),document.querySelectorAll('.zone.me .cd').length,document.querySelectorAll('.zone.opp .cd').length,n('.say')]):'no'}"
 with sync_playwright() as p:
-    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':844,'height':390},reduced_motion='reduce'); er={}; add=lambda k:er.__setitem__(k,er.get(k,0)+1)
+    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':844,'height':390},reduced_motion='reduce',storage_state={'cookies':[],'origins':[{'origin':'http://localhost:8765','localStorage':[{'name':'cg_fx','value':'"off"'}]}]}); er={}; add=lambda k:er.__setitem__(k,er.get(k,0)+1)
     ctx.route('**/fbsrv.html',lambda r:r.fulfill(body=SRV,content_type='text/html')); ctx.route('**/vendor/*.js',lambda r:r.fulfill(body='',content_type='text/javascript')); ctx.add_init_script("if(!location.pathname.includes('fbsrv')){"+FB+"}")
     S=ctx.new_page(); S.goto('http://localhost:8765/fbsrv.html'); H,G=ctx.new_page(),ctx.new_page()
     for n,pg in (('ホスト',H),('ゲスト',G)): pg.on('pageerror',lambda e,n=n:add(n+' '+str(e)[:300])); pg.on('console',lambda m,n=n:add(n+' '+m.text[:200]) if m.type=='error' and 'ERR_' not in m.text else None)
-    U='http://localhost:8765/index.html'; H.goto(U);H.fill('#name','ホスト');H.click('[data-do=host]');H.click('[data-do=mk]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.fill('#name','ゲスト');G.select_option('#deckSel','s'+str(seed%3));G.click('[data-do=rooms]');G.wait_for_selector('.rm',timeout=15000);G.click('.rm');H.wait_for_selector('[data-do=begin]',timeout=15000);H.click('[data-do=begin]')
+    U='http://localhost:8765/index.html'; H.goto(U);H.fill('#name','ホスト');H.click('[data-do=host]');H.click('[data-do=mk]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.fill('#name','ゲスト');G.select_option('#deckSel','s'+str(seed%3));G.click('[data-do=rooms]');G.wait_for_selector('.rm',timeout=15000);G.click('.rm');H.wait_for_selector('.seat.opp .pf',timeout=15000)
     t0=time.time();lk='';lt=t0;ends=0;cnt=dict(読み直し=0,回線切れ=0,入り直し=0);hist=[]
     while time.time()-t0<secs:
         r=[pg.evaluate(STEP) for pg in (H,G)]; k=H.evaluate(LOOK)+G.evaluate(LOOK)
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         if r==['end','end']:
             ends+=1; H.wait_for_timeout(900); a={H.inner_text('.result b'),G.inner_text('.result b')}
             if a not in ({'勝利','敗北'},{'引き分け'}): add('勝敗ちがい '+str(a))
-            H.click('[data-do=rematch]'); H.wait_for_timeout(700); continue
+            [pg.click('[data-do=toroom]') for pg in (H,G)]; H.wait_for_timeout(700); continue
         x=random.random(); w=random.choice((H,G)); t=round(time.time()-t0,1)
         if x<.012: w.reload(); cnt['読み直し']+=1; hist.append((t,'読み直し','HG'[w is G])); H.wait_for_timeout(300)
         elif x<.03: w.evaluate('ms=>window.__drop(ms)',random.choice([100,1500,4000])); cnt['回線切れ']+=1; hist.append((t,'切れ','HG'[w is G]))

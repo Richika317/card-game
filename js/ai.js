@@ -48,7 +48,13 @@ export function quick(S, p) {
     }
     case 'prio': {
       const st = L.find(x => x.a === 'play' && d(x.iid).ai === 'stall');
-      if (st && S.phase === 'attack') { const t = best(st.tgts, pw); if (pw(t) >= 3000) return { a: 'play', iid: st.iid, tgt: t }; }
+      if (st && S.turn !== p && !S.battle && S.phase !== 'end') { const t = best(st.tgts, pw); if (pw(t) >= 3000) return { a: 'play', iid: st.iid, tgt: t }; }
+      /* 相手のターン：コストはターンの終わりに戻るので、強いモンスターが出たらその場で除去する。ターンの終わりなら、余った除去も使う */
+      if (S.turn !== p && !S.battle) for (const x of L.filter(x => x.a === 'play' && d(x.iid).ai === 'removal')) {
+        if (!x.tgts) { if (O.field.length >= 3) return { a: 'play', iid: x.iid }; continue; }
+        const t = best(theirs(x.tgts), pw); if (t != null && pw(t) >= (S.phase === 'end' ? 3500 : 5000)) return { a: 'play', iid: x.iid, tgt: t };
+      }
+      if (S.turn !== p && S.phase === 'end') { const hl = L.find(x => x.a === 'play' && d(x.iid).ai === 'heal'); if (hl && P.hp <= RULES.hp - 2) return { a: 'play', iid: hl.iid }; }
       return { a: 'pass' };
     }
     case 'main': {
@@ -74,9 +80,9 @@ export function quick(S, p) {
         const bn = plays.find(x => d(x.iid).ai === 'buffnow'); if (bn) return { a: 'play', iid: bn.iid, tgt: best(bn.tgts, i => d(i)['lv' + (S.C[i].lv + 1)].power - pw(i) + (d(i).lv2 && d(i).lv2.text ? 3000 : 0)) };
         const dv = plays.find(x => d(x.iid).ai === 'dev' && (d(x.iid).id !== 'b103' || P.field.length <= 3)); if (dv) return { a: 'play', iid: dv.iid, tgt: dv.tgts && best(dv.tgts, i => d(i).cost || 0) };
         const hl = plays.find(x => d(x.iid).ai === 'heal'); if (hl && P.hp <= RULES.hp - 3) return { a: 'play', iid: hl.iid };
-        return { a: 'next' };
+        if (RULES.attackPhase) return { a: 'next' };
       }
-      // アタックフェイズ
+      // 攻撃
       const blk = O.field.filter(i => S.C[i].blkT !== S.turnNo), maxB = Math.max(0, ...blk.map(pw)), anyForce = blk.some(i => kw(S, i, 'force'));
       for (const x of L.filter(x => x.a === 'attack')) {
         const a = x.iid, pa = pw(a) + (d(a).aiAtk || 0), fa = kw(S, a, 'force');
@@ -91,7 +97,7 @@ export function quick(S, p) {
         const bf = plays.find(y => d(y.iid).ai === 'buff' && y.tgts.includes(a));
         if (bf) { const t = best(O.field.filter(i => !kw(S, i, 'force') && pw(i) >= pa && pw(i) < pa + d(bf.iid).buff), pw); if (t != null && pw(t) >= 4000) return { a: 'play', iid: bf.iid, tgt: a }; }
       }
-      return { a: 'next' };
+      return { a: RULES.attackPhase ? 'next' : 'endturn' };
     }
   }
   return L[0];

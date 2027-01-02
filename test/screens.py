@@ -8,7 +8,7 @@ def ok(n,c):
 with sync_playwright() as p:
     b=p.chromium.launch()
     for name,kw in (('PC',dict(viewport={'width':1280,'height':720})),('スマホ縦持ち',dict(viewport={'width':390,'height':844},has_touch=True,is_mobile=True))):
-        print(name); ctx=b.new_context(reduced_motion='reduce',**kw); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); q=pg.query_selector; qa=pg.query_selector_all
+        print(name); ctx=b.new_context(reduced_motion='reduce',storage_state={'cookies':[],'origins':[{'origin':'http://localhost:8765','localStorage':[{'name':'cg_fx','value':'"off"'}]}]},**kw); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); q=pg.query_selector; qa=pg.query_selector_all
         tap=(lambda s:pg.tap(s)) if name!='PC' else (lambda s:pg.click(s))
         pg.goto(URL); pg.wait_for_timeout(500)
         ok('横向きの配置', pg.evaluate("document.documentElement.classList.contains('rot')")==(name!='PC'))

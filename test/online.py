@@ -32,17 +32,17 @@ def step(pg):
         if go: random.choice(go).click(); return 'card'
         if not q('.info'): return 'aim'   # 攻撃は、モンスターを押すとすぐ相手を選ぶ
         q('.info [data-do=close]').click()
-    for a in ('next','pass','noblock'):
-        b=q(f'.bar [data-act={a}]')
+    for a in ('endturn','pass','noblock'):
+        b=q(f'[data-act={a}]')
         if b: b.click(); return a
     return 'wait'
 with sync_playwright() as p:
-    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':960,'height':500},reduced_motion='reduce')
+    b=p.chromium.launch(); ctx=b.new_context(viewport={'width':960,'height':500},reduced_motion='reduce',storage_state={'cookies':[],'origins':[{'origin':'http://localhost:8765','localStorage':[{'name':'cg_fx','value':'"off"'}]}]})
     errs=[]; H=ctx.new_page(); G=ctx.new_page()
     for pg in (H,G): pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     H.goto(URL); H.fill('#name','ホスト'); H.click('[data-do=host]'); H.click('[data-do=mk]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
     G.goto(URL); G.fill('#name','ゲスト'); G.select_option('#deckSel','s1'); G.click('[data-do=rooms]'); G.fill('#code',code); G.click('[data-do=join]')
-    G.wait_for_selector('text=対戦を始めるのを待っています'); H.wait_for_selector('[data-do=begin]'); H.screenshot(path='/tmp/o_lobby.png'); H.click('[data-do=begin]')
+    G.wait_for_selector('.seat.opp .pf'); H.wait_for_selector('.seat.opp .pf'); H.click('[data-do=ready]'); G.wait_for_selector('.seat.opp.ok'); G.screenshot(path='/tmp/o_lobby.png'); G.click('[data-do=ready]'); H.wait_for_selector('.hpt'); G.wait_for_selector('.hpt')
     RELOAD='reload' in sys.argv; reloads=0; n=0; shots=0; res=['','']
     while n<3000:
         for k,pg in enumerate((H,G)):
@@ -50,7 +50,7 @@ with sync_playwright() as p:
             if res[k]=='target' and shots<1: shots+=1
         n+=1
         if RELOAD and n%23==7 and 'end' not in res:
-            pg=(H,G)[(n//23)%2]; pg.reload(); pg.wait_for_selector('.board',timeout=8000); reloads+=1
+            pg=(H,G)[(n//23)%2]; pg.reload(); pg.wait_for_selector('.hpt',timeout=8000); reloads+=1
             (G if pg is H else H).wait_for_timeout(150)
             if (G if pg is H else H).query_selector('.gone'): errs.append('もどったのに切断表示のまま')
         if n in (40,90,160): H.screenshot(path=f'/tmp/o_h{n}.png'); G.screenshot(path=f'/tmp/o_g{n}.png')
