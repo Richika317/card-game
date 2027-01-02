@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ctx.route('**/fbsrv.html',lambda r:r.fulfill(body=SRV,content_type='text/html')); ctx.route('**/vendor/*.js',lambda r:r.fulfill(body='',content_type='text/javascript')); ctx.add_init_script("if(!location.pathname.includes('fbsrv')){"+FB+"}")
     S=ctx.new_page(); S.goto('http://localhost:8765/fbsrv.html'); H,G=ctx.new_page(),ctx.new_page()
     for n,pg in (('ホスト',H),('ゲスト',G)): pg.on('pageerror',lambda e,n=n:add(n+' '+str(e)[:300])); pg.on('console',lambda m,n=n:add(n+' '+m.text[:200]) if m.type=='error' and 'ERR_' not in m.text else None)
-    U='http://localhost:8765/index.html'; H.goto(U);H.fill('#name','ホスト');H.click('[data-do=host]');H.click('[data-do=mk]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.fill('#name','ゲスト');G.select_option('#deckSel','s'+str(seed%3));G.click('[data-do=rooms]');G.wait_for_selector('.rm',timeout=15000);G.click('.rm');H.wait_for_selector('.seat.opp .pf',timeout=15000)
+    U='http://localhost:8765/index.html'; H.goto(U);H.click('[data-do=profile]');H.fill('#name','ホスト');H.click('[data-do=dback]');H.click('[data-do=host]');H.click('[data-do=mk]');H.wait_for_selector('.code',timeout=15000);code=H.inner_text('.code');G.goto(U);G.click('[data-do=profile]');G.fill('#name','ゲスト');G.click('[data-do=dback]');G.select_option('#deckSel','s'+str(seed%3));G.click('[data-do=rooms]');G.wait_for_selector('.rm',timeout=15000);G.click('.rm');H.wait_for_selector('.seat.opp .pf',timeout=15000)
     t0=time.time();lk='';lt=t0;ends=0;cnt=dict(読み直し=0,回線切れ=0,入り直し=0);hist=[]
     while time.time()-t0<secs:
         r=[pg.evaluate(STEP) for pg in (H,G)]; k=H.evaluate(LOOK)+G.evaluate(LOOK)

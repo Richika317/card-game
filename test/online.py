@@ -40,8 +40,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':960,'height':500},reduced_motion='reduce',storage_state={'cookies':[],'origins':[{'origin':'http://localhost:8765','localStorage':[{'name':'cg_fx','value':'"off"'}]}]})
     errs=[]; H=ctx.new_page(); G=ctx.new_page()
     for pg in (H,G): pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
-    H.goto(URL); H.fill('#name','ホスト'); H.click('[data-do=host]'); H.click('[data-do=mk]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
-    G.goto(URL); G.fill('#name','ゲスト'); G.select_option('#deckSel','s1'); G.click('[data-do=rooms]'); G.fill('#code',code); G.click('[data-do=join]')
+    H.goto(URL); H.click('[data-do=profile]');H.fill('#name','ホスト');H.click('[data-do=dback]'); H.click('[data-do=host]'); H.click('[data-do=mk]'); H.wait_for_selector('.code'); code=H.inner_text('.code')
+    G.goto(URL); G.click('[data-do=profile]');G.fill('#name','ゲスト');G.click('[data-do=dback]'); G.select_option('#deckSel','s1'); G.click('[data-do=rooms]'); G.fill('#code',code); G.click('[data-do=join]')
     G.wait_for_selector('.seat.opp .pf'); H.wait_for_selector('.seat.opp .pf'); H.click('[data-do=ready]'); G.wait_for_selector('.seat.opp.ok'); G.screenshot(path='/tmp/o_lobby.png'); G.click('[data-do=ready]'); H.wait_for_selector('.hpt'); G.wait_for_selector('.hpt')
     RELOAD='reload' in sys.argv; reloads=0; n=0; shots=0; res=['','']
     while n<3000:

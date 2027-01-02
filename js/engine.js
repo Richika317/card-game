@@ -187,6 +187,7 @@ export function free(S, p) { const pr = S.prompt; return S.winner == null && pr 
 
 /* ---- 操作を受けつける。だめなら理由の文字列、通れば null ---- */
 export function act(S, p, A) {
+  if (A.a === 'giveup' && S.winner == null) { S.winner = 1 - p; S.prompt = null; log(S, pn(S, p) + 'は降参した'); log(S, pn(S, 1 - p) + 'の勝ち'); return null; }
   const pr = S.prompt; if (S.winner != null || !pr) return '今は操作できません'; const cut = pr.p !== p ? free(S, p) : null; if (cut && !cut.length) return '今は操作できません';
   if (A.a === 'block' && A.iid == null) A.iid = null;
   const m = (cut || legal(S, p)).find(x => x.a === A.a && (x.iid === undefined || x.iid === A.iid) && (A.a !== 'order' || x.first === A.first) && (A.a !== 'summon' || !!x.tru === !!A.tru));

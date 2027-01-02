@@ -9,10 +9,10 @@ const dec = v => { const o = {}; for (const k in v || {}) { if (/_\d+$/.test(k))
 /* タブごとのID。読みこみ直しても同じまま */
 function tabId() { let t = ''; try { t = sessionStorage.getItem('cg_tab') || Math.random().toString(36).slice(2, 6); sessionStorage.setItem('cg_tab', t); } catch (e) { t = Math.random().toString(36).slice(2, 6); } return t; }
 function localRoom(code) {
-  const id = 'tab' + tabId(), ch = new BroadcastChannel('cg_' + code), peers = {}; let cur = {}, cb = () => {};
+  const id = 'tab' + tabId(), ch = new BroadcastChannel('cg_' + code), peers = {}; let cur = {}, cb = () => {}, end = false;
   ch.onmessage = e => { const m = e.data; if (m.hello) ch.postMessage({ id, v: cur }); if (m.id) { if (m.gone) delete peers[m.id]; else peers[m.id] = dec(m.v); cb({ ...peers }, true); } };
-  ch.postMessage({ hello: 1 }); addEventListener('pagehide', () => ch.postMessage({ id, gone: 1 }));
-  return { id, online: false, set(o) { Object.assign(cur, enc(o)); ch.postMessage({ id, v: cur }); }, on(f) { cb = f; f({ ...peers }, true); }, close() { ch.postMessage({ id, gone: 1 }); ch.close(); } };
+  ch.postMessage({ hello: 1 }); addEventListener('pagehide', () => { if (!end) ch.postMessage({ id, gone: 1 }); });
+  return { id, online: false, set(o) { if (end) return; Object.assign(cur, enc(o)); ch.postMessage({ id, v: cur }); }, on(f) { cb = f; f({ ...peers }, true); }, close() { if (end) return; end = true; ch.postMessage({ id, gone: 1 }); ch.close(); } };
 }
 
 export const isLocal = () => !window.FB_CONFIG || !window.firebase || new URLSearchParams(location.search).has('local');

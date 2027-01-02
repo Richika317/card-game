@@ -67,14 +67,17 @@ button.mode:active{filter:brightness(1.35)}
 /* ---- 部屋で待つ画面 ---- */
 /* 対戦ルーム：盤の上に2人の席を置く */
 .code{font-family:var(--cap);font-weight:800;line-height:1;letter-spacing:.14em;margin-right:-.14em;color:#fff;text-shadow:0 2px 0 #5a4320}
-.lobby .out{width:auto;margin-top:0;min-height:38px;padding:0 6px;font-size:14px} .lobby .rmno{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;color:#d6ccb6;font-family:var(--serif);font-weight:800} .rmno i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:max(12px,calc(var(--vh) * 3.2))} .rmno small{font-size:max(12px,calc(var(--vh) * 3.2))} .rmno .code{font-size:calc(var(--zw) * .72)}
+.lobby .out{width:auto;margin-top:0;min-height:38px;padding:0 6px;font-size:14px;white-space:nowrap} .lobby .opn{margin-left:auto;font-size:13px} .lobby .rmno{grid-column:1/-1}
+/* まん中：部屋番号と観戦席 */
+.aud{grid-row:2;display:grid;justify-items:center;align-content:center;gap:2px;width:min(92%,760px);pointer-events:auto;color:#d6ccb6;font-family:var(--serif);font-weight:800} .aud .no{display:flex;align-items:center;gap:14px} .aud .no small{display:flex;align-items:center;gap:4px;font-size:max(12px,calc(var(--vh) * 3))} .aud svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8} .aud .code{font-size:clamp(24px,calc(var(--vh) * 7.4),58px)}
+.aul{display:flex;justify-content:center;gap:clamp(6px,calc(var(--vw) * 1.1),16px);min-height:calc(var(--vh) * 12)} .aul em{align-self:center;font-style:normal;font-weight:400;font-size:12px;color:var(--dim)} .au{display:grid;justify-items:center;align-content:start;gap:1px;width:clamp(44px,calc(var(--vw) * 6.4),84px);--is:clamp(28px,calc(var(--vh) * 8.4),62px)} .au small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(11px,calc(var(--vh) * 2.6));line-height:1.25;color:#fff;text-shadow:0 1px 3px #000} .au.mine .ic{border-color:#7fdcff;box-shadow:0 0 8px #59b6f0} .au.mine small{color:#9fdcff}
 .lobby .zone{filter:brightness(.8)} .lobby .msg{pointer-events:none;max-width:calc(100% - 300px)}
-.seats{position:absolute;z-index:2;left:var(--tl);right:var(--tr);top:var(--toph);bottom:var(--handh);display:grid;grid-template-rows:1fr .62fr 1fr;justify-items:center;align-items:center;pointer-events:none} .seats>:last-child{grid-row:3}
+.seats{position:absolute;z-index:2;left:var(--tl);right:var(--tr);top:var(--toph);bottom:var(--handh);display:grid;grid-template-rows:1fr 1.05fr 1fr;justify-items:center;align-items:center;pointer-events:none} .seats>:last-child{grid-row:3} .seat.mine .pf{border-color:#59b6f0}
 .seat{position:relative;width:min(74%,620px);pointer-events:auto} .seat .pf{--is:clamp(52px,calc(var(--vh) * 17),130px);padding:calc(var(--vh) * 1.8) 16px;border:2px solid #6c5a3a;box-shadow:0 10px 24px rgba(0,0,0,.6)} .seat.opp .pf{border-color:#b04a42} .seat.me .pf{border-color:#3f82bd} .seat .pf b{font-size:clamp(18px,calc(var(--vh) * 6),36px)} .seat .pf small{font-size:clamp(13px,calc(var(--vh) * 3.6),20px)} .seat .pf>div{padding-right:120px;flex:1}
 .seat.ok .pf{border-color:#ffd88a;box-shadow:0 0 22px 2px rgba(255,205,110,.55),0 10px 24px rgba(0,0,0,.6)}
 .rs{position:absolute;right:14px;top:50%;translate:0 -50%;padding:5px 14px 6px;background:rgba(8,9,13,.88);color:#c9c0ae;font:800 clamp(13px,calc(var(--vh) * 3.8),20px)/1.3 var(--serif);white-space:nowrap} .seat.ok .rs{background:linear-gradient(180deg,#ffe7ad,#c6923c);color:#2a1a05}
 .seat .empty{display:flex;align-items:center;justify-content:center;gap:18px;min-height:calc(var(--vh) * 20);border:2px dashed rgba(220,190,130,.5);background:rgba(8,9,13,.72);color:#d6ccb6;font-family:var(--serif);font-size:clamp(15px,calc(var(--vh) * 4.4),24px)} .seat .empty b{white-space:nowrap} .rmno i{white-space:nowrap} .rmno svg{width:1.3em;height:1.3em;fill:currentColor} .seat .empty .btn{width:auto;min-height:42px;padding:0 8px;font-size:15px}
-.lobby .bot{display:grid;place-items:center;padding-right:var(--tr)} .lobby .bot .dsel{width:min(74%,460px);margin:0} .lobby .turn.on .gem{opacity:.25}
+.lobby .bot{display:grid;place-items:center;padding-right:var(--tr)} .lobby .bot{grid-auto-flow:column;grid-auto-columns:auto;justify-content:center;gap:14px} .lobby .bot .dsel{width:min(calc(var(--vw) * 44),460px);margin:0} .lobby .bot .btn{width:auto;min-height:40px;padding:0 6px;font-size:14px;white-space:nowrap} .lobby .turn.on .gem{opacity:.25}
 .row2{display:flex;gap:10px;justify-content:center}.row2 .btn{max-width:260px}
 
 /* ---- 対戦画面 ---- */
@@ -385,11 +388,11 @@ button.pl:active{filter:brightness(1.4)}
 .still .toss .coin{transform:rotateX(var(--turn))}
 /* 音の大きさ */
 .vols{display:grid;gap:6px;width:100%} .vols label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:10px;font-family:var(--serif);font-weight:800;font-size:15px;text-align:left}
-.vols input{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
-.vols input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#d8b468 calc(var(--v) * 10%),#2a3038 0);box-shadow:inset 0 0 0 1px #000}
-.vols input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#d8b468 calc(var(--v) * 10%),#2a3038 0);box-shadow:inset 0 0 0 1px #000}
-.vols input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#c79a48 60%,#7f5a1e);border:1px solid #1b1206}
-.vols input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#c79a48 60%,#7f5a1e);border:1px solid #1b1206}
+:is(.vols,.sr) input{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+:is(.vols,.sr) input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#d8b468 calc(var(--v) * 10%),#2a3038 0);box-shadow:inset 0 0 0 1px #000}
+:is(.vols,.sr) input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#d8b468 calc(var(--v) * 10%),#2a3038 0);box-shadow:inset 0 0 0 1px #000}
+:is(.vols,.sr) input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#c79a48 60%,#7f5a1e);border:1px solid #1b1206}
+:is(.vols,.sr) input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#c79a48 60%,#7f5a1e);border:1px solid #1b1206}
 
 /* ---- 盤のカード：いまのATKを横いっぱいに大きく。ほかのレベルのATKは、その下に1行 ---- */
 :is(.zone .cd,.cd.fx) .nm{margin-top:1.6cqw;line-height:max(9px,14cqw);font-size:min(11.5cqw,calc(84cqw / var(--nl,6)))}
@@ -545,3 +548,14 @@ button.pl:active{filter:brightness(1.4)}
 .cpu2{display:flex;align-items:center;justify-content:space-between;gap:10px} .cpu2 .lvs button{white-space:nowrap;min-width:0;padding:0 clamp(5px,calc(var(--vw) * 1.5 - 4px),22px)} .game.watch .conf{display:none} .cpu2 .btn{width:auto;min-height:36px;padding:0 4px;font-size:13px;white-space:nowrap}
 .wside{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:10px} .wside b{font-family:var(--serif);font-size:17px} .wside .fld{width:100%}
 .ohand.see{pointer-events:auto;cursor:pointer;border:0;background:none;padding-top:0;padding-bottom:10px;align-items:flex-start}
+.rm u{text-decoration:none;color:#ffb27a;font-weight:800}
+.bkc{display:inline-block;width:calc(var(--handh) * .62);aspect-ratio:59/86;margin-left:-8px;border-radius:5px;background:url("../images/ui/back.svg") center/100% 100%;box-shadow:0 3px 8px #000}
+
+/* ---- 設定 ---- */
+.pfbtn span{display:grid;text-align:left;line-height:1.25} .pfbtn span b{font-size:16px;color:#fff} .pfbtn span small{font-size:11px;font-weight:400;color:var(--dim)}
+.icb.tx svg{flex:none;margin:0} .icb.tx{width:auto;display:flex;align-items:center;gap:6px;padding:0 10px;font-family:var(--serif);font-weight:800;font-size:14px}
+.setpg{grid-template-rows:auto minmax(0,1fr) auto} .sets{overflow-y:auto;padding:4px max(16px,var(--sr)) 18px max(16px,var(--sl));text-align:left} .setpg .cols{columns:330px 2;column-gap:34px} .sets section{break-inside:avoid;margin-bottom:12px} .sets h3{margin:10px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--gold2);font-family:var(--serif);font-size:15px;color:var(--gold)}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:6px 0;border-bottom:1px solid rgba(201,168,104,.14)} .sr>div:first-child{min-width:0} .sr b{display:block;font-family:var(--serif);font-size:15px;line-height:1.35} .sr small{display:block;font-size:12px;line-height:1.35;color:var(--dim)}
+.sr .lvs{flex:none} .sr .lvs button{min-width:0;min-height:40px;padding:0 12px;white-space:nowrap} .sr .btn{flex:none;width:auto;min-height:40px;padding:0 6px;font-size:14px} .sr input[type=range]{width:min(50%,240px)}
+.din{display:flex;align-items:center;gap:10px;padding:6px 0} .din textarea{flex:1;min-width:0;font-size:13px;resize:none} .din .btn{width:auto;min-height:40px;padding:0 6px;font-size:14px;white-space:nowrap}
+.sheet.setsh{width:min(620px,94%);max-height:96%;height:96%} .setsh .sets{flex:1;min-height:0;width:100%;padding:0 10px 6px}
